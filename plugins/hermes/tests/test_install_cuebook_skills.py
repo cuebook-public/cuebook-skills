@@ -311,7 +311,7 @@ class InstallerTests(unittest.TestCase):
         result = installer.install_all(self.repository, self.api(), self.fetch)
 
         self.assertEqual(result, list(installer.PUBLIC_SKILLS))
-        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(len(self.calls), 4)
         for name, (identifier, kwargs) in zip(installer.PUBLIC_SKILLS, self.calls):
             self.assertEqual(identifier, f"well-known:{self.base_url}/{name}")
             self.assertEqual(
@@ -376,7 +376,7 @@ class InstallerTests(unittest.TestCase):
 
         self.assertEqual(result, list(installer.PUBLIC_SKILLS))
         self.assertEqual(self.uninstall_calls, list(installer.PUBLIC_SKILLS))
-        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(len(self.calls), 4)
         for name in installer.PUBLIC_SKILLS:
             self.assertEqual(
                 self.installed[name]["identifier"],
@@ -458,7 +458,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_migration_preflights_an_unlocked_directory_before_uninstall(self) -> None:
-        first_name, orphan_name, last_name = installer.PUBLIC_SKILLS
+        first_name, orphan_name, *remaining_names = installer.PUBLIC_SKILLS
         self._seed_official_channel("https://cuebook.app/.well-known/skills")
         self.installed.pop(orphan_name)
         orphan_marker = self.skills_dir / orphan_name / "local-only.txt"
@@ -474,7 +474,7 @@ class InstallerTests(unittest.TestCase):
                 migrate_official_channel=True,
             )
 
-        self.assertEqual(set(self.installed), {first_name, last_name})
+        self.assertEqual(set(self.installed), {first_name, *remaining_names})
         self.assertEqual(self.uninstall_calls, [])
         self.assertEqual(self.calls, [])
         self.assertEqual(orphan_marker.read_text(encoding="utf-8"), "preserve me")

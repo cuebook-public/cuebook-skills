@@ -1,0 +1,85 @@
+{
+  "schema_version": "cuebook-opencli-contract-v1",
+  "catalog_version": "2.0.0",
+  "binary": "cbk",
+  "minimum_cli_version": "0.2.0",
+  "scopes": [
+    "market:read",
+    "assets:read",
+    "filings:read",
+    "smart:read",
+    "kol:read",
+    "scout:read",
+    "calendar:read",
+    "pack:read",
+    "me:read",
+    "watch:read",
+    "watch:write"
+  ],
+  "domains": {
+    "market": ["market:read"],
+    "assets": ["assets:read"],
+    "filings": ["filings:read"],
+    "smart": ["smart:read"],
+    "kol": ["kol:read"],
+    "scout": ["scout:read"],
+    "calendar": ["calendar:read"],
+    "pack": ["pack:read"],
+    "me": ["me:read"],
+    "watch": ["watch:read", "watch:write"]
+  },
+  "exit_codes": {
+    "0": "success",
+    "1": "operational_or_validation_error",
+    "2": "auth_subscription_or_scope_required",
+    "10": "confirmation_required"
+  },
+  "auth": {
+    "token_prefixes": {
+      "access": "cbk_at_",
+      "refresh": "cbk_rt_",
+      "pat": "cbk_pat_"
+    },
+    "split_flow": {
+      "start_command": "cbk auth login --no-wait --json",
+      "complete_command": "cbk auth login --complete --json",
+      "user_visible_fields": ["verificationUrl", "userCode"],
+      "never_echo_fields": ["deviceCode", "accessToken", "refreshToken"]
+    }
+  },
+  "methods": [
+    { "id": "market.quotes.get", "domain": "market", "action": "quote", "shortcut": false, "risk": "read", "requiredScopes": ["market:read"] },
+    { "id": "market.candles.get", "domain": "market", "action": "candles", "shortcut": false, "risk": "read", "requiredScopes": ["market:read"] },
+    { "id": "market.technicals.get", "domain": "market", "action": "technicals", "shortcut": false, "risk": "read", "requiredScopes": ["market:read"] },
+    { "id": "market.flow.get", "domain": "market", "action": "flow", "shortcut": false, "risk": "read", "requiredScopes": ["market:read"] },
+    { "id": "market.overview.get", "domain": "market", "action": "overview", "shortcut": false, "risk": "read", "requiredScopes": ["market:read"] },
+    { "id": "assets.catalog.search", "domain": "assets", "action": "search", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
+    { "id": "assets.profile.get", "domain": "assets", "action": "profile", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
+    { "id": "assets.chain.get", "domain": "assets", "action": "chain", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
+    { "id": "filings.announcements.list", "domain": "filings", "action": "list", "shortcut": false, "risk": "read", "requiredScopes": ["filings:read"] },
+    { "id": "filings.edgar.scan", "domain": "filings", "action": "scan", "shortcut": false, "risk": "read", "requiredScopes": ["filings:read"] },
+    { "id": "filings.risks.diff", "domain": "filings", "action": "risk-diff", "shortcut": false, "risk": "read", "requiredScopes": ["filings:read"] },
+    { "id": "smart.holders.list", "domain": "smart", "action": "holders", "shortcut": false, "risk": "read", "requiredScopes": ["smart:read"] },
+    { "id": "smart.insiders.list", "domain": "smart", "action": "insiders", "shortcut": false, "risk": "read", "requiredScopes": ["smart:read"] },
+    { "id": "smart.congress.list", "domain": "smart", "action": "congress", "shortcut": false, "risk": "read", "requiredScopes": ["smart:read"] },
+    { "id": "smart.person.get", "domain": "smart", "action": "person", "shortcut": false, "risk": "read", "requiredScopes": ["smart:read"] },
+    { "id": "kol.stances.get", "domain": "kol", "action": "stances", "shortcut": false, "risk": "read", "requiredScopes": ["kol:read"] },
+    { "id": "kol.shifts.list", "domain": "kol", "action": "shifts", "shortcut": false, "risk": "read", "requiredScopes": ["kol:read"] },
+    { "id": "kol.profile.get", "domain": "kol", "action": "profile", "shortcut": false, "risk": "read", "requiredScopes": ["kol:read"] },
+    { "id": "scout.events.hot", "domain": "scout", "action": "hot", "shortcut": false, "risk": "read", "requiredScopes": ["scout:read"] },
+    { "id": "scout.cues.list", "domain": "scout", "action": "cues", "shortcut": false, "risk": "read", "requiredScopes": ["scout:read"] },
+    { "id": "scout.web.search", "domain": "scout", "action": "web", "shortcut": false, "risk": "read", "requiredScopes": ["scout:read"] },
+    { "id": "scout.odds.search", "domain": "scout", "action": "odds", "shortcut": false, "risk": "read", "requiredScopes": ["scout:read"] },
+    { "id": "pack.ticker.dossier", "domain": "pack", "action": "ticker", "shortcut": true, "risk": "read", "requiredScopes": ["pack:read"] },
+    { "id": "pack.story.build", "domain": "pack", "action": "story", "shortcut": true, "risk": "read", "requiredScopes": ["pack:read"] },
+    { "id": "pack.variant.analyze", "domain": "pack", "action": "variant", "shortcut": true, "risk": "read", "requiredScopes": ["pack:read"] },
+    { "id": "calendar.events.upcoming", "domain": "calendar", "action": "upcoming", "shortcut": false, "risk": "read", "requiredScopes": ["calendar:read"] },
+    { "id": "calendar.macro.list", "domain": "calendar", "action": "macro", "shortcut": false, "risk": "read", "requiredScopes": ["calendar:read"] },
+    { "id": "me.watchlist.get", "domain": "me", "action": "watchlist", "shortcut": false, "risk": "read", "requiredScopes": ["me:read"] },
+    { "id": "me.cues.list", "domain": "me", "action": "cues", "shortcut": false, "risk": "read", "requiredScopes": ["me:read"] },
+    { "id": "watch.plan.compile", "domain": "watch", "action": "compile", "shortcut": false, "risk": "read", "requiredScopes": ["watch:read"] },
+    { "id": "watch.records.list", "domain": "watch", "action": "list", "shortcut": false, "risk": "read", "requiredScopes": ["watch:read"] },
+    { "id": "watch.item.create", "domain": "watch", "action": "create", "shortcut": false, "risk": "high-risk-write", "requiredScopes": ["watch:write"] },
+    { "id": "watch.item.stop", "domain": "watch", "action": "stop", "shortcut": false, "risk": "high-risk-write", "requiredScopes": ["watch:write"] }
+  ]
+}

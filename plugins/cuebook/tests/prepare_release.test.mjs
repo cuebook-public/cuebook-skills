@@ -5,6 +5,10 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  collectDistributionIssues,
+  configureDistributionChannel,
+} from "../scripts/configure_distribution_channel.mjs";
+import {
   ReleasePreparationError,
   assertReleaseConsistent,
   collectReleaseIssues,
@@ -31,36 +35,18 @@ function fixture(root, { unreleased = "- Added one release feature." } = {}) {
   });
   json(path.join(root, "plugins/cuebook/assets/plugin-index-v1.json"), {
     plugin_version: "0.6.0",
-    catalog_version: "1.29.0",
+    catalog_version: "2.0.0",
   });
   json(path.join(root, "plugins/cuebook/assets/runtime-compatibility-v1.json"), {
     plugin_version: "0.6.0",
-    catalog_version: "1.29.0",
-  });
-  json(path.join(root, "plugins/cuebook/assets/mcp-capability-map-v1.json"), {
-    schema_version: "cuebook-mcp-capability-map-v1",
-    server: {
-      id: "cuebook",
-      url: "https://cuebook.xyz/mcp",
-      transport: "http",
-      authentication: "oauth",
-    },
+    catalog_version: "2.0.0",
   });
   json(path.join(root, "plugins/cuebook/distribution-channel-v1.json"), {
     schema_version: "cuebook-distribution-channel-v1",
     channel: "development",
     web_origin: "https://cuebook.xyz",
-    mcp_url: "https://cuebook.xyz/mcp",
+    install_script_url: "https://cuebook.xyz/cli/install.sh",
     skills_base_url: "https://cuebook.xyz/.well-known/skills",
-  });
-  json(path.join(root, "plugins/cuebook/runtime-template/.mcp.json"), {
-    mcpServers: {
-      cuebook: {
-        type: "http",
-        url: "https://cuebook.xyz/mcp",
-        oauth_resource: "https://cuebook.xyz/mcp",
-      },
-    },
   });
   json(path.join(root, "plugins/cuebook/assets/example-v1.schema.json"), {
     $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -75,14 +61,36 @@ function fixture(root, { unreleased = "- Added one release feature." } = {}) {
     name: "cuebook",
     version: "0.6.0",
   });
-  text(
-    path.join(root, "plugins/hermes/cuebook-auth/__init__.py"),
-    '_OFFICIAL_MCP_URL = "https://cuebook.xyz/mcp"\n_AUTHORIZATION_HOST = "cuebook.xyz"\n',
-  );
   json(path.join(root, ".claude-plugin/marketplace.json"), {
     name: "cuebook",
-    plugins: [{ name: "cuebook", source: "./", version: "0.6.0", strict: false }],
+    plugins: [{ name: "cuebook", source: "./plugins/runtime/cuebook", version: "0.6.0", strict: true }],
   });
+  text(
+    path.join(root, "plugins/cuebook/platforms/cursor.md"),
+    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh`, `cbk whoami --server https://cuebook.xyz --json`, and approve at https://cuebook.xyz/cli/auth.\n',
+  );
+  text(
+    path.join(root, "plugins/cuebook/platforms/generic-agent-skills.md"),
+    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and `cbk whoami --server https://cuebook.xyz --json`.\n',
+  );
+  text(
+    path.join(root, "plugins/cuebook/platforms/openclaw.md"),
+    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and `cbk whoami --server https://cuebook.xyz --json`.\n',
+  );
+  text(
+    path.join(root, "plugins/cuebook/platforms/hermes.md"),
+    [
+      'cuebook_skills_checkout="${HOME}/.hermes/plugin-sources/cuebook-skills-dev"',
+      'cuebook_skills_branch="dev"',
+      'git pull --ff-only origin "${cuebook_skills_branch}"',
+      'git rev-parse "origin/${cuebook_skills_branch}"',
+      "Index: https://cuebook.xyz/.well-known/skills",
+      "Install: https://cuebook.xyz/cli/install.sh",
+      'export CUEBOOK_SERVER_URL="https://cuebook.xyz"',
+      "cbk whoami --server https://cuebook.xyz --json",
+      "",
+    ].join("\n"),
+  );
   text(
     path.join(root, "README.md"),
     "[Release v0.6.0](https://github.com/cuebook-public/cuebook-skills/releases/tag/v0.6.0)\nrelease-v0.6.0\n`--ref v0.6.0`\nnpm run release:prepare -- 0.6.0\n",
@@ -110,8 +118,9 @@ function withFixture(options, fn) {
   }
 }
 
-test("prepares every public version surface while preserving catalog version", () => {
+test("prepares every public version surface and promotes distribution channel to production", () => {
   withFixture({}, (root) => {
+    assert.deepEqual(collectDistributionIssues(root, "development"), []);
     const result = prepareRelease(root, {
       version: "0.7.0",
       date: "2026-07-21",
@@ -122,12 +131,12 @@ test("prepares every public version surface while preserving catalog version", (
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "package-lock.json"))).packages[""].version, "0.7.0");
     const index = JSON.parse(fs.readFileSync(path.join(root, "plugins/cuebook/assets/plugin-index-v1.json")));
     assert.equal(index.plugin_version, "0.7.0");
-    assert.equal(index.catalog_version, "1.29.0");
+    assert.equal(index.catalog_version, "2.0.0");
     const runtime = JSON.parse(
       fs.readFileSync(path.join(root, "plugins/cuebook/assets/runtime-compatibility-v1.json")),
     );
     assert.equal(runtime.plugin_version, "0.7.0");
-    assert.equal(runtime.catalog_version, "1.29.0");
+    assert.equal(runtime.catalog_version, "2.0.0");
     assert.equal(
       JSON.parse(fs.readFileSync(path.join(root, "plugins/cuebook/runtime-template/.codex-plugin/plugin.json"))).version,
       "0.7.0+codex.20260721103045",
@@ -144,27 +153,22 @@ test("prepares every public version surface while preserving catalog version", (
       fs.readFileSync(path.join(root, "plugins/cuebook/distribution-channel-v1.json")),
     );
     assert.equal(distribution.channel, "production");
-    assert.equal(distribution.mcp_url, "https://cuebook.app/mcp");
+    assert.equal(distribution.web_origin, "https://cuebook.app");
+    assert.equal(distribution.install_script_url, "https://cuebook.app/cli/install.sh");
     assert.equal(distribution.skills_base_url, "https://cuebook.app/.well-known/skills");
-    const mcp = JSON.parse(
-      fs.readFileSync(path.join(root, "plugins/cuebook/runtime-template/.mcp.json")),
-    );
-    assert.equal(mcp.mcpServers.cuebook.url, "https://cuebook.app/mcp");
-    assert.equal(mcp.mcpServers.cuebook.oauth_resource, "https://cuebook.app/mcp");
-    const capabilityMap = JSON.parse(
-      fs.readFileSync(path.join(root, "plugins/cuebook/assets/mcp-capability-map-v1.json")),
-    );
-    assert.equal(capabilityMap.server.url, "https://cuebook.app/mcp");
-    const hermesBridge = fs.readFileSync(
-      path.join(root, "plugins/hermes/cuebook-auth/__init__.py"),
-      "utf8",
-    );
-    assert.match(hermesBridge, /_OFFICIAL_MCP_URL = "https:\/\/cuebook\.app\/mcp"/u);
-    assert.match(hermesBridge, /_AUTHORIZATION_HOST = "cuebook\.app"/u);
+    assert.equal(distribution.mcp_url, undefined);
+
     const schema = JSON.parse(
       fs.readFileSync(path.join(root, "plugins/cuebook/assets/example-v1.schema.json")),
     );
     assert.equal(schema.$id, "https://cuebook.app/schemas/example-v1.schema.json");
+    assert.deepEqual(collectDistributionIssues(root, "production"), []);
+
+    configureDistributionChannel(root, "development");
+    assert.deepEqual(collectDistributionIssues(root, "development"), []);
+    configureDistributionChannel(root, "production");
+    assert.deepEqual(collectDistributionIssues(root, "production"), []);
+
     assert.match(
       fs.readFileSync(path.join(root, "plugins/cuebook/platforms/claude-code.md"), "utf8"),
       /cuebook-skills@v0\.7\.0/u,

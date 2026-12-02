@@ -8,12 +8,14 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const EXCLUDED_DIRS = new Set([".git", "node_modules", "__pycache__", ".pytest_cache"]);
-const INLINE_RESOURCE_PATTERN = /(?:^|[\s("'=])((?:\.\/)?(?:references|scripts|templates|assets|evals|tests)\/[A-Za-z0-9][A-Za-z0-9._/@+%-]*|\.\.\/\.\.\/assets\/[A-Za-z0-9][A-Za-z0-9._/@+%-]*)/gu;
+const INLINE_RESOURCE_PATTERN = /(?:^|[\s("'=])((?:\.\/)?(?:references|scripts|templates|assets|evals|tests)\/[A-Za-z0-9][A-Za-z0-9._/@+%-]*|\.\.\/\.\.\/assets\/[A-Za-z0-9][A-Za-z0-9._/@+%-]*|\.\.\/\.\.\/distribution-channel-v1\.json)/gu;
 const MARKDOWN_LINK_PATTERN = /!?\[[^\]\n]*\]\(([^)\n]+)\)/gu;
 const SKILL_REF_PATTERN = /\$([a-z][a-z0-9-]*)\b/gu;
 const SKILL_RESOURCE_PATTERN = /\$([a-z][a-z0-9-]*)\/((?:references|scripts|templates|assets|evals|tests)\/[A-Za-z0-9][A-Za-z0-9._/@+%-]*)/gu;
 
 export const RETIRED_SKILL_IDS = new Set([
+  "author-cuebook-skill",
+  "create-cuebook-content",
   "optimize-cuebook-market-geo",
   "optimize-cuebook-market-seo",
 ]);

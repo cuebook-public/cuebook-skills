@@ -1,4 +1,0 @@
-interface:
-  display_name: "Direct Cuebook Viewpoint Motion"
-  short_description: "Turn a confirmed viewpoint into verifiable motion"
-  default_prompt: "Use $direct-cuebook-viewpoint-motion to turn this confirmed Cuebook viewpoint into a short animation with one continuous visual motif."

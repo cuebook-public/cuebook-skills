@@ -1,4 +1,0 @@
-interface:
-  display_name: "Render Cuebook Viewpoint Visual"
-  short_description: "Finalize a selected viewpoint layout for publication"
-  default_prompt: "Use $render-cuebook-viewpoint-visual to finalize the selected layout, preserve its hierarchy and reading order, and export the exact publication master."

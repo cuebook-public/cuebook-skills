@@ -1,0 +1,7 @@
+{
+  "schema_version": "cuebook-distribution-channel-v1",
+  "channel": "development",
+  "web_origin": "https://cuebook.xyz",
+  "install_script_url": "https://cuebook.xyz/cli/install.sh",
+  "skills_base_url": "https://cuebook.xyz/.well-known/skills"
+}

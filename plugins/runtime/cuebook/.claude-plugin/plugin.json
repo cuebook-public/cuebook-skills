@@ -1,8 +1,8 @@
 {
   "name": "cuebook",
   "displayName": "Cuebook",
-  "version": "0.9.22",
-  "description": "Use Cuebook memory and market data to sharpen a creator-owned idea and express it as one editorial Frame.",
+  "version": "0.9.23",
+  "description": "Institutional-grade market intelligence, variant view hunting, 10-K supply-chain dispersion, and pre-market desk briefs via Cuebook OpenCLI (cbk).",
   "author": {
     "name": "Cuebook",
     "url": "https://github.com/cuebook-public"
@@ -12,10 +12,9 @@
   "keywords": [
     "finance",
     "market-research",
-    "trading-thesis",
+    "variant-perception",
     "agent-skills",
-    "mcp"
+    "cli"
   ],
-  "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "skills": "./skills/"
 }
