@@ -32,7 +32,7 @@ test("CJK characters are reported with location and codepoint", () => {
 test("all tracked repository text is English-only", () => {
   const result = validateEnglishRepo(REPO_ROOT);
   assert.equal(result.valid, true, JSON.stringify(result.errors, null, 2));
-  assert.ok(result.stats.text_file_count > 100);
+  assert.ok(result.stats.text_file_count >= 35);
 });
 
 test("repository validation skips tracked files deleted in the working tree", () => {

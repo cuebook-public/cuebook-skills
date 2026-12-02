@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-// Validate the host-resolved Cuebook install surface, not merely the source
-// manifests that intend to describe it. A conventional `skills/` directory is
-// additive in Codex and Claude Code, so the runtime root must physically
-// contain only the three generated public entrypoints.
+// Validate the host-resolved Cuebook install surface. A conventional `skills/`
+// directory is additive in Codex and Claude Code, so the runtime root must
+// physically contain only the four generated public entrypoints and must not
+// ship any retired remote MCP descriptor.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -13,11 +13,13 @@ import {
   RUNTIME_ASSETS,
   RUNTIME_ROOT_ENTRIES,
 } from "./build_runtime_bundle.mjs";
+import { DISTRIBUTION_CHANNELS } from "./configure_distribution_channel.mjs";
 
 export const PUBLIC_SKILLS = Object.freeze([
-  "author-cuebook-skill",
-  "create-cuebook-content",
+  "chain-dispersion",
+  "morning-desk-brief",
   "query-cuebook",
+  "variant-hunter",
 ]);
 
 function load(file) {
@@ -64,6 +66,13 @@ export function validateRuntimeBundle(runtimeRootArg, options = {}) {
       `Runtime root must contain only ${RUNTIME_ROOT_ENTRIES.join(", ")}.`,
     );
   }
+  if (fs.existsSync(path.join(runtimeRoot, ".mcp.json"))) {
+    add(
+      "RUNTIME_RETIRED_MCP",
+      `${path.relative(repositoryRoot, runtimeRoot)}/.mcp.json`,
+      "Retired remote .mcp.json descriptor must not ship in the runtime bundle.",
+    );
+  }
 
   const skillsRoot = path.join(runtimeRoot, "skills");
   const skillDirs = fs.existsSync(skillsRoot)
@@ -90,34 +99,32 @@ export function validateRuntimeBundle(runtimeRootArg, options = {}) {
     add(
       "RUNTIME_DISCOVERABLE_SKILLS",
       `${path.relative(repositoryRoot, runtimeRoot)}/skills`,
-      "Runtime bundles must contain exactly three root SKILL.md files and no nested discoverable modules.",
+      "Runtime bundles must contain exactly four root SKILL.md files and no nested discoverable modules.",
     );
   }
 
   const sourceSkillDocs = namedFiles(path.join(sourceRoot, "skills"), "SKILL.md");
-  if (sourceSkillDocs.length <= PUBLIC_SKILLS.length) {
+  if (sourceRoot === runtimeRoot || sourceSkillDocs.length < PUBLIC_SKILLS.length) {
     add(
       "SOURCE_RUNTIME_SEPARATION",
       path.relative(repositoryRoot, sourceRoot),
-      "The L2a source tree must remain separate from the sanitized host runtime.",
+      "The canonical source tree must remain separate from the sanitized host runtime.",
     );
   }
   if (sourceSkillDocs.some((file) => file.startsWith(`${runtimeRoot}${path.sep}`))) {
     add(
       "SOURCE_SKILL_LEAK",
       path.relative(repositoryRoot, runtimeRoot),
-      "Internal source modules must not live under the host runtime root.",
+      "Source Skill files must not live inside the host runtime root.",
     );
   }
 
   let codex = {};
   let claude = {};
-  let mcp = {};
   let distribution = {};
   try {
     codex = load(path.join(runtimeRoot, ".codex-plugin", "plugin.json"));
     claude = load(path.join(runtimeRoot, ".claude-plugin", "plugin.json"));
-    mcp = load(path.join(runtimeRoot, ".mcp.json"));
     distribution = load(path.join(runtimeRoot, "distribution-channel-v1.json"));
   } catch (error) {
     add(
@@ -130,12 +137,12 @@ export function validateRuntimeBundle(runtimeRootArg, options = {}) {
     if (
       manifest.name !== "cuebook"
       || manifest.skills !== "./skills/"
-      || manifest.mcpServers !== "./.mcp.json"
+      || manifest.mcpServers !== undefined
     ) {
       add(
         "RUNTIME_HOST_MANIFEST",
         `${path.relative(repositoryRoot, runtimeRoot)}/.${host.toLowerCase()}-plugin/plugin.json`,
-        `${host} must use the runtime skills directory and canonical MCP descriptor.`,
+        `${host} must use the runtime skills directory and omit retired mcpServers bindings.`,
       );
     }
   }
@@ -147,18 +154,42 @@ export function validateRuntimeBundle(runtimeRootArg, options = {}) {
     );
   }
 
-  const servers = mcp.mcpServers ?? {};
-  const cuebook = servers.cuebook ?? {};
+  const expectedDistribution = DISTRIBUTION_CHANNELS[distribution.channel];
   if (
-    !same(Object.keys(servers), ["cuebook"])
-    || cuebook.url !== distribution.mcp_url
-    || cuebook.oauth_resource !== distribution.mcp_url
+    !expectedDistribution
+    || distribution.web_origin !== expectedDistribution.web_origin
+    || distribution.install_script_url !== expectedDistribution.install_script_url
+    || distribution.skills_base_url !== expectedDistribution.skills_base_url
+    || distribution.mcp_url !== undefined
   ) {
     add(
-      "RUNTIME_MCP_SURFACE",
-      `${path.relative(repositoryRoot, runtimeRoot)}/.mcp.json`,
-      "Runtime must contain one cuebook MCP server aligned with its distribution channel.",
+      "RUNTIME_DISTRIBUTION_SURFACE",
+      `${path.relative(repositoryRoot, runtimeRoot)}/distribution-channel-v1.json`,
+      "Runtime must carry a valid OpenCLI distribution-channel-v1.json aligned with its active channel.",
     );
+  }
+
+  for (const skill of PUBLIC_SKILLS) {
+    const bundledDistPath = path.join(
+      skillsRoot,
+      skill,
+      "assets",
+      "plugin",
+      "distribution-channel-v1.json",
+    );
+    if (!fs.existsSync(bundledDistPath)) {
+      add(
+        "RUNTIME_SKILL_DISTRIBUTION_ASSET",
+        `${path.relative(repositoryRoot, bundledDistPath)}`,
+        "Every runtime Skill bundle must carry assets/plugin/distribution-channel-v1.json.",
+      );
+    } else if (!same(load(bundledDistPath), distribution)) {
+      add(
+        "RUNTIME_SKILL_DISTRIBUTION_DRIFT",
+        `${path.relative(repositoryRoot, bundledDistPath)}`,
+        "Skill-bundled distribution-channel-v1.json differs from the runtime manifest.",
+      );
+    }
   }
 
   for (const asset of RUNTIME_ASSETS) {
@@ -227,7 +258,6 @@ export function validateRuntimeBundle(runtimeRootArg, options = {}) {
       runtime_skill_count: skillDirs.length,
       runtime_skill_docs: discoveredSkillDocs.length,
       source_skill_docs: sourceSkillDocs.length,
-      mcp_server_count: Object.keys(servers).length,
     },
   };
 }

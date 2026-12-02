@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 
-// Build the one host-installable Cuebook runtime root from the L2a source
-// tree. The source root intentionally keeps the 39 internal capability
-// modules under its conventional `skills/` directory; no host marketplace may
-// point there. Codex, Claude Code, and OpenClaw all consume this sanitized
-// output, whose conventional `skills/` directory contains only the three
-// generated public entrypoints.
+// Build the one host-installable Cuebook runtime root from the canonical plugin
+// source tree. Codex, Claude Code, and OpenClaw all consume this sanitized
+// output, whose conventional `skills/` directory contains only the four
+// generated public entrypoints and carries no legacy remote MCP descriptor.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -16,7 +14,6 @@ import { build } from "./build_release_skills.mjs";
 export const RUNTIME_ROOT_ENTRIES = Object.freeze([
   ".claude-plugin",
   ".codex-plugin",
-  ".mcp.json",
   "assets",
   "distribution-channel-v1.json",
   "skills",
@@ -24,6 +21,8 @@ export const RUNTIME_ROOT_ENTRIES = Object.freeze([
 
 export const RUNTIME_ASSETS = Object.freeze([
   "icon.png",
+  "opencli-contract-v1.json",
+  "opencli-contract-v1.schema.json",
   "runtime-compatibility-v1.json",
   "runtime-compatibility-v1.schema.json",
 ]);
@@ -57,10 +56,6 @@ export function buildRuntimeBundle(sourceRootArg, runtimeRootArg) {
   copy(
     path.join(templateRoot, ".claude-plugin"),
     path.join(runtimeRoot, ".claude-plugin"),
-  );
-  copy(
-    path.join(templateRoot, ".mcp.json"),
-    path.join(runtimeRoot, ".mcp.json"),
   );
   copy(
     path.join(sourceRoot, "distribution-channel-v1.json"),

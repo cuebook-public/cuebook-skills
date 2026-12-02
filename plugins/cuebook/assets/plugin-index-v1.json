@@ -1,34 +1,19 @@
 {
-  "schema_version": "cuebook-plugin-index-v1",
+  "schema_version": "cuebook-plugin-index-v2",
   "plugin_version": "0.9.23",
-  "catalog_version": "1.31.0",
-  "skill_count": 39,
+  "catalog_version": "2.0.0",
+  "skill_count": 4,
   "default_entrypoint": "query-cuebook",
-  "module_entrypoints": {
-    "query": "query-cuebook",
-    "create": "create-cuebook-content"
-  },
   "public_entrypoints": [
     "query-cuebook",
-    "create-cuebook-content",
-    "author-cuebook-skill"
+    "variant-hunter",
+    "chain-dispersion",
+    "morning-desk-brief"
   ],
-  "canonical_catalog_ref": "../skills/compose-cuebook-content-recipe/references/skill-catalog-v1.json",
-  "module_map_ref": "./cuebook-modules-v1.json",
-  "query_menu_ref": "./query-menu-v1.json",
-  "creation_menu_ref": "./creation-menu-v1.json",
-  "mcp_capability_map_ref": "./mcp-capability-map-v1.json",
+  "opencli_contract_ref": "./opencli-contract-v1.json",
+  "opencli_contract_schema_ref": "./opencli-contract-v1.schema.json",
   "runtime_compatibility_ref": "./runtime-compatibility-v1.json",
   "runtime_compatibility_schema_ref": "./runtime-compatibility-v1.schema.json",
   "hermes_skills_index_schema_ref": "./hermes-skills-index-v1.schema.json",
-  "validator_ref": "../scripts/validate_cuebook_plugin.mjs",
-  "release_profile": {
-    "static_visuals": "exact_1866x1200",
-    "settlement_protocols": "claim_plus_formula_hash_pair",
-    "motion": "internal_disabled_in_menu",
-    "external_publishing": "requires_r2_mcp_connector",
-    "trade_execution": "unsupported",
-    "advanced_workflow": "internal_disabled_since_0_9_8",
-    "viewpoint_intake_triage": "parked_no_inbound_route"
-  }
+  "validator_ref": "../scripts/validate_cuebook_plugin.mjs"
 }

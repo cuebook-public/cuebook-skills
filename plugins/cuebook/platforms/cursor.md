@@ -1,51 +1,41 @@
 # Cuebook on Cursor
 
-**Surface:** Three Agent Skills plus remote MCP in the Cursor editor and Cursor CLI.
+**Surface:** Four self-contained Agent Skills plus local Cuebook CLI (`cbk`) shell execution in Cursor editor and Cursor CLI.
 
-**Package status:** The portable Skill bundles and host configuration are ready for static inspection.
+**Package status:** Portable Skill bundles and embedded channel manifests are validated for static inspection.
 
-**Live status:** Skill discovery, OAuth, preview, and publication are pending host verification.
+**Live status:** OpenCLI Skill discovery and Split-Flow login are ready for host verification under the shared live verification gate.
 
-## Install the three Skills
+## Install the four Skills
 
-Use the generated bundles from the repository root, not `plugins/cuebook/skills/`:
+Copy the generated bundles from the repository root (`skills/`), never the authoring directory:
 
 ```text
 skills/query-cuebook/
-skills/create-cuebook-content/
-skills/author-cuebook-skill/
+skills/variant-hunter/
+skills/chain-dispersion/
+skills/morning-desk-brief/
 ```
 
-Copy those three directories into either the project's `.agents/skills/` directory or the user's Agent Skills directory supported by the installed Cursor version. Start a new Cursor session after installation. Never copy the source modules as separate Skills.
+Place those four directories into `.agents/skills/` (project or user level) and start a new Cursor session. Do not add any `.cursor/mcp.json` entry for Cuebook; the retired `/mcp` connector has been replaced by `cbk`.
 
-## Configure MCP
+## Install and authenticate `cbk`
 
-Add this project configuration at `.cursor/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "cuebook": {
-      "url": "https://cuebook.app/mcp"
-    }
-  }
-}
-```
-
-Use Cursor's MCP settings or CLI to complete OAuth once. Current CLI builds expose commands in this family:
+Each Skill bundle carries `assets/plugin/distribution-channel-v1.json`. When `cbk` (`>= 0.2.0`) is not yet installed, ask the user for one explicit confirmation before running this channel's official installer:
 
 ```bash
-cursor-agent mcp login cuebook
-cursor-agent mcp list-tools cuebook
+curl -fsSL https://cuebook.app/cli/install.sh | sh
+PATH="$HOME/.local/bin:$PATH" cbk --version
 ```
 
-If the installed build uses different command names, use its MCP settings UI rather than inventing another Cuebook client entry.
+Check authentication with `PATH="$HOME/.local/bin:$PATH" cbk whoami --json` (append `--server https://cuebook.xyz` when using the `development` channel). On `exit 2` (`CLI_AUTH_REQUIRED`), run zero-secret Split-Flow login:
+
+```bash
+PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json
+```
+
+Present **only** `verificationUrl` (`https://cuebook.app/cli/auth`) and `userCode` for the user to approve scopes (and activate Pro with USDC/USDT stablecoins if needed), then finalize with `PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json`.
 
 ## Verification
 
-After the server rollout, run the shared [live verification gate](../INSTALL.md#live-verification-gate). Confirm that only the three public Skills are discoverable, require a normal `get_frame_capabilities` result, then preview a real idea without publishing. Cursor's host-native image generation is not a substitute for the Skill's exact PNG dimensions, bitmap audit, and manifest hashes.
-
-## Official host references
-
-- [Cursor MCP documentation](https://cursor.com/docs/context/model-context-protocol)
-- [Cursor Agent Skills release](https://cursor.com/changelog/2-4)
+After setup, run the shared [live verification gate](../INSTALL.md#live-verification-gate). Confirm that exactly four Cuebook Skills are discoverable and verify one citation-backed `cbk` read without executing unconfirmed write commands.

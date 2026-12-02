@@ -1,4 +1,0 @@
-interface:
-  display_name: "Compile Cuebook Settlement Formula"
-  short_description: "Freeze a view into an executable settlement formula"
-  default_prompt: "Use $compile-cuebook-settlement-formula to compile this confirmed Cuebook claim and DB-bound entry snapshot into one constrained, hash-frozen settlement formula."

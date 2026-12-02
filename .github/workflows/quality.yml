@@ -29,14 +29,6 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
-      - name: Install Chromium and system dependencies
-        run: npx playwright install --with-deps chromium
-
-      - name: Export Chromium executable
-        shell: bash
-        run: |
-          node -e 'process.stdout.write(`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=${require("playwright").chromium.executablePath()}\n`)' >> "$GITHUB_ENV"
-
       - name: Reject tracked Python runtime residue
         shell: bash
         run: |

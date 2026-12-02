@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
-// Keep the checked-in Cuebook connector aligned with its distribution branch.
-// Skill behavior and Tool contracts are shared; only distribution-bound
-// origins change between the stable production and development channels.
+// Keep the checked-in Cuebook OpenCLI distribution aligned with its Git branch.
+// Skill workflows and CLI wire contracts are shared; only channel-bound origins,
+// install script URLs, and well-known Skill base URLs change between production
+// (main -> cuebook.app) and development (dev -> cuebook.xyz).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -13,14 +14,14 @@ export const DISTRIBUTION_CHANNELS = Object.freeze({
     schema_version: "cuebook-distribution-channel-v1",
     channel: "development",
     web_origin: "https://cuebook.xyz",
-    mcp_url: "https://cuebook.xyz/mcp",
+    install_script_url: "https://cuebook.xyz/cli/install.sh",
     skills_base_url: "https://cuebook.xyz/.well-known/skills",
   }),
   production: Object.freeze({
     schema_version: "cuebook-distribution-channel-v1",
     channel: "production",
     web_origin: "https://cuebook.app",
-    mcp_url: "https://cuebook.app/mcp",
+    install_script_url: "https://cuebook.app/cli/install.sh",
     skills_base_url: "https://cuebook.app/.well-known/skills",
   }),
 });
@@ -32,25 +33,25 @@ const HERMES_CHECKOUTS = Object.freeze({
 
 const FILES = Object.freeze({
   manifest: "plugins/cuebook/distribution-channel-v1.json",
-  mcp: "plugins/cuebook/runtime-template/.mcp.json",
-  capabilityMap: "plugins/cuebook/assets/mcp-capability-map-v1.json",
-  hermesOAuthBridge: "plugins/hermes/cuebook-auth/__init__.py",
+  runtimeManifest: "plugins/runtime/cuebook/distribution-channel-v1.json",
 });
 
 export const CHANNEL_BOUND_PLATFORM_GUIDES = Object.freeze([
-  "chatgpt.md",
-  "claude-desktop.md",
   "cursor.md",
   "generic-agent-skills.md",
-  "generic-mcp.md",
-  "grok.md",
   "hermes.md",
   "openclaw.md",
 ]);
 
+const MANIFEST_FIELDS = Object.freeze([
+  "schema_version",
+  "channel",
+  "web_origin",
+  "install_script_url",
+  "skills_base_url",
+]);
+
 const CUEBOOK_SCHEMA_ID = /^https:\/\/cuebook\.(?:app|xyz)\//u;
-const HERMES_MCP_URL_ASSIGNMENT = /_OFFICIAL_MCP_URL = "https:\/\/cuebook\.(?:app|xyz)\/mcp"/u;
-const HERMES_AUTH_HOST_ASSIGNMENT = /_AUTHORIZATION_HOST = "cuebook\.(?:app|xyz)"/u;
 const jsonText = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 function readJson(root, relativePath) {
@@ -74,6 +75,23 @@ function distributionSchemaFiles(root) {
   return files.sort();
 }
 
+function bundledDistributionManifests(root) {
+  const found = [];
+  if (fs.existsSync(path.join(root, FILES.runtimeManifest))) {
+    found.push(FILES.runtimeManifest);
+  }
+  for (const base of ["skills", "plugins/runtime/cuebook/skills"]) {
+    const dir = path.join(root, base);
+    if (!fs.existsSync(dir)) continue;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const rel = `${base}/${entry.name}/assets/plugin/distribution-channel-v1.json`;
+      if (fs.existsSync(path.join(root, rel))) found.push(rel);
+    }
+  }
+  return found.sort();
+}
+
 export function distributionChannel(name) {
   const channel = DISTRIBUTION_CHANNELS[name];
   if (!channel) {
@@ -85,43 +103,8 @@ export function distributionChannel(name) {
 export function distributionWrites(rootArg, channelName) {
   const root = path.resolve(rootArg);
   const channel = distributionChannel(channelName);
-  const capabilityMap = readJson(root, FILES.capabilityMap);
-  capabilityMap.server = {
-    ...(capabilityMap.server ?? {}),
-    url: channel.mcp_url,
-  };
+  const writes = new Map([[FILES.manifest, jsonText(channel)]]);
 
-  const writes = new Map([
-    [FILES.manifest, jsonText(channel)],
-    [FILES.mcp, jsonText({
-      mcpServers: {
-        cuebook: {
-          type: "http",
-          url: channel.mcp_url,
-          oauth_resource: channel.mcp_url,
-        },
-      },
-    })],
-    [FILES.capabilityMap, jsonText(capabilityMap)],
-  ]);
-  const hermesBridgePath = path.join(root, FILES.hermesOAuthBridge);
-  if (!fs.existsSync(hermesBridgePath)) {
-    throw new Error(`${FILES.hermesOAuthBridge} is missing.`);
-  }
-  const hermesBridge = fs.readFileSync(hermesBridgePath, "utf8");
-  if (
-    !HERMES_MCP_URL_ASSIGNMENT.test(hermesBridge)
-    || !HERMES_AUTH_HOST_ASSIGNMENT.test(hermesBridge)
-  ) {
-    throw new Error(`${FILES.hermesOAuthBridge} has no channel-bound Cuebook endpoint.`);
-  }
-  const authorizationHost = new URL(channel.mcp_url).hostname;
-  writes.set(
-    FILES.hermesOAuthBridge,
-    hermesBridge
-      .replace(HERMES_MCP_URL_ASSIGNMENT, `_OFFICIAL_MCP_URL = "${channel.mcp_url}"`)
-      .replace(HERMES_AUTH_HOST_ASSIGNMENT, `_AUTHORIZATION_HOST = "${authorizationHost}"`),
-  );
   for (const relativePath of distributionSchemaFiles(root)) {
     const absolutePath = path.join(root, relativePath);
     const text = fs.readFileSync(absolutePath, "utf8");
@@ -135,14 +118,16 @@ export function distributionWrites(rootArg, channelName) {
     }
     writes.set(relativePath, text.replace(currentLiteral, JSON.stringify(nextId)));
   }
+
   for (const guideName of CHANNEL_BOUND_PLATFORM_GUIDES) {
     const relativePath = `plugins/cuebook/platforms/${guideName}`;
     const absolutePath = path.join(root, relativePath);
     if (!fs.existsSync(absolutePath)) continue;
     let text = fs.readFileSync(absolutePath, "utf8");
     for (const candidate of Object.values(DISTRIBUTION_CHANNELS)) {
-      text = text.replaceAll(candidate.mcp_url, channel.mcp_url);
+      text = text.replaceAll(candidate.install_script_url, channel.install_script_url);
       text = text.replaceAll(candidate.skills_base_url, channel.skills_base_url);
+      text = text.replaceAll(`${candidate.web_origin}/cli/auth`, `${channel.web_origin}/cli/auth`);
     }
     if (guideName === "hermes.md") {
       const checkout = HERMES_CHECKOUTS[channelName];
@@ -155,7 +140,21 @@ export function distributionWrites(rootArg, channelName) {
     }
     writes.set(relativePath, text);
   }
+
   return writes;
+}
+
+function validateManifestFields(manifest, selected, file, add) {
+  for (const field of MANIFEST_FIELDS) {
+    if (manifest[field] !== selected[field]) {
+      add(file, `${field} must equal ${JSON.stringify(selected[field])} for ${selected.channel}.`);
+    }
+  }
+  for (const key of Object.keys(manifest)) {
+    if (!MANIFEST_FIELDS.includes(key)) {
+      add(file, `Unexpected field ${JSON.stringify(key)} in distribution manifest.`);
+    }
+  }
 }
 
 export function collectDistributionIssues(rootArg, expectedChannel) {
@@ -168,31 +167,10 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
   });
 
   let manifest;
-  let mcp;
-  let capabilityMap;
-  let hermesBridge;
   try {
     manifest = readJson(root, FILES.manifest);
   } catch (error) {
     add(FILES.manifest, `Cannot read the distribution manifest: ${error.message}`);
-    return issues;
-  }
-  try {
-    mcp = readJson(root, FILES.mcp);
-  } catch (error) {
-    add(FILES.mcp, `Cannot read the MCP configuration: ${error.message}`);
-    return issues;
-  }
-  try {
-    capabilityMap = readJson(root, FILES.capabilityMap);
-  } catch (error) {
-    add(FILES.capabilityMap, `Cannot read the capability map: ${error.message}`);
-    return issues;
-  }
-  try {
-    hermesBridge = fs.readFileSync(path.join(root, FILES.hermesOAuthBridge), "utf8");
-  } catch (error) {
-    add(FILES.hermesOAuthBridge, `Cannot read the Hermes OAuth bridge: ${error.message}`);
     return issues;
   }
 
@@ -201,11 +179,8 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
     add(FILES.manifest, `Unsupported channel ${JSON.stringify(manifest.channel)}.`);
     return issues;
   }
-  for (const field of ["schema_version", "channel", "web_origin", "mcp_url", "skills_base_url"]) {
-    if (manifest[field] !== selected[field]) {
-      add(FILES.manifest, `${field} must equal ${JSON.stringify(selected[field])} for ${selected.channel}.`);
-    }
-  }
+  validateManifestFields(manifest, selected, FILES.manifest, add);
+
   if (expectedChannel && manifest.channel !== expectedChannel) {
     add(
       FILES.manifest,
@@ -213,45 +188,15 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
     );
   }
 
-  const servers = mcp.mcpServers ?? {};
-  const configured = servers.cuebook ?? {};
-  if (Object.keys(servers).length !== 1 || !Object.hasOwn(servers, "cuebook")) {
-    add(FILES.mcp, "The distribution must configure exactly one MCP server named cuebook.");
-  }
-  if (configured.type !== "http") {
-    add(FILES.mcp, "Cuebook MCP transport must remain http.");
-  }
-  if (configured.url !== selected.mcp_url) {
-    add(FILES.mcp, `MCP URL must equal ${selected.mcp_url}.`);
-  }
-  if (configured.oauth_resource !== selected.mcp_url) {
-    add(FILES.mcp, `OAuth resource must equal ${selected.mcp_url}.`);
-  }
-  if (capabilityMap.server?.url !== selected.mcp_url) {
-    add(FILES.capabilityMap, `Capability server URL must equal ${selected.mcp_url}.`);
-  }
-  const expectedHermesMcp = `_OFFICIAL_MCP_URL = "${selected.mcp_url}"`;
-  const expectedHermesHost = `_AUTHORIZATION_HOST = "${new URL(selected.mcp_url).hostname}"`;
-  if (!hermesBridge.includes(expectedHermesMcp)) {
-    add(FILES.hermesOAuthBridge, `Hermes MCP URL must equal ${selected.mcp_url}.`);
-  }
-  if (!hermesBridge.includes(expectedHermesHost)) {
-    add(
-      FILES.hermesOAuthBridge,
-      `Hermes authorization host must equal ${new URL(selected.mcp_url).hostname}.`,
-    );
-  }
-  for (const candidate of Object.values(DISTRIBUTION_CHANNELS)) {
-    if (
-      candidate.channel !== selected.channel
-      && hermesBridge.includes(`_OFFICIAL_MCP_URL = "${candidate.mcp_url}"`)
-    ) {
-      add(
-        FILES.hermesOAuthBridge,
-        `Hermes OAuth bridge must not retain ${candidate.mcp_url}.`,
-      );
+  for (const bundledPath of bundledDistributionManifests(root)) {
+    try {
+      const bundled = readJson(root, bundledPath);
+      validateManifestFields(bundled, selected, bundledPath, add);
+    } catch (error) {
+      add(bundledPath, `Cannot read bundled distribution manifest: ${error.message}`);
     }
   }
+
   for (const guideName of CHANNEL_BOUND_PLATFORM_GUIDES) {
     const relativePath = `plugins/cuebook/platforms/${guideName}`;
     const absolutePath = path.join(root, relativePath);
@@ -260,14 +205,14 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
       continue;
     }
     const text = fs.readFileSync(absolutePath, "utf8");
-    if (!text.includes(selected.mcp_url)) {
-      add(relativePath, `Platform guide must use ${selected.mcp_url}.`);
+    if (!text.includes(selected.install_script_url)) {
+      add(relativePath, `Platform guide must use ${selected.install_script_url}.`);
     }
     for (const candidate of Object.values(DISTRIBUTION_CHANNELS)) {
-      if (candidate.channel !== selected.channel && text.includes(candidate.mcp_url)) {
+      if (candidate.channel !== selected.channel && text.includes(candidate.install_script_url)) {
         add(
           relativePath,
-          `Platform guide must not retain the ${candidate.channel} endpoint ${candidate.mcp_url}.`,
+          `Platform guide must not retain the ${candidate.channel} install script ${candidate.install_script_url}.`,
         );
       }
     }
@@ -311,6 +256,7 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
       }
     }
   }
+
   for (const relativePath of distributionSchemaFiles(root)) {
     let schema;
     try {
@@ -372,7 +318,12 @@ function main() {
       return;
     }
     const manifest = readJson(root, FILES.manifest);
-    process.stdout.write(`${JSON.stringify({ valid: true, channel: manifest.channel, mcp_url: manifest.mcp_url }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({
+      valid: true,
+      channel: manifest.channel,
+      web_origin: manifest.web_origin,
+      install_script_url: manifest.install_script_url,
+    }, null, 2)}\n`);
     return;
   }
   const result = configureDistributionChannel(root, options.channel);

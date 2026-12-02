@@ -1,0 +1,48 @@
+{
+  "schema_version": "cuebook-runtime-compatibility-v1",
+  "plugin_version": "0.9.23",
+  "catalog_version": "2.0.0",
+  "public_skills": {
+    "count": 4,
+    "version_source": "plugin_bundle",
+    "active_session": "pinned",
+    "updated_package": "next_host_reload"
+  },
+  "cli": {
+    "binary": "cbk",
+    "minimum_cli_version": "0.2.0",
+    "install_confirmation_required": true,
+    "split_flow_auth": true,
+    "write_confirmation_exit_code": 10
+  },
+  "updates": {
+    "actor": "host",
+    "agent_exposure": "metadata_only",
+    "compatible_package": "host_managed",
+    "capability_expansion": "user_confirmation",
+    "major_version_change": "user_confirmation",
+    "silent_reauthentication": false
+  },
+  "hosts": {
+    "codex": {
+      "manifest": ".codex-plugin/plugin.json",
+      "marketplace": ".agents/plugins/marketplace.json",
+      "cli_execution": "shell"
+    },
+    "claude_code": {
+      "manifest": ".claude-plugin/plugin.json",
+      "marketplace": ".claude-plugin/marketplace.json",
+      "cli_execution": "shell",
+      "version_bump_required_for_refresh": true
+    },
+    "openclaw": {
+      "bundle_format": "codex",
+      "bundle_discovers_skills": true,
+      "cli_execution": "shell"
+    },
+    "hermes": {
+      "skills_distribution": "well_known",
+      "cli_execution": "shell"
+    }
+  }
+}

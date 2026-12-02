@@ -1,4 +1,0 @@
-interface:
-  display_name: "Direct Cuebook Viewpoint Visual"
-  short_description: "Freeze a selected Frame into a publishable visual"
-  default_prompt: "Use $direct-cuebook-viewpoint-visual to freeze the selected Frame preview into a publishable visual while preserving its claim, sources, and market logic."

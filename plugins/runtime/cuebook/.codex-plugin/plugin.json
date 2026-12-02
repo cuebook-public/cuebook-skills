@@ -1,7 +1,7 @@
 {
   "name": "cuebook",
   "version": "0.9.23+codex.20260801065841",
-  "description": "Use Cuebook memory and market data to sharpen a creator-owned idea and express it as one editorial Frame.",
+  "description": "Institutional-grade market intelligence, variant view hunting, 10-K supply-chain dispersion, and pre-market desk briefs via Cuebook OpenCLI (cbk).",
   "author": {
     "name": "Cuebook",
     "email": "info@cuebook.app",
@@ -12,28 +12,27 @@
   "keywords": [
     "finance",
     "investment-research",
-    "trading-thesis",
-    "content-creation",
-    "market-data"
+    "variant-perception",
+    "supply-chain",
+    "market-data",
+    "cli"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Cuebook",
-    "shortDescription": "Sharpen a market idea and make its logic visible",
-    "longDescription": "Cuebook has three focused public skills. Query recognizes twelve request families and can combine Cues with persisted market state, sealed candles, news, filings, disclosures, positioning, events, calendars, prediction markets, themes, briefings, settlements, published Frames, and community Skill provenance without writing. When separately configured, bounded TradingView Desktop and network observations can join the creator's research process, including one focused chart capture that removes surrounding UI while preserving latest structure, key levels, axes, and viewport restoration. Create gives a market intuition a five-beat Cuebook experience: recognize the creator's non-obvious edge, expand it with the smallest useful Cue or data relationship, lock the exact thought once, reveal one relationship visually, and preserve it with a future checkpoint. It can project an explicitly confirmed level, zone, checkpoint, note, or historical segment onto the creator's local TradingView chart while preserving existing drawings. Frame defaults to Cuebook-native data and pixels. An official TradingView snapshot may enter only through the attributed finished-bitmap path with known overlay rights, an applicable backend price lock, undistorted geometry, exact dimensions, image audit, and explicit creator selection. The public Frame still contains only a title, reasoned body, image reference, and alt text. Observed history and unresolved future time remain visibly separate, no future price path is fabricated, and workflow, providers, evidence lineage, hashes, upload, consent, authorization state, and the connected creator identity remain backstage. Publication happens only after explicit intent. Published Frames are permanent: unchanged economics may use an append-only Correction, while changed thesis or economics require a new Frame. Author is a separate community-marketplace entry used only when the creator explicitly submits a package whose root is SKILL.md; it never handles ordinary Frame or content publication.",
+    "shortDescription": "Institutional market intelligence and variant workflows via Cuebook OpenCLI",
+    "longDescription": "Cuebook ships four focused Agent Skills powered by the thin dynamic Cuebook CLI (cbk). query-cuebook handles general market quotes, candles, technicals, 10-K profiles, SEC EDGAR scans, 13F/Form 4 smart money, KOL track records, Polymarket odds, personal watchlists, and confirmation-gated watch rules. variant-hunter collides street consensus against primary SEC filings, non-plan insider prints, capital flow, and prediction odds to produce citation-backed Variant View Desk Notes with compiled kill switches. chain-dispersion expands verified 10-K supplier, customer, and competitor graphs to surface pure and meaningful second-order laggards. morning-desk-brief delivers a pre-market watchlist, overnight 8-K, non-plan insider, KOL reversal, and macro catalyst brief.",
     "developerName": "Cuebook",
     "category": "Finance",
     "capabilities": [
-      "Market Query",
-      "Optional TradingView Workbench",
-      "Simulated Paper Trades",
-      "Frame Creation",
-      "Editorial Curve Graphics",
-      "Transparent Creator Lenses",
-      "Long-Short Contribution Graphics",
-      "Conditional Future Scenarios",
-      "Settlement Protocols",
-      "Release Preparation"
+      "Market Quotes & Candles",
+      "SEC EDGAR Scan & Risk Diff",
+      "10-K Value Chain Dispersion",
+      "13F & Form 4 Smart Money",
+      "KOL Stances & Track Records",
+      "Variant View Desk Notes",
+      "Pre-Market Desk Briefs",
+      "Confirmation-Gated Watch Rules"
     ],
     "websiteURL": "https://cuebook.app",
     "privacyPolicyURL": "https://cuebook.app/privacy",
@@ -42,10 +41,10 @@
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",
     "defaultPrompt": [
-      "Show me Cuebook's latest BTC Cues, market state, and source-linked context.",
-      "Compare COIN and HOOD using Cuebook's latest sourced context.",
-      "Turn my BTC view into a Frame; ask for my horizon or help me choose one from relevant Cues."
+      "Check NVDA real-time quote, recent 8-K filings, and non-plan Form 4 insider trades.",
+      "Hunt for a variant perception on TSMC AI capex vs street consensus with primary citations.",
+      "Map NVDA's pure and meaningful 10-K supply-chain peers that are lagging on price.",
+      "Build my morning desk brief from my Cuebook watchlist, overnight 8-Ks, and macro calendar."
     ]
-  },
-  "mcpServers": "./.mcp.json"
+  }
 }

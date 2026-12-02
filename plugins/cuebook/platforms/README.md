@@ -5,81 +5,63 @@ For installation, begin with the canonical
 channel, routes to the most specific host guide, and owns the shared live
 verification gate.
 
-Cuebook uses one authenticated remote MCP endpoint per distribution channel:
+Cuebook OpenCLI uses one web gateway and official CLI installer per distribution
+channel:
 
 ```text
-stable main / production: https://cuebook.app/mcp
-dev / development:        https://cuebook.xyz/mcp
+stable main / production: https://cuebook.app  |  https://cuebook.app/cli/install.sh
+dev / development:        https://cuebook.xyz  |  https://cuebook.xyz/cli/install.sh
 ```
 
-The Skill behavior and Tool contract are identical. OAuth credentials are
-resource-bound, so do not register both endpoints under the same host profile
-or expect a token issued for one endpoint to work on the other.
+When `channel === "development"`, every `cbk` invocation must carry
+`--server https://cuebook.xyz`. Access/Refresh tokens and static PATs are
+origin-bound; never reuse credentials across `cuebook.app` and `cuebook.xyz`.
 
-The repository also publishes exactly three self-contained Agent Skills:
+The repository publishes **exactly four self-contained Agent Skills**:
 
-- `query-cuebook`
-- `create-cuebook-content`
-- `author-cuebook-skill`
-
-Those layers are related but not interchangeable. MCP provides typed Cuebook data and authorized Frame operations. The Skills provide natural creator conversation, a reconciled evidence plan, confirmation before rendering, mobile visual composition, and safe publication behavior.
+- `query-cuebook` — Core OpenCLI entrypoint, readiness checks, dynamic schema lookup, and all 10 domains
+- `variant-hunter` — Consensus vs primary-fact Variant View Desk Note + compiled kill switch
+- `chain-dispersion` — SEC 10-K `pure`/`meaningful` value-chain transmission & second-order laggard screen
+- `morning-desk-brief` — Pre-market watchlist, overnight 8-K, non-plan insider, KOL reversal, and macro brief
 
 ## Support matrix
 
-| Host | Agent Skills | Remote MCP | Distribution | Current evidence |
+| Host | Agent Skills | `cbk` Shell Execution | Distribution | Current evidence |
 | --- | --- | --- | --- | --- |
-| [Codex app and Codex CLI](codex.md) | Yes | Yes | Cuebook Plugin | OAuth, read, preview, and publication live-verified on 2026-07-20 |
-| [Claude Code](claude-code.md) | Yes | Yes | Native Claude Code marketplace | OAuth, upload, and atomic publication live-verified on 2026-07-21 |
-| [Cursor editor and CLI](cursor.md) | Yes | Yes | Built Skill bundles + Cursor MCP config | Static setup ready; live check pending |
-| [Hermes Agent](hermes.md) | Yes | Yes | Well-known Skill bundles + Hermes OAuth bridge | Static bridge and bundle contract ready; live check pending |
-| [OpenClaw](openclaw.md) | Yes | Yes | Codex-compatible Cuebook bundle | Current CLI local bundle and MCP config verified; marketplace OAuth/live check pending |
-| [Claude and Claude Desktop](claude-desktop.md) | No bundled Skill path | Yes | Custom connector | Documented; live check pending |
-| [ChatGPT](chatgpt.md) | No | Yes | Custom MCP app | Eligible plans only; live check pending |
-| [Grok](grok.md) | No | Yes | Custom MCP connector | Team-admin setup; live check pending |
-| [Generic Agent Skills clients](generic-agent-skills.md) | Yes | Host-dependent | Built Skill bundles | Format validated; behavior host-dependent |
-| [Generic MCP clients](generic-mcp.md) | No | Yes | Streamable HTTP | Protocol-compatible; behavior host-dependent |
+| [Codex app and Codex CLI](codex.md) | Yes (4) | Yes | Cuebook Plugin (`plugins/runtime/cuebook`) | Package & OpenCLI contract validated; DevNet live check scheduled |
+| [Claude Code](claude-code.md) | Yes (4) | Yes | Native Claude Code marketplace | Package & OpenCLI contract validated; DevNet live check scheduled |
+| [Cursor editor and CLI](cursor.md) | Yes (4) | Yes | Built `skills/` bundles | Static bundle & CLI contract validated |
+| [Hermes Agent](hermes.md) | Yes (4) | Yes | Verified well-known `skills/index.json` bundles | Well-known installer & SHA-256 lock verified |
+| [OpenClaw](openclaw.md) | Yes (4) | Yes | Codex-compatible `plugins/runtime/cuebook` bundle | Static bundle structure validated |
+| [Generic Agent Skills clients](generic-agent-skills.md) | Yes (4) | Host-dependent | Built `skills/` bundles | Spec conformance & closure validated |
 
-“Package validated” means local manifests, public Skill count, resource closure, and release bundles passed deterministic checks. It does not mean OAuth or a live Tool call succeeded on that host.
+Pure remote-MCP-only hosts without Agent Skills and local shell execution
+(`chatgpt`, `claude-desktop`, `grok`, `generic-mcp`) were retired with the
+legacy `/mcp` connector.
 
 ## Host adapter contract
 
 `plugins/runtime/cuebook/` is the canonical portable Plugin root. It owns the
-generated `skills/` directory, the single `.mcp.json` definition, and the
-native Codex and Claude manifests. Codex and Claude install that root directly.
-OpenClaw consumes the same sanitized directory as a Codex-compatible bundle.
-Hermes installs the three generated repository-root `skills/` bundles through
-the well-known endpoint and configures the same remote MCP endpoint through its
-native registry. Its separate `plugins/hermes/cuebook-auth/` adapter may expose
-one explicit Telegram DM command-menu entry that delegates to the native
-Dashboard OAuth flow and returns its validated approval link; it must not
-implement another MCP client or token store.
+generated four-Skill `skills/` directory, `distribution-channel-v1.json`,
+OpenCLI contract metadata, and the native Codex and Claude manifests (without
+any `.mcp.json` binding). Every generated Skill bundle also embeds
+`assets/plugin/distribution-channel-v1.json` and
+`assets/plugin/runtime-compatibility-v1.json` so standalone `skills/<name>/`
+installations remain channel-aware.
 
-An adapter must never copy or fork the canonical Skill source. It must expose
-exactly the three public entrypoints, keep internal `plugins/cuebook/skills/`
-modules undiscoverable, register at most one `cuebook` production MCP server,
-and leave OAuth credentials in the host. A compatible same-major update uses
-the host's normal update and reload path without reinstalling the connector or
-asking for another grant. A declared major, permission, or capability-tier
-change requires explicit review before activation.
-
-## Capability boundary
-
-### Skills plus MCP
-
-These hosts are the complete Cuebook creator targets. They can preserve the user's view, ask at most one optional high-leverage question, retrieve a bounded evidence set, confirm exact copy and settlement before pixels, render one publication image locally, upload it over signed HTTPS, and publish only after explicit intent.
-
-### MCP direct
-
-These hosts can authenticate and call Cuebook Tools. They do not automatically inherit the three Skills or their local JavaScript renderers. Until a host-specific creator adapter is verified, document successful reads and Frame Tool discovery without claiming full creator parity.
+An adapter must never copy unbuilt source files manually, expose more or fewer
+than the four public Skills, silently run `install.sh` without user
+confirmation, or store `cbk` tokens outside `~/.config/cuebook/`. Compatible
+same-major updates use the host's native update path; major or capability-tier
+changes require explicit user confirmation.
 
 ## Live verification gate
 
 The canonical [live verification gate](../INSTALL.md#live-verification-gate)
-applies to maintainers qualifying a named or generic host adapter. Ordinary
-user installation ends at the quick path in `INSTALL.md`.
+governs maintainers qualifying a named or generic host adapter. Ordinary user
+installation ends at the quick path in `INSTALL.md`.
 
 ## References
 
-- [MCP Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
-- [MCP authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
+- [Cuebook CLI repository](https://github.com/cuebook-public/cuebook-cli)
 - [Agent Skills specification](https://agentskills.io/specification)

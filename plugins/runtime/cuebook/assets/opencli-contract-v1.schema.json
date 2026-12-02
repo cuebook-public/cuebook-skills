@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cuebook.app/schemas/opencli-contract-v1.schema.json",
+  "title": "Cuebook OpenCLI Contract V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "catalog_version",
+    "binary",
+    "minimum_cli_version",
+    "scopes",
+    "domains",
+    "exit_codes",
+    "auth",
+    "methods"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "cuebook-opencli-contract-v1"
+    },
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "binary": {
+      "const": "cbk"
+    },
+    "minimum_cli_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "scopes": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "market:read",
+          "assets:read",
+          "filings:read",
+          "smart:read",
+          "kol:read",
+          "scout:read",
+          "calendar:read",
+          "pack:read",
+          "me:read",
+          "watch:read",
+          "watch:write"
+        ]
+      }
+    },
+    "domains": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "market",
+        "assets",
+        "filings",
+        "smart",
+        "kol",
+        "scout",
+        "calendar",
+        "pack",
+        "me",
+        "watch"
+      ],
+      "properties": {
+        "market": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "assets": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "filings": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "smart": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "kol": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "scout": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "calendar": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "pack": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "me": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "watch": { "type": "array", "minItems": 2, "items": { "type": "string" } }
+      }
+    },
+    "exit_codes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["0", "1", "2", "10"],
+      "properties": {
+        "0": { "type": "string" },
+        "1": { "type": "string" },
+        "2": { "type": "string" },
+        "10": { "const": "confirmation_required" }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token_prefixes",
+        "split_flow"
+      ],
+      "properties": {
+        "token_prefixes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["access", "refresh", "pat"],
+          "properties": {
+            "access": { "const": "cbk_at_" },
+            "refresh": { "const": "cbk_rt_" },
+            "pat": { "const": "cbk_pat_" }
+          }
+        },
+        "split_flow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start_command", "complete_command", "user_visible_fields", "never_echo_fields"],
+          "properties": {
+            "start_command": { "const": "cbk auth login --no-wait --json" },
+            "complete_command": { "const": "cbk auth login --complete --json" },
+            "user_visible_fields": {
+              "type": "array",
+              "minItems": 2,
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            },
+            "never_echo_fields": {
+              "type": "array",
+              "minItems": 3,
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "methods": {
+      "type": "array",
+      "minItems": 33,
+      "maxItems": 33,
+      "items": {
+        "$ref": "#/$defs/method"
+      }
+    }
+  },
+  "$defs": {
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "domain",
+        "action",
+        "shortcut",
+        "risk",
+        "requiredScopes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z]+\\.[a-z]+\\.[a-z]+$"
+        },
+        "domain": {
+          "enum": [
+            "market",
+            "assets",
+            "filings",
+            "smart",
+            "kol",
+            "scout",
+            "calendar",
+            "pack",
+            "me",
+            "watch"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shortcut": {
+          "type": "boolean"
+        },
+        "risk": {
+          "enum": [
+            "read",
+            "write",
+            "high-risk-write"
+          ]
+        },
+        "requiredScopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "market:read",
+              "assets:read",
+              "filings:read",
+              "smart:read",
+              "kol:read",
+              "scout:read",
+              "calendar:read",
+              "pack:read",
+              "me:read",
+              "watch:read",
+              "watch:write"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
