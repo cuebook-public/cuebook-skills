@@ -13,9 +13,13 @@ local checkout.
 
 1. Read the [distribution manifest](distribution-channel-v1.json) from this
    same branch. Its `web_origin`, `install_script_url`, and `skills_base_url`
-   are the sole endpoints for this channel. When `channel === "development"`,
-   every `cbk` command must pass `--server https://cuebook.xyz`. Never mix
-   tokens or verification URLs across `cuebook.app` and `cuebook.xyz`.
+   are the sole endpoints for this channel. Because `cbk` buckets both
+   `pending-auth.json` and `credentials.json` by `serverOrigin`, when
+   `channel === "development"` you must export
+   `CUEBOOK_SERVER_URL="https://cuebook.xyz"` or pass
+   `--server https://cuebook.xyz` on **every** `cbk` command (including both
+   `auth login --no-wait` and `auth login --complete`). Never mix tokens or
+   verification URLs across `cuebook.app` and `cuebook.xyz`.
 2. Identify the current host and open the most specific guide in the table
    below. Use the generic Agent Skills guide only when no named host matches.
 3. Before changing anything, inspect whether the Cuebook Plugin or Skills are
@@ -38,19 +42,24 @@ local checkout.
    ```bash
    PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server https://cuebook.xyz]
    ```
-   If `whoami` exits with code `2` (`CLI_AUTH_REQUIRED`), run zero-secret
-   Split-Flow login:
-   ```bash
-   PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json [--server https://cuebook.xyz]
-   ```
-   Present **only** `verificationUrl` and `userCode` once. Browser approval
-   belongs to the user: wait for them to approve scopes (and, if needed,
-   activate Pro monthly/quarterly/annual access with USDC/USDT on the same
-   `/cli/auth` page), never approve on their behalf, and finalize with
-   `cbk auth login --complete --json`.
-6. Finish with one smallest useful read (`cbk market overview --json` or the
-   user's requested read) and return a citation-linked answer. Never execute
-   write actions (`watch create` / `watch stop`) during installation.
+   - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED`)**: Run zero-secret
+     Split-Flow login with the exact same `--server` flag on both steps:
+     ```bash
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json [--server https://cuebook.xyz]
+     ```
+     Present **only** `verificationUrl` and `userCode` once. Browser approval
+     belongs to the user: wait for them to approve scopes, never approve on
+     their behalf, and finalize with:
+     ```bash
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server https://cuebook.xyz]
+     ```
+   - **Logged in, subscription needed (`whoami` exits `0` with `data.accessTier === "none"`, or `SUBSCRIPTION_REQUIRED`)**:
+     Do **not** re-run `cbk auth login`. Direct the user to `<web_origin>/cli/auth`
+     to activate Pro monthly/quarterly/annual membership with USDC/USDT
+     stablecoins, then re-verify `cbk whoami --json [--server https://cuebook.xyz]`.
+6. Finish with one smallest useful read (`cbk market overview --json [--server https://cuebook.xyz]`
+   or the user's requested read) and return a citation-linked answer. Never
+   execute write actions (`watch create` / `watch stop`) during installation.
 
 If this file, the distribution manifest, or the selected host guide cannot be
 read, stop and report which document is unavailable. Classify TLS, DNS, proxy,
@@ -95,8 +104,9 @@ live status—not part of an ordinary user install:
 2. Confirm `PATH="$HOME/.local/bin:$PATH" cbk --version` reports `>= 0.2.0`
    after explicit user confirmation of `install.sh`.
 3. Exercise Split-Flow login (`cbk auth login --no-wait --json` -> browser
-   approval -> `cbk auth login --complete --json`) and verify `cbk whoami --json`
-   reports active scopes and `allowlist` or `pro_membership` access.
+   approval -> `cbk auth login --complete --json` on the matching `--server`
+   origin) and verify `cbk whoami --json` reports active scopes and `allowlist`
+   or `pro_membership` access.
 4. Run `cbk schema --json` and one citation-backed read across `query-cuebook`.
 5. Verify `cbk watch create` without `--yes` returns `exit 10`
    (`CONFIRMATION_REQUIRED`) locally before any network write.

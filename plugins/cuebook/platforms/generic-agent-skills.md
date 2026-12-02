@@ -23,8 +23,12 @@ Each generated Skill directory (`query-cuebook`, `variant-hunter`, `chain-disper
    ```bash
    curl -fsSL https://cuebook.app/cli/install.sh | sh
    ```
-3. Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json` (adding `--server https://cuebook.xyz` when `assets/plugin/distribution-channel-v1.json` declares `channel: "development"`).
-4. On `exit 2`, use Split-Flow device login (`cbk auth login --no-wait --json` -> user approves `userCode` at `https://cuebook.app/cli/auth` -> `cbk auth login --complete --json`).
+3. Bind the active channel server origin consistently across all commands:
+   ```bash
+   export CUEBOOK_SERVER_URL="https://cuebook.app"
+   PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.app --json
+   ```
+4. On `exit 2` (`CLI_AUTH_REQUIRED`), run Split-Flow device login against the same server origin (`cbk auth login --no-wait --server https://cuebook.app --json` -> user approves `userCode` at `https://cuebook.app/cli/auth` -> `cbk auth login --complete --server https://cuebook.app --json`). If `whoami` already succeeded with `data.accessTier === "none"` (`SUBSCRIPTION_REQUIRED`), skip `auth login` and direct the user to `https://cuebook.app/cli/auth` to subscribe with USDC/USDT stablecoins.
 5. Enforce `exit 10` (`confirmation_required`) before passing `--yes` to `cbk watch create` or `cbk watch stop`, and never auto-retry writes.
 
 For named host guides, see the [platform matrix](README.md). Maintainers qualify new hosts through the shared [live verification gate](../INSTALL.md#live-verification-gate).

@@ -45,8 +45,8 @@ Pin `--ref v0.9.23` when you want an immutable release tag; the default `main` b
 | --- | --- | --- |
 | `query-cuebook` | Core OpenCLI entrypoint: readiness checks, dynamic `cbk schema` discovery, `/tmp/*.json` large-output handling, 10-domain research, and `exit 10` gated watch management | Read-only by default; `watch create/stop` requires explicit user confirmation + `--yes` |
 | `variant-hunter` | Collides street/KOL consensus (`pack +variant`, `scout web`, `kol stances`) against SEC EDGAR scans, Form 4 non-plan trades, flow, and Polymarket odds; compiles a `cbk watch compile` kill switch | Read-only by default |
-| `chain-dispersion` | Expands SEC 10-K `cbk assets chain` relationships (`pure` / `meaningful` purity) and screens lagging second-order peers with `market quote`, `market flow`, and `smart holders` | Strictly read-only |
-| `morning-desk-brief` | Pre-market sweep across `me watchlist`, `market quote`, overnight 8-K `filings list`, non-plan `smart insiders`, `kol shifts`, and `calendar upcoming` / `calendar macro` | Strictly read-only |
+| `chain-dispersion` | Expands SEC 10-K `cbk assets chain` relationships, verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers with `market quote`, `market flow`, and `smart holders` | Strictly read-only |
+| `morning-desk-brief` | Pre-market sweep across `me watchlist`, `market quote`, overnight 8-K disclosures from `filings list` (`formType == "8-K"`), non-plan `smart insiders`, `kol shifts`, and `calendar upcoming` / `calendar macro` | Strictly read-only |
 
 ## Security and Auth
 

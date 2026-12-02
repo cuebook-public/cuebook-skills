@@ -30,8 +30,8 @@ Cuebook Skills 通过薄壳动态 CLI（`cbk >= 0.2.0`）向 AI 编程与研究�
 | --- | --- | --- |
 | `query-cuebook` | 核心底座入口：环境与版本检查、`cbk schema [domain]` 动态参数查询、`/tmp/*.json` 大载荷落盘、10 大业务域检索与受门禁保护的盯盘管理 | 默认只读；`watch create/stop` 须经用户明确确认后加 `--yes` |
 | `variant-hunter` | 预期差深挖工作流：先通过 `cbk pack +variant`、`cbk scout web`、`cbk kol stances` 梳理市场主流共识，再与 `cbk filings scan`、`cbk smart insiders`、`cbk market flow`、`cbk scout odds` 一手事实对撞，输出带 `citations` 的 Variant View Desk Note 与 `cbk watch compile` 证伪条件 | 默认只读 |
-| `chain-dispersion` | 10-K 产业链传导工作流：基于 `cbk assets chain` 展开实锤客户/供应商/竞争对手与业务纯度（`pure` / `meaningful`），结合 `cbk market quote`、`cbk market flow` 与 `cbk smart holders` 筛选高绑定滞涨二阶标的 | 纯只读 |
-| `morning-desk-brief` | 盘前晨报工作流：扫描 `cbk me watchlist` 盘前报价、昨夜 `cbk filings list`（8-K）与 `cbk smart insiders` 非计划真买卖、`cbk kol shifts` 立场反转及 `cbk calendar upcoming` / `cbk calendar macro` 今日日程 | 纯只读 |
+| `chain-dispersion` | 10-K 产业链传导工作流：基于 `cbk assets chain` 展开实锤客户/供应商/竞争对手关系，通过 `cbk assets profile` 核验 `themes[].purity`（`pure` / `meaningful`）与营收敞口，并结合 `cbk market quote`、`cbk market flow` 与 `cbk smart holders` 筛选高绑定滞涨二阶标的 | 纯只读 |
+| `morning-desk-brief` | 盘前晨报工作流：扫描 `cbk me watchlist` 盘前报价、昨夜 `cbk filings list` 公告（按 `formType == "8-K"` 筛选）与 `cbk smart insiders` 非计划真买卖、`cbk kol shifts` 立场反转及 `cbk calendar upcoming` / `cbk calendar macro` 今日日程 | 纯只读 |
 
 ## 渠道隔离与安全门禁
 

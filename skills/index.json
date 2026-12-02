@@ -13,7 +13,7 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "ac306c79a7ac46e4e155b41179553fe61942d4851fe6fd0320886cd9faf605c0"
+      "content_sha256": "209bf2e7518dd33903ca407445ca7e885255658d52cc36c77ad2f138bd2f92f7"
     },
     {
       "name": "variant-hunter",
@@ -25,11 +25,11 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "ad93b9639356bbb5eb8f0a5940869ec1dab5afb53198ac2bd38a02e55d1072c3"
+      "content_sha256": "19d2c3cf0d5ac3d3453687c90e4678edfe782ee89fd1092f44cf7b6d5d0299ac"
     },
     {
       "name": "chain-dispersion",
-      "description": "SEC 10-K value-chain transmission and second-order laggard screening workflow via Cuebook OpenCLI (cbk). Expands verified customer, supplier, and competitor graphs with pure/meaningful revenue purity filters, then cross-checks real-time quotes, institutional flow, and 13F holders to surface high-linkage laggards.",
+      "description": "SEC 10-K value-chain transmission and second-order laggard screening workflow via Cuebook OpenCLI (cbk). Expands verified customer, supplier, and competitor graphs via cbk assets chain, verifies peer theme purity (pure/meaningful) and revenueSharePct via cbk assets profile, and cross-checks real-time quotes, institutional flow, and 13F holders to surface high-linkage laggards.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -37,11 +37,11 @@
         "evals/trigger_cases.json",
         "references/dispersion-screening-guide.md"
       ],
-      "content_sha256": "a4cd744f97d816c47dc132e5b05d356f44af4e778c950c0e0f3ad5a9c5c071ed"
+      "content_sha256": "32c8e65bf0e09983ce1f87be95927ff4a787542533e4ab95bc4419dcb6be24f4"
     },
     {
       "name": "morning-desk-brief",
-      "description": "Pre-market smart-money and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, overnight 8-K filings, non-plan Form 4 insider transactions, high-conviction KOL stance reversals, and today's earnings and macro calendar into a concise citation-backed morning brief.",
+      "description": "Pre-market smart-money and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, overnight 8-K disclosures (filtered by formType from cbk filings list), non-plan Form 4 insider transactions, high-conviction KOL stance reversals, and today's earnings and macro calendar into a concise citation-backed morning brief.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -49,7 +49,7 @@
         "evals/trigger_cases.json",
         "references/morning-brief-template.md"
       ],
-      "content_sha256": "1cf8ce5c8ce5afe18bedf698e101ec8aa4273605b329a3e7ebcfca75533cb6a3"
+      "content_sha256": "ad4795db49c15c5a3cb6bbeb75943c8f3e2545e35b1dd27a8370546263c6b78c"
     }
   ]
 }

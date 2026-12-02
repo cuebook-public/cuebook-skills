@@ -92,13 +92,15 @@ test("enforces exact 11 CLI_SCOPES and exit-10 write-surface boundaries", () => 
   });
 });
 
-test("enforces readiness and workflow contracts across all four public Skills", () => {
+test("enforces readiness, comma-array syntax, formType 8-K, and workflow contracts across all four public Skills", () => {
   withIsolatedRepo(({ pluginRoot, runtimeRoot, repositoryRoot }) => {
     const querySkill = path.join(pluginRoot, "skills", "query-cuebook", "SKILL.md");
     fs.writeFileSync(
       querySkill,
-      fs.readFileSync(querySkill, "utf8").replaceAll("--server https://cuebook.xyz", ""),
+      `${fs.readFileSync(querySkill, "utf8").replaceAll("--server https://cuebook.xyz", "")}\ncbk filings scan NVDA --forms 10-K 10-Q --json\n`,
     );
+    const morningSkill = path.join(pluginRoot, "skills", "morning-desk-brief", "SKILL.md");
+    fs.appendFileSync(morningSkill, "\ncbk filings list NVDA --kind 8-K --json\n");
     const variantSkill = path.join(pluginRoot, "skills", "variant-hunter", "SKILL.md");
     fs.writeFileSync(
       variantSkill,
@@ -108,6 +110,8 @@ test("enforces readiness and workflow contracts across all four public Skills", 
     const result = validate(pluginRoot, { repositoryRoot, runtimeRoot });
     assert.equal(result.valid, false);
     assert.ok(codes(result).has("SKILL_READINESS_CONTRACT"));
+    assert.ok(codes(result).has("SPACE_SEPARATED_STRING_ARRAY"));
+    assert.ok(codes(result).has("INVALID_FILINGS_KIND_FLAG"));
     assert.ok(codes(result).has("VARIANT_HUNTER_CONTRACT"));
   });
 });

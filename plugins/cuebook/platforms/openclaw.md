@@ -44,8 +44,12 @@ OpenClaw does not need `openclaw mcp set cuebook`. All four Skills execute `cbk`
    ```bash
    curl -fsSL https://cuebook.app/cli/install.sh | sh
    ```
-3. Check `PATH="$HOME/.local/bin:$PATH" cbk whoami --json` (adding `--server https://cuebook.xyz` when `channel === "development"`).
-4. On `exit 2` (`CLI_AUTH_REQUIRED`), run `cbk auth login --no-wait --json`, display **only** `verificationUrl` (`https://cuebook.app/cli/auth`) and `userCode` to the user, wait for browser confirmation, and complete with `cbk auth login --complete --json`.
+3. Bind this channel's server origin consistently across `whoami`, `--no-wait`, and `--complete`:
+   ```bash
+   export CUEBOOK_SERVER_URL="https://cuebook.app"
+   PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.app --json
+   ```
+4. On `exit 2` (`CLI_AUTH_REQUIRED`), run `cbk auth login --no-wait --server https://cuebook.app --json`, display **only** `verificationUrl` (`https://cuebook.app/cli/auth`) and `userCode` to the user, wait for browser confirmation, and complete with `cbk auth login --complete --server https://cuebook.app --json`. If `whoami` exits `0` with `data.accessTier === "none"` (`SUBSCRIPTION_REQUIRED`), skip `auth login` and direct the user to `https://cuebook.app/cli/auth` to subscribe with USDC/USDT stablecoins.
 
 ## Update
 

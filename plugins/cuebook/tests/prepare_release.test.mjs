@@ -67,15 +67,15 @@ function fixture(root, { unreleased = "- Added one release feature." } = {}) {
   });
   text(
     path.join(root, "plugins/cuebook/platforms/cursor.md"),
-    "Run `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and approve at https://cuebook.xyz/cli/auth.\n",
+    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh`, `cbk whoami --server https://cuebook.xyz --json`, and approve at https://cuebook.xyz/cli/auth.\n',
   );
   text(
     path.join(root, "plugins/cuebook/platforms/generic-agent-skills.md"),
-    "Run `curl -fsSL https://cuebook.xyz/cli/install.sh | sh`.\n",
+    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and `cbk whoami --server https://cuebook.xyz --json`.\n',
   );
   text(
     path.join(root, "plugins/cuebook/platforms/openclaw.md"),
-    "Run `curl -fsSL https://cuebook.xyz/cli/install.sh | sh`.\n",
+    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and `cbk whoami --server https://cuebook.xyz --json`.\n',
   );
   text(
     path.join(root, "plugins/cuebook/platforms/hermes.md"),
@@ -86,6 +86,8 @@ function fixture(root, { unreleased = "- Added one release feature." } = {}) {
       'git rev-parse "origin/${cuebook_skills_branch}"',
       "Index: https://cuebook.xyz/.well-known/skills",
       "Install: https://cuebook.xyz/cli/install.sh",
+      'export CUEBOOK_SERVER_URL="https://cuebook.xyz"',
+      "cbk whoami --server https://cuebook.xyz --json",
       "",
     ].join("\n"),
   );

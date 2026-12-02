@@ -475,14 +475,33 @@ export function validate(pluginRoot, options = {}) {
         && body.includes("--server https://cuebook.xyz")
         && body.includes("curl -fsSL")
         && body.includes("cbk whoami --json")
-        && body.includes("cbk auth login --no-wait --json")
-        && body.includes("cbk auth login --complete --json")
+        && body.includes("cbk auth login --no-wait")
+        && body.includes("cbk auth login --complete")
         && body.includes("verificationUrl")
-        && body.includes("userCode"),
+        && body.includes("userCode")
+        && body.includes('accessTier === "none"')
+        && body.includes("SUBSCRIPTION_REQUIRED"),
       "SKILL_READINESS_CONTRACT",
       `skills/${skillId}/SKILL.md`,
-      `Skill ${skillId} must enforce channel-aware PATH/server flags, user-confirmed curl install, and Split-Flow device login.`,
+      `Skill ${skillId} must enforce channel-aware PATH/server flags, user-confirmed curl install, Split-Flow device login, and distinct subscription-only recovery.`,
     );
+
+    const skillDir = path.join(skillsRoot, skillId);
+    for (const rel of filesUnder(skillDir).filter((f) => f.endsWith(".md"))) {
+      const mdText = readFileSync(path.join(skillDir, rel), "utf-8");
+      check(
+        !/--kind\s+(?:8-K|10-K|10-Q)\b/iu.test(mdText),
+        "INVALID_FILINGS_KIND_FLAG",
+        `skills/${skillId}/${rel}`,
+        "SEC form types (8-K/10-K/10-Q) live on formType; never pass them to --kind.",
+      );
+      check(
+        !/--(?:forms|tickers|domains)\s+(?!-)[^\s,\n`"]+\s+(?!--|[|>`"\n])[A-Za-z0-9<]/u.test(mdText),
+        "SPACE_SEPARATED_STRING_ARRAY",
+        `skills/${skillId}/${rel}`,
+        "Named string_array flags (--forms, --tickers, --domains) must use comma-separated values with no spaces.",
+      );
+    }
 
     const evalPath = path.join(skillsRoot, skillId, "evals", "trigger_cases.json");
     check(
@@ -539,6 +558,9 @@ export function validate(pluginRoot, options = {}) {
   const chainBody = readFileSync(path.join(skillsRoot, "chain-dispersion", "SKILL.md"), "utf-8");
   check(
     chainBody.includes("cbk assets chain")
+      && chainBody.includes("cbk assets profile")
+      && chainBody.includes("themes[].purity")
+      && chainBody.includes("revenueSharePct")
       && chainBody.includes("`pure`")
       && chainBody.includes("`meaningful`")
       && chainBody.includes("cbk market quote")
@@ -547,13 +569,14 @@ export function validate(pluginRoot, options = {}) {
       && chainBody.includes("citations"),
     "CHAIN_DISPERSION_CONTRACT",
     "skills/chain-dispersion/SKILL.md",
-    "chain-dispersion must expand cbk assets chain (pure/meaningful) and screen laggards via market quote, market flow, and smart holders.",
+    "chain-dispersion must expand cbk assets chain, verify themes[].purity (pure/meaningful) and revenueSharePct via cbk assets profile, and screen laggards via market quote, market flow, and smart holders.",
   );
 
   const morningBody = readFileSync(path.join(skillsRoot, "morning-desk-brief", "SKILL.md"), "utf-8");
   check(
     morningBody.includes("cbk me watchlist")
       && morningBody.includes("cbk filings list")
+      && morningBody.includes("formType")
       && morningBody.includes("8-K")
       && morningBody.includes("cbk smart insiders")
       && morningBody.includes("--non-plan-only")
@@ -563,7 +586,7 @@ export function validate(pluginRoot, options = {}) {
       && morningBody.includes("citations"),
     "MORNING_DESK_BRIEF_CONTRACT",
     "skills/morning-desk-brief/SKILL.md",
-    "morning-desk-brief must sweep me watchlist, overnight 8-K filings list, non-plan smart insiders, kol shifts, calendar upcoming, and calendar macro.",
+    "morning-desk-brief must sweep me watchlist, overnight filings list filtered by formType == 8-K, non-plan smart insiders, kol shifts, calendar upcoming, and calendar macro.",
   );
 
   // 6. Release manifest, Hermes well-known index, and bundled plugin assets.

@@ -49,8 +49,8 @@ Cuebook Skills connects AI coding and research agents to Cuebook's institutional
 | --- | --- | --- |
 | `query-cuebook` | Core OpenCLI entrypoint: readiness checks, dynamic `cbk schema [domain]` inspection, `/tmp/*.json` large-payload handling, 10-domain research, and gated watch management | Read-only by default; `watch create/stop` requires explicit user confirmation + `--yes` |
 | `variant-hunter` | Collides street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against primary SEC EDGAR scans, non-plan Form 4 trades, institutional flow, and Polymarket odds; outputs a citation-backed Variant View Desk Note + `cbk watch compile` kill switch | Read-only by default |
-| `chain-dispersion` | Expands SEC 10-K verified customer/supplier/competitor graphs (`cbk assets chain`, `pure` / `meaningful` purity) and screens lagging second-order peers via `cbk market quote`, `cbk market flow`, and `cbk smart holders` | Strictly read-only |
-| `morning-desk-brief` | Pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K `cbk filings list`, non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk calendar macro` | Strictly read-only |
+| `chain-dispersion` | Expands SEC 10-K verified customer/supplier/competitor graphs (`cbk assets chain`), verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers via `cbk market quote`, `cbk market flow`, and `cbk smart holders` | Strictly read-only |
+| `morning-desk-brief` | Pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk calendar macro` | Strictly read-only |
 
 ## 11 Fine-Grained `CLI_SCOPES` Across 10 Domains
 

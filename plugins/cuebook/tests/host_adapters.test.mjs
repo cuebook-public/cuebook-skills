@@ -90,8 +90,8 @@ test("OpenClaw adapter documents the four-Skill OpenCLI bundle without remote MC
   assert.match(guide, /resolves to `\.\/plugins\/runtime\/cuebook`/u);
   assert.match(guide, /openclaw gateway restart/u);
   assert.ok(guide.includes(distribution.install_script_url));
-  assert.match(guide, /cbk auth login --no-wait --json/u);
-  assert.match(guide, /cbk auth login --complete --json/u);
+  assert.ok(guide.includes(`cbk auth login --no-wait --server ${distribution.web_origin} --json`));
+  assert.ok(guide.includes(`cbk auth login --complete --server ${distribution.web_origin} --json`));
 });
 
 test("Hermes adapter installs and updates all four public Skills via verified well-known index", () => {
@@ -120,8 +120,8 @@ test("Hermes adapter installs and updates all four public Skills via verified we
   assert.match(guide, /pull --ff-only origin "\$\{cuebook_skills_branch\}"/u);
   assert.match(guide, /rev-parse "origin\/\$\{cuebook_skills_branch\}"/u);
   assert.match(guide, /--migrate-official-channel/u);
-  assert.match(guide, /cbk auth login --no-wait --json/u);
-  assert.match(guide, /cbk auth login --complete --json/u);
+  assert.ok(guide.includes(`cbk auth login --no-wait --server ${distribution.web_origin} --json`));
+  assert.ok(guide.includes(`cbk auth login --complete --server ${distribution.web_origin} --json`));
 });
 
 test("installation entrypoint and platform matrix govern the six supported Agent Skills + CLI hosts", () => {

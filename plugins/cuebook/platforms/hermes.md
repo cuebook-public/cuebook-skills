@@ -69,15 +69,20 @@ No `mcp_servers` entry or Dashboard OAuth bridge is needed. Instead:
    ```bash
    curl -fsSL https://cuebook.app/cli/install.sh | sh
    ```
-3. Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json` (adding `--server https://cuebook.xyz` when `channel === "development"`).
+3. Bind this channel's server origin consistently so `pending-auth.json` and `credentials.json` resolve in the same bucket:
+   ```bash
+   export CUEBOOK_SERVER_URL="https://cuebook.app"
+   PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.app --json
+   ```
 4. On `exit 2` (`CLI_AUTH_REQUIRED`), start Split-Flow device login:
    ```bash
-   PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json
+   PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --server https://cuebook.app --json
    ```
-   Send **only** `verificationUrl` (`https://cuebook.app/cli/auth`) and `userCode` to the user in chat or Telegram. Once the user confirms approval (and optional USDC/USDT Pro checkout on that same page), finalize with:
+   Send **only** `verificationUrl` (`https://cuebook.app/cli/auth`) and `userCode` to the user in chat or Telegram. Once the user confirms approval, finalize with:
    ```bash
-   PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json
+   PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --server https://cuebook.app --json
    ```
+   If `whoami` already succeeded with `data.accessTier === "none"` (`SUBSCRIPTION_REQUIRED`), skip `auth login` and direct the user to `https://cuebook.app/cli/auth` to activate Pro membership with USDC/USDT stablecoins.
 
 ## Update
 

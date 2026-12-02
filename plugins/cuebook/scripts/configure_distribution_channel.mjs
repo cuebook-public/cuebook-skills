@@ -2,8 +2,8 @@
 
 // Keep the checked-in Cuebook OpenCLI distribution aligned with its Git branch.
 // Skill workflows and CLI wire contracts are shared; only channel-bound origins,
-// install script URLs, and well-known Skill base URLs change between production
-// (main -> cuebook.app) and development (dev -> cuebook.xyz).
+// install script URLs, server flags, and well-known Skill base URLs change
+// between production (main -> cuebook.app) and development (dev -> cuebook.xyz).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -128,6 +128,14 @@ export function distributionWrites(rootArg, channelName) {
       text = text.replaceAll(candidate.install_script_url, channel.install_script_url);
       text = text.replaceAll(candidate.skills_base_url, channel.skills_base_url);
       text = text.replaceAll(`${candidate.web_origin}/cli/auth`, `${channel.web_origin}/cli/auth`);
+      text = text.replaceAll(
+        `CUEBOOK_SERVER_URL="${candidate.web_origin}"`,
+        `CUEBOOK_SERVER_URL="${channel.web_origin}"`,
+      );
+      text = text.replaceAll(
+        `--server ${candidate.web_origin}`,
+        `--server ${channel.web_origin}`,
+      );
     }
     if (guideName === "hermes.md") {
       const checkout = HERMES_CHECKOUTS[channelName];
@@ -208,28 +216,23 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
     if (!text.includes(selected.install_script_url)) {
       add(relativePath, `Platform guide must use ${selected.install_script_url}.`);
     }
+    if (
+      !text.includes(`--server ${selected.web_origin}`)
+      && !text.includes(`CUEBOOK_SERVER_URL="${selected.web_origin}"`)
+    ) {
+      add(relativePath, `Platform guide must bind cbk commands to ${selected.web_origin}.`);
+    }
     for (const candidate of Object.values(DISTRIBUTION_CHANNELS)) {
-      if (candidate.channel !== selected.channel && text.includes(candidate.install_script_url)) {
+      if (candidate.channel !== selected.channel && text.includes(candidate.web_origin)) {
         add(
           relativePath,
-          `Platform guide must not retain the ${candidate.channel} install script ${candidate.install_script_url}.`,
+          `Platform guide must not retain the ${candidate.channel} origin ${candidate.web_origin}.`,
         );
       }
     }
     if (guideName === "hermes.md") {
       if (!text.includes(selected.skills_base_url)) {
         add(relativePath, `Hermes guide must use ${selected.skills_base_url}.`);
-      }
-      for (const candidate of Object.values(DISTRIBUTION_CHANNELS)) {
-        if (
-          candidate.channel !== selected.channel
-          && text.includes(candidate.skills_base_url)
-        ) {
-          add(
-            relativePath,
-            `Hermes guide must not retain the ${candidate.channel} Skill endpoint ${candidate.skills_base_url}.`,
-          );
-        }
       }
       const checkout = HERMES_CHECKOUTS[selected.channel];
       if (
