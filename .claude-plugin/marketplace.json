@@ -5,7 +5,7 @@
     "url": "https://github.com/cuebook-public"
   },
   "metadata": {
-    "description": "Official Cuebook plugins for Claude Code"
+    "description": "Official Cuebook OpenCLI Agent Skills plugin for Claude Code"
   },
   "plugins": [
     {
@@ -13,13 +13,13 @@
       "source": "./plugins/runtime/cuebook",
       "version": "0.9.23",
       "strict": true,
-      "description": "Query Cuebook market intelligence or turn a creator-owned market idea into a sourced editorial Frame",
+      "description": "Institutional-grade market intelligence, variant view hunting, 10-K supply-chain dispersion, and pre-market desk briefs via Cuebook OpenCLI (cbk)",
       "category": "Finance",
       "tags": [
         "finance",
         "market-research",
         "agent-skills",
-        "mcp"
+        "cli"
       ]
     }
   ]

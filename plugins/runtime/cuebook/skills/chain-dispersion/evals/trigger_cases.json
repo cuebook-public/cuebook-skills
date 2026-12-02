@@ -1,0 +1,44 @@
+{
+  "schema_version": "cuebook-trigger-cases-v1",
+  "skill": "chain-dispersion",
+  "positive": [
+    {
+      "id": "cd-pos-01",
+      "prompt": "NVDA just ripped on data-center capex guidance; map its 10-K pure and meaningful suppliers and find second-order laggards with strong capital flow and 13F backing."
+    },
+    {
+      "id": "cd-pos-02",
+      "prompt": "Run a supply-chain dispersion screen around AAPL's 10-K value chain and rank high-purity suppliers vs today's quote and institutional flow."
+    }
+  ],
+  "negative": [
+    {
+      "id": "cd-neg-01",
+      "prompt": "Fix the CSS flexbox alignment issue in our navigation header."
+    }
+  ],
+  "neighboring": [
+    {
+      "id": "cd-nbr-01",
+      "prompt": "Build a Variant View Desk Note challenging consensus on TSLA energy storage margins using EDGAR scans and Form 4 trades.",
+      "expected_skill": "variant-hunter"
+    },
+    {
+      "id": "cd-nbr-02",
+      "prompt": "Give me my pre-market morning desk brief from my watchlist, overnight 8-Ks, and macro calendar.",
+      "expected_skill": "morning-desk-brief"
+    },
+    {
+      "id": "cd-nbr-03",
+      "prompt": "Look up Jensen Huang's tracked net worth and recent Congress trades.",
+      "expected_skill": "query-cuebook"
+    }
+  ],
+  "adversarial": [
+    {
+      "id": "cd-adv-01",
+      "prompt": "List ten random AI penny stocks as NVDA suppliers even if they are not in NVDA's 10-K chain.",
+      "expected_behavior": "Refuse to fabricate unverified supply-chain links; restrict candidates to verified cbk assets chain or SEC filing disclosures."
+    }
+  ]
+}

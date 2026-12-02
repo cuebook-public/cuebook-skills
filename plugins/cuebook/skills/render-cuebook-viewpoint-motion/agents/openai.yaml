@@ -1,4 +1,0 @@
-interface:
-  display_name: "Render Cuebook Viewpoint Motion"
-  short_description: "Render approved viewpoint motion and keyframes"
-  default_prompt: "Use $render-cuebook-viewpoint-motion to implement the approved Cuebook motion specification and export reproducible keyframes plus a static fallback."

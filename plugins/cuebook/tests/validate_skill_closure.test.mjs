@@ -29,13 +29,12 @@ function appendToEntrypoint(pluginRoot, text) {
   fs.appendFileSync(skillMd, `\n${text}\n`);
 }
 
-test("all packaged skill references close", () => {
+test("all four packaged OpenCLI skill references close", () => {
   const result = validateSkillClosure(PLUGIN_ROOT);
   assert.equal(result.valid, true, JSON.stringify(result.errors, null, 2));
-  assert.equal(result.stats.skill_count, 39);
-  assert.ok(result.stats.markdown_file_count >= 100);
-  assert.ok(result.stats.resource_ref_count > 100);
-  assert.ok(result.stats.skill_ref_count > 30);
+  assert.equal(result.stats.skill_count, 4);
+  assert.equal(result.stats.markdown_file_count, 8);
+  assert.ok(result.stats.resource_ref_count >= 12);
 });
 
 test("missing inline-code resource fails closure", () => {
@@ -62,26 +61,26 @@ test("unknown skill invocation fails closure", () => {
 
 test("missing cross-skill resource fails closure", () => {
   withCopiedPlugin((pluginRoot) => {
-    appendToEntrypoint(pluginRoot, "Load `$build-market-research-pack/references/not-shipped.md`.");
+    appendToEntrypoint(pluginRoot, "Load `$variant-hunter/references/not-shipped.md`.");
     assert.ok(codes(validateSkillClosure(pluginRoot)).has("MISSING_RESOURCE"));
   });
 });
 
-test("retired SEO and GEO skill invocations have a dedicated gate", () => {
+test("retired Frame, Marketplace, SEO, and GEO skill invocations have a dedicated gate", () => {
   withCopiedPlugin((pluginRoot) => {
     appendToEntrypoint(
       pluginRoot,
-      "Invoke $optimize-cuebook-market-seo or $optimize-cuebook-market-geo.",
+      "Invoke $create-cuebook-content, $author-cuebook-skill, $optimize-cuebook-market-seo, or $optimize-cuebook-market-geo.",
     );
     const result = validateSkillClosure(pluginRoot);
-    assert.equal(result.errors.filter((error) => error.code === "RETIRED_SKILL_REF").length, 2);
+    assert.equal(result.errors.filter((error) => error.code === "RETIRED_SKILL_REF").length, 4);
     assert.ok(!codes(result).has("UNKNOWN_SKILL_REF"));
   });
 });
 
 test("retired skill directories cannot return to the package", () => {
   withCopiedPlugin((pluginRoot) => {
-    fs.mkdirSync(path.join(pluginRoot, "skills", "optimize-cuebook-market-geo"));
+    fs.mkdirSync(path.join(pluginRoot, "skills", "create-cuebook-content"));
     assert.ok(codes(validateSkillClosure(pluginRoot)).has("RETIRED_SKILL_DIR"));
   });
 });

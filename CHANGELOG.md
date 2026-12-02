@@ -2,23 +2,17 @@
 
 ## Unreleased
 
-- Updated the fail-closed Hermes OAuth bridge with a **Connect Cuebook** Telegram
-  command-menu entry, exposed as `/cuebook_auth`. It delegates to the native
-  loopback Dashboard OAuth flow, validates the complete Cuebook authorization
-  URL contract, returns a labeled tappable approval link, reuses a concurrent
-  flow, and refreshes MCP Tool discovery after approval; the Hermes guide now
-  uses a generated `skills/index.json` and complete self-contained well-known
-  Skill bundles instead of unauthenticated GitHub REST installation. An
-  explicit migration flag now handles user-confirmed switches between the
-  official development and production channels while refusing unknown sources.
-- Fixed Hermes Dashboard authorization links becoming stale after five seconds:
-  the official MCP configuration now reserves 315 seconds for browser approval,
-  and the bridge idempotently migrates a missing or shorter Cuebook-only
-  `connect_timeout` only after Hermes confirms OAuth is required. The normal
-  20-second Tool timeout is preserved; initial connection failures may use the
-  longer bound.
-- Recognized the source-pinned Hermes Dashboard background OAuth challenge while
-  continuing to reject similar non-OAuth connection failures.
+- Migrated the repository to the Cuebook OpenCLI (`cbk >= 0.2.0`) architecture:
+  retired the legacy Frame visual authoring modules, community skill submission
+  flow, Playwright/Chromium dependencies, OpenAI MCP submission packet, Hermes
+  MCP OAuth bridge, and remote `.mcp.json` connectors.
+- Shipped four self-contained English public Agent Skills (`query-cuebook`,
+  `variant-hunter`, `chain-dispersion`, `morning-desk-brief`) with embedded
+  `assets/plugin/distribution-channel-v1.json` channel manifests, user-confirmed
+  `install.sh` readiness checks, zero-secret Split-Flow device login
+  (`--no-wait` / `--complete`), 11 fine-grained `CLI_SCOPES`, dynamic
+  `cbk schema` discovery, `/tmp/*.json` large-output handling, and `exit 10`
+  (`confirmation_required`) high-risk write gates.
 
 ## 0.9.23 — 2026-08-01
 

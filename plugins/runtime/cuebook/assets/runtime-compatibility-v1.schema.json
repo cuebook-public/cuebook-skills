@@ -9,7 +9,7 @@
     "plugin_version",
     "catalog_version",
     "public_skills",
-    "mcp",
+    "cli",
     "updates",
     "hosts"
   ],
@@ -36,8 +36,7 @@
       ],
       "properties": {
         "count": {
-          "type": "integer",
-          "minimum": 1
+          "const": 4
         },
         "version_source": {
           "const": "plugin_bundle"
@@ -50,44 +49,32 @@
         }
       }
     },
-    "mcp": {
+    "cli": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "server_id",
-        "minimum_server_version",
-        "runtime_metadata",
-        "oauth_session_reuse"
+        "binary",
+        "minimum_cli_version",
+        "install_confirmation_required",
+        "split_flow_auth",
+        "write_confirmation_exit_code"
       ],
       "properties": {
-        "server_id": {
-          "const": "cuebook"
+        "binary": {
+          "const": "cbk"
         },
-        "minimum_server_version": {
-          "type": "string"
+        "minimum_cli_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
         },
-        "runtime_metadata": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "extension_id",
-            "introduced_server_version",
-            "required"
-          ],
-          "properties": {
-            "extension_id": {
-              "const": "app.cuebook/runtime"
-            },
-            "introduced_server_version": {
-              "type": "string"
-            },
-            "required": {
-              "const": false
-            }
-          }
-        },
-        "oauth_session_reuse": {
+        "install_confirmation_required": {
           "const": true
+        },
+        "split_flow_auth": {
+          "const": true
+        },
+        "write_confirmation_exit_code": {
+          "const": 10
         }
       }
     },
@@ -134,25 +121,48 @@
       ],
       "properties": {
         "codex": {
-          "$ref": "#/$defs/bundleHost"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manifest",
+            "marketplace",
+            "cli_execution"
+          ],
+          "properties": {
+            "manifest": {
+              "type": "string"
+            },
+            "marketplace": {
+              "type": "string"
+            },
+            "cli_execution": {
+              "const": "shell"
+            }
+          }
         },
         "claude_code": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/bundleHost"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manifest",
+            "marketplace",
+            "cli_execution",
+            "version_bump_required_for_refresh"
+          ],
+          "properties": {
+            "manifest": {
+              "type": "string"
             },
-            {
-              "type": "object",
-              "required": [
-                "version_bump_required_for_refresh"
-              ],
-              "properties": {
-                "version_bump_required_for_refresh": {
-                  "const": true
-                }
-              }
+            "marketplace": {
+              "type": "string"
+            },
+            "cli_execution": {
+              "const": "shell"
+            },
+            "version_bump_required_for_refresh": {
+              "const": true
             }
-          ]
+          }
         },
         "openclaw": {
           "type": "object",
@@ -160,8 +170,7 @@
           "required": [
             "bundle_format",
             "bundle_discovers_skills",
-            "bundle_discovers_mcp_descriptor",
-            "bundle_http_mcp_runtime"
+            "cli_execution"
           ],
           "properties": {
             "bundle_format": {
@@ -173,11 +182,8 @@
             "bundle_discovers_skills": {
               "const": true
             },
-            "bundle_discovers_mcp_descriptor": {
-              "const": true
-            },
-            "bundle_http_mcp_runtime": {
-              "const": "host_override_required"
+            "cli_execution": {
+              "const": "shell"
             }
           }
         },
@@ -186,41 +192,16 @@
           "additionalProperties": false,
           "required": [
             "skills_distribution",
-            "mcp_runtime"
+            "cli_execution"
           ],
           "properties": {
             "skills_distribution": {
-              "const": "github_path_or_tap"
+              "const": "well_known"
             },
-            "mcp_runtime": {
-              "const": "native_host_config"
+            "cli_execution": {
+              "const": "shell"
             }
           }
-        }
-      }
-    }
-  },
-  "$defs": {
-    "bundleHost": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "manifest",
-        "marketplace",
-        "bundle_mcp"
-      ],
-      "properties": {
-        "manifest": {
-          "type": "string"
-        },
-        "marketplace": {
-          "type": "string"
-        },
-        "bundle_mcp": {
-          "const": "supported"
-        },
-        "version_bump_required_for_refresh": {
-          "type": "boolean"
         }
       }
     }

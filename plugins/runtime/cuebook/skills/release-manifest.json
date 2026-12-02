@@ -1,135 +1,74 @@
 {
   "schema_version": "cuebook-release-skills-manifest-v2",
-  "catalog_version": "1.31.0",
+  "catalog_version": "2.0.0",
   "plugin_version": "0.9.23",
   "discovery_budget": {
-    "legacy_skill_count": 39,
-    "public_skill_count": 3,
-    "legacy_metadata_bytes": 24085,
-    "public_metadata_bytes": 2214,
-    "reduction_percent": 90.8,
-    "minimum_reduction_percent": 60
-  },
-  "frame_fast_preview_budget": {
-    "files": [
-      "SKILL.md",
-      "references/frame.schema.json",
-      "references/frame-market-preview-job.schema.json",
-      "references/frame-lens-preview-job.schema.json",
-      "references/frame-expression-system.md",
-      "references/frame-art-direction.md",
-      "references/frame-feed-attention.md",
-      "references/modules/query-cuebook/MODULE.md",
-      "references/modules/query-cuebook/references/cuebook-query-request-v1.schema.json",
-      "references/modules/query-cuebook/references/cuebook-query-bundle-v1.schema.json"
-    ],
-    "cumulative_bytes": 113368,
-    "maximum_bytes_exclusive": 114000,
-    "within_budget": true
-  },
-  "frame_publish_input_budget": {
-    "files": [
-      "references/frame-publish-workflow.md"
-    ],
-    "cumulative_bytes": 14653,
-    "maximum_bytes_exclusive": 40000,
+    "source_skill_count": 4,
+    "public_skill_count": 4,
+    "public_metadata_bytes": 1593,
+    "maximum_metadata_bytes_exclusive": 6000,
     "within_budget": true
   },
   "hermes_well_known_index": {
     "schema_version": "cuebook-hermes-skills-index-v1",
-    "skill_count": 3,
-    "file_count": 165
+    "skill_count": 4,
+    "file_count": 20
   },
   "bundles": [
     {
       "skill": "query-cuebook",
       "closure": [
-        "query-cuebook",
-        "build-market-research-pack",
-        "compute-cuebook-market-indicators",
-        "reconcile-market-content-history",
-        "validate-cuebook-projection",
-        "route-cuebook-narrative"
-      ],
-      "bundled_internal_modules": 5,
-      "bundled_runtime_resources": [],
-      "plugin_assets": [
-        "cuebook-modules-v1.json",
-        "query-menu-v1.json",
-        "runtime-compatibility-v1.json"
-      ],
-      "content_sha256": "f6e84ad3bce667eeb6837bf2ae45148280ae1466cc1ded43c139269ab264f6c9",
-      "vendored_shared_validators": [
-        "references/modules/build-market-research-pack/scripts/validate_research_pack.mjs",
-        "references/modules/reconcile-market-content-history/scripts/validate_content_history.mjs",
-        "scripts/validate_cuebook_intent.mjs",
-        "scripts/validate_decision_context_request.mjs",
-        "scripts/validate_query_bundle.mjs",
-        "scripts/validate_query_request.mjs",
-        "scripts/validate_tradingview_focused_capture.mjs",
-        "scripts/validate_tradingview_observation.mjs"
-      ],
-      "valid": true
-    },
-    {
-      "skill": "create-cuebook-content",
-      "closure": [
-        "create-cuebook-content",
-        "query-cuebook",
-        "build-market-research-pack",
-        "compute-cuebook-market-indicators",
-        "reconcile-market-content-history",
-        "validate-cuebook-projection",
-        "route-cuebook-narrative"
-      ],
-      "bundled_internal_modules": 6,
-      "bundled_runtime_resources": [
-        "direct-cuebook-viewpoint-visual/assets/cuebook-wordmark.svg",
-        "direct-cuebook-viewpoint-visual/scripts/audit_finished_bitmap.mjs",
-        "direct-cuebook-viewpoint-visual/scripts/capture_html_viewpoint.cjs",
-        "direct-cuebook-viewpoint-visual/scripts/stamp_cuebook_wordmark.mjs",
-        "render-cuebook-thesis-chart/scripts/rasterize_thesis_chart.cjs"
-      ],
-      "plugin_assets": [
-        "cuebook-modules-v1.json",
-        "query-menu-v1.json",
-        "runtime-compatibility-v1.json"
-      ],
-      "content_sha256": "f48902078cfce7b08c9b9942b41301671fcb2e6d03e0ebd069fa2af2eee8d8d9",
-      "vendored_shared_validators": [
-        "references/modules/build-market-research-pack/scripts/validate_research_pack.mjs",
-        "references/modules/query-cuebook/scripts/validate_cuebook_intent.mjs",
-        "references/modules/query-cuebook/scripts/validate_decision_context_request.mjs",
-        "references/modules/query-cuebook/scripts/validate_query_bundle.mjs",
-        "references/modules/query-cuebook/scripts/validate_query_request.mjs",
-        "references/modules/query-cuebook/scripts/validate_tradingview_focused_capture.mjs",
-        "references/modules/query-cuebook/scripts/validate_tradingview_observation.mjs",
-        "references/modules/reconcile-market-content-history/scripts/validate_content_history.mjs",
-        "scripts/build_tradingview_attributed_frame.mjs",
-        "scripts/run_lens_preview.mjs",
-        "scripts/run_market_preview.mjs",
-        "scripts/validate_creation_bundle.mjs",
-        "scripts/validate_creator_seed.mjs",
-        "scripts/validate_frame_preview.mjs",
-        "scripts/validate_memory_proposal.mjs",
-        "scripts/validate_tradingview_canvas_transfer.mjs"
-      ],
-      "valid": true
-    },
-    {
-      "skill": "author-cuebook-skill",
-      "closure": [
-        "author-cuebook-skill"
+        "query-cuebook"
       ],
       "bundled_internal_modules": 0,
-      "bundled_runtime_resources": [],
       "plugin_assets": [
+        "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "e845b3d89bd95abdc1f385c4672c2836aae978e70ea763d8a4b415c1e66f1416",
-      "vendored_shared_validators": [
-        "scripts/validate_community_skill_submission.mjs"
+      "content_sha256": "209bf2e7518dd33903ca407445ca7e885255658d52cc36c77ad2f138bd2f92f7",
+      "vendored_shared_validators": [],
+      "valid": true
+    },
+    {
+      "skill": "variant-hunter",
+      "closure": [
+        "variant-hunter"
       ],
+      "bundled_internal_modules": 0,
+      "plugin_assets": [
+        "distribution-channel-v1.json",
+        "runtime-compatibility-v1.json"
+      ],
+      "content_sha256": "19d2c3cf0d5ac3d3453687c90e4678edfe782ee89fd1092f44cf7b6d5d0299ac",
+      "vendored_shared_validators": [],
+      "valid": true
+    },
+    {
+      "skill": "chain-dispersion",
+      "closure": [
+        "chain-dispersion"
+      ],
+      "bundled_internal_modules": 0,
+      "plugin_assets": [
+        "distribution-channel-v1.json",
+        "runtime-compatibility-v1.json"
+      ],
+      "content_sha256": "32c8e65bf0e09983ce1f87be95927ff4a787542533e4ab95bc4419dcb6be24f4",
+      "vendored_shared_validators": [],
+      "valid": true
+    },
+    {
+      "skill": "morning-desk-brief",
+      "closure": [
+        "morning-desk-brief"
+      ],
+      "bundled_internal_modules": 0,
+      "plugin_assets": [
+        "distribution-channel-v1.json",
+        "runtime-compatibility-v1.json"
+      ],
+      "content_sha256": "ad4795db49c15c5a3cb6bbeb75943c8f3e2545e35b1dd27a8370546263c6b78c",
+      "vendored_shared_validators": [],
       "valid": true
     }
   ],

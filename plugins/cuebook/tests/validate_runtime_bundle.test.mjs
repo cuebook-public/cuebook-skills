@@ -19,14 +19,13 @@ const RUNTIME_ROOT = path.join(
   "cuebook",
 );
 
-test("host runtime exposes exactly three Skills and one MCP server", () => {
+test("host runtime exposes exactly four Skills and zero legacy MCP servers", () => {
   const result = validateRuntimeBundle(RUNTIME_ROOT);
   assert.ok(result.valid, JSON.stringify(result));
   assert.deepEqual(result.stats, {
-    runtime_skill_count: 3,
-    runtime_skill_docs: 3,
-    source_skill_docs: 39,
-    mcp_server_count: 1,
+    runtime_skill_count: 4,
+    runtime_skill_docs: 4,
+    source_skill_docs: 4,
   });
 });
 
@@ -45,7 +44,7 @@ test("runtime builder cannot overwrite or contain its source root", () => {
   );
 });
 
-test("host runtime rejects an internal Skill leaking into conventional discovery", () => {
+test("host runtime rejects leaked internal Skills or retired .mcp.json descriptors", () => {
   const temporaryRoot = fs.mkdtempSync(
     path.join(os.tmpdir(), "cuebook-runtime-inventory-"),
   );
@@ -82,12 +81,14 @@ test("host runtime rejects an internal Skill leaking into conventional discovery
     );
     fs.mkdirSync(path.dirname(leakedSkill), { recursive: true });
     fs.writeFileSync(leakedSkill, "---\nname: internal-capability\n---\n");
+    fs.writeFileSync(path.join(runtimeRoot, ".mcp.json"), "{}\n");
 
     const result = validateRuntimeBundle(runtimeRoot);
     const codes = new Set(result.issues.map((issue) => issue.code));
     assert.equal(result.valid, false);
     assert.ok(codes.has("RUNTIME_SKILL_SET"));
     assert.ok(codes.has("RUNTIME_DISCOVERABLE_SKILLS"));
+    assert.ok(codes.has("RUNTIME_RETIRED_MCP"));
   } finally {
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
   }

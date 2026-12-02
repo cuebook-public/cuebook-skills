@@ -1,22 +1,20 @@
 #!/usr/bin/env node
-// Build self-contained public skill bundles for generic Agent Skills clients.
+// Build self-contained public skill bundles for generic Agent Skills clients
+// and host marketplaces.
 //
-// The source tree is a plugin: skills invoke each other with `$skill-name` and
-// share plugin-level assets through `../../assets/...`. Generic clients that
-// copy one skill directory would break those references, and clients that load
-// every directory would pay startup metadata cost for internal capabilities.
+// Each public entrypoint in `assets/plugin-index-v1.json` (`public_entrypoints`)
+// is emitted as one spec-conformant, self-contained Skill directory:
 //
-// This builder packages each public entrypoint (`assets/plugin-index-v1.json`
-// `public_entrypoints`) as one spec-conformant, self-contained skill:
-//
-// - the transitive `$skill-name` closure is bundled as non-discoverable
+// - any transitive `$skill-name` closure is bundled as non-discoverable
 //   `references/modules/<name>/MODULE.md` documents beside their resources;
-// - referenced plugin assets are copied to `assets/plugin/` and paths rewritten;
+// - referenced plugin assets plus `distribution-channel-v1.json` and
+//   `runtime-compatibility-v1.json` are copied to `assets/plugin/` with paths
+//   rewritten;
 // - `$skill-name` tokens are rewritten to bundle-root-relative module paths;
-// - the shared `validate_json_schema.mjs` helper is vendored next to every
+// - the shared `validate_json_schema.mjs` helper is vendored next to any
 //   validator that imports it through the plugin-root scripts directory;
 // - the result is checked against the Agent Skills format rules before writing
-//   the release manifest.
+//   `index.json` and `release-manifest.json`.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -26,61 +24,24 @@ import { fileURLToPath } from "node:url";
 import { validateInstance } from "./validate_json_schema.mjs";
 
 const ASSET_REF_SOURCE = "\\.\\./\\.\\./assets/([A-Za-z0-9._/-]+)";
+const DISTRIBUTION_REF_SOURCE = "\\.\\./\\.\\./distribution-channel-v1\\.json";
 const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---\n/;
-// ESM shared-validator import used by plugin skill scripts.
 const MJS_SHIM_IMPORT = "../../../scripts/validate_json_schema.mjs";
 const MJS_SHIM_LOCAL = "./validate_json_schema.mjs";
 const EXCLUDED_DIR_NAMES = new Set(["__pycache__", ".pytest_cache", "tests"]);
 const MODULE_EXCLUDED_DIR_NAMES = new Set([...EXCLUDED_DIR_NAMES, "agents"]);
-// Cross-repository compatibility fixtures remain in source control for tests,
-// but are not runtime instructions and must not anchor creator behavior.
-const EXCLUDED_RUNTIME_FILE_NAMES = new Set([
-  "run_expression_lab.mjs",
-  "skill-assembly-golden.json",
-  "validate_frame_draft_assembly.mjs",
-]);
-const ENTRYPOINT_RUNTIME_RESOURCES = new Map([
-  ["create-cuebook-content", [
-    ["direct-cuebook-viewpoint-visual", "assets/cuebook-wordmark.svg"],
-    ["direct-cuebook-viewpoint-visual", "scripts/audit_finished_bitmap.mjs"],
-    ["direct-cuebook-viewpoint-visual", "scripts/capture_html_viewpoint.cjs"],
-    ["direct-cuebook-viewpoint-visual", "scripts/stamp_cuebook_wordmark.mjs"],
-    ["render-cuebook-thesis-chart", "scripts/rasterize_thesis_chart.cjs"],
-  ]],
-]);
 const MODULE_RESOURCE_DIRS = "references|scripts|templates|assets|evals|tests";
-// 2026-07-24: raised 2 -> 3 for the community submission front door
-// (author-cuebook-skill); discovery growth stays a deliberate, validated act.
-const PUBLIC_SKILL_LIMIT = 3;
-const MIN_DISCOVERY_REDUCTION_PERCENT = 60;
-// 2026-07-23: raised 110000 -> 112000 for the decision-memory routing lines in
-// the two public Skills (the coach itself stays in on-demand references). The
-// ceiling remains a hard gate against fast-preview bloat.
-// 2026-07-31: raised 112000 -> 114000 to wire the runtime-compatibility
-// manifest into the public Skills (version identity + host-owned update
-// policy); the manifest itself stays an on-demand asset.
-const FAST_PREVIEW_BYTE_LIMIT = 114_000;
-const PUBLISH_LANE_BYTE_LIMIT = 40_000;
+
+export const PUBLIC_SKILL_LIMIT = 4;
+export const PUBLIC_DISCOVERY_BYTE_LIMIT = 6_000;
+
 const HERMES_INDEX_SCHEMA_VERSION = "cuebook-hermes-skills-index-v1";
 const HERMES_INDEX_SCHEMA_FILE = "hermes-skills-index-v1.schema.json";
-const FAST_PREVIEW_FILES = [
-  "SKILL.md",
-  "references/frame.schema.json",
-  "references/frame-market-preview-job.schema.json",
-  "references/frame-lens-preview-job.schema.json",
-  "references/frame-expression-system.md",
-  "references/frame-art-direction.md",
-  "references/frame-feed-attention.md",
-  "references/modules/query-cuebook/MODULE.md",
-  "references/modules/query-cuebook/references/cuebook-query-request-v1.schema.json",
-  "references/modules/query-cuebook/references/cuebook-query-bundle-v1.schema.json",
-];
-const PUBLISH_LANE_FILES = [
-  "references/frame-publish-workflow.md",
-];
+
 const ALWAYS_BUNDLED_PLUGIN_ASSETS = new Set([
   "runtime-compatibility-v1.json",
 ]);
+const DISTRIBUTION_MANIFEST_FILE = "distribution-channel-v1.json";
 
 export function issue(code, issuePath, message) {
   return { code, path: issuePath, message };
@@ -94,8 +55,6 @@ function isDir(target) {
   }
 }
 
-// Recursive glob for files with the given suffix, sorted by full path like
-// Python's sorted(Path.rglob(...)).
 function rglob(root, suffix) {
   const found = [];
   const walk = (dir) => {
@@ -176,7 +135,6 @@ export function copySkillDir(source, target) {
     dereference: true,
     filter: (src) => (
       !EXCLUDED_DIR_NAMES.has(path.basename(src))
-      && !EXCLUDED_RUNTIME_FILE_NAMES.has(path.basename(src))
       && !/\.test\.(?:mjs|cjs)$/u.test(path.basename(src))
     ),
   });
@@ -190,7 +148,6 @@ export function copyModuleResources(source, target) {
     filter: (src) => (
       path.resolve(src) !== sourceSkill
       && !MODULE_EXCLUDED_DIR_NAMES.has(path.basename(src))
-      && !EXCLUDED_RUNTIME_FILE_NAMES.has(path.basename(src))
       && !/\.test\.(?:mjs|cjs)$/u.test(path.basename(src))
     ),
   });
@@ -199,6 +156,7 @@ export function copyModuleResources(source, target) {
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function skillRefPattern(skillNames) {
+  if (!skillNames.size) return /(?!)/g;
   const alternatives = [...skillNames]
     .sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0))
     .map(escapeRegExp)
@@ -207,6 +165,7 @@ export function skillRefPattern(skillNames) {
 }
 
 export function skillResourceRefPattern(skillNames) {
+  if (!skillNames.size) return /(?!)/g;
   const alternatives = [...skillNames]
     .sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0))
     .map(escapeRegExp)
@@ -216,9 +175,6 @@ export function skillResourceRefPattern(skillNames) {
 
 export function findClosure(pluginRoot, entry, skillNames) {
   const pattern = skillRefPattern(skillNames);
-  const explicitRuntimeResources = new Set(
-    (ENTRYPOINT_RUNTIME_RESOURCES.get(entry) ?? []).map(([skill, resource]) => `${skill}/${resource}`),
-  );
   const seen = [];
   const queue = [entry];
   while (queue.length) {
@@ -230,10 +186,6 @@ export function findClosure(pluginRoot, entry, skillNames) {
         if (!seen.includes(match[1])) queue.push(match[1]);
       }
     }
-    // A bundled script can import a sibling capability without spelling its
-    // public Skill token in Markdown. Keep that executable closure alongside
-    // the prose closure so a self-contained release cannot ship a latent
-    // ERR_MODULE_NOT_FOUND.
     const currentRoot = path.join(pluginRoot, "skills", current);
     const scriptFiles = [
       ...rglob(currentRoot, ".mjs"),
@@ -246,13 +198,10 @@ export function findClosure(pluginRoot, entry, skillNames) {
       for (const match of text.matchAll(importPattern)) {
         const resolved = path.resolve(path.dirname(script), match[1]);
         const relative = path.relative(path.join(pluginRoot, "skills"), resolved);
-        const portableRelative = relative.split(path.sep).join("/");
         const importedSkill = relative.split(path.sep)[0];
-        if (
-          skillNames.has(importedSkill)
-          && !explicitRuntimeResources.has(portableRelative)
-          && !seen.includes(importedSkill)
-        ) queue.push(importedSkill);
+        if (skillNames.has(importedSkill) && !seen.includes(importedSkill)) {
+          queue.push(importedSkill);
+        }
       }
     }
   }
@@ -293,6 +242,12 @@ const relativeToBundle = (bundleRoot, target) => (
 export function rewriteMarkdown(md, bundleRoot, skillNames, usedAssets) {
   let text = fs.readFileSync(md, "utf-8");
 
+  text = text.replace(new RegExp(DISTRIBUTION_REF_SOURCE, "g"), () => (
+    relativeToBundle(
+      bundleRoot,
+      path.join(bundleRoot, "assets", "plugin", DISTRIBUTION_MANIFEST_FILE),
+    )
+  ));
   text = text.replace(new RegExp(ASSET_REF_SOURCE, "g"), (_match, asset) => {
     usedAssets.add(asset);
     return relativeToBundle(bundleRoot, path.join(bundleRoot, "assets", "plugin", asset));
@@ -315,8 +270,6 @@ export function rewriteMarkdown(md, bundleRoot, skillNames, usedAssets) {
   fs.writeFileSync(md, text);
 }
 
-// Vendor the shared validator next to a bundled ESM script and rewrite the
-// plugin-root import to load the sibling copy.
 export function vendorSharedValidator(script, sharedHelper) {
   let text = fs.readFileSync(script, "utf-8");
   if (!text.includes(MJS_SHIM_IMPORT)) return false;
@@ -326,8 +279,6 @@ export function vendorSharedValidator(script, sharedHelper) {
   return true;
 }
 
-// Public entrypoint scripts live one directory shallower than they did in the
-// plugin tree. Rewrite direct sibling-skill imports into the vendored closure.
 export function rewriteEntrypointSkillImports(script, bundleRoot, skillNames) {
   if (path.dirname(script) !== path.join(bundleRoot, "scripts")) return false;
   let text = fs.readFileSync(script, "utf-8");
@@ -438,12 +389,24 @@ export function checkBundle(bundleRoot, skillNames) {
   if (!(descriptionLength >= 1 && descriptionLength <= 1024)) {
     errors.push(issue("BUNDLE_DESCRIPTION", `${bundleName}/SKILL.md`, "Description must be 1-1024 characters."));
   }
+  for (const requiredAsset of [DISTRIBUTION_MANIFEST_FILE, ...ALWAYS_BUNDLED_PLUGIN_ASSETS]) {
+    if (!fs.existsSync(path.join(bundleRoot, "assets", "plugin", requiredAsset))) {
+      errors.push(issue(
+        "MISSING_BUNDLED_ASSET",
+        `${bundleName}/assets/plugin/${requiredAsset}`,
+        `Every public bundle must carry ${requiredAsset}.`,
+      ));
+    }
+  }
   const refPattern = skillRefPattern(skillNames);
   for (const md of rglob(bundleRoot, ".md")) {
     const rel = path.relative(bundleRoot, md);
     const text = fs.readFileSync(md, "utf-8");
     if (/\.\.\/\.\.\/assets\/(?!plugin\/)/.test(text)) {
       errors.push(issue("UNRESOLVED_ASSET_REF", `${bundleName}/${rel}`, "Bundle still references plugin-level assets."));
+    }
+    if (/\.\.\/\.\.\/distribution-channel-v1\.json/u.test(text)) {
+      errors.push(issue("UNRESOLVED_DISTRIBUTION_REF", `${bundleName}/${rel}`, "Bundle still references plugin-root distribution-channel-v1.json."));
     }
     if (text.search(refPattern) !== -1) {
       errors.push(issue("UNRESOLVED_SKILL_REF", `${bundleName}/${rel}`, "Bundle still contains a $skill-name invocation token."));
@@ -504,7 +467,7 @@ function metadataBytes(skillDocs) {
 }
 
 function buildDiscoveryBudget(pluginRoot, outputDir, entrypoints, errors) {
-  const legacySkillDocs = rglob(path.join(pluginRoot, "skills"), "SKILL.md")
+  const sourceSkillDocs = rglob(path.join(pluginRoot, "skills"), "SKILL.md")
     .filter((candidate) => path.basename(candidate) === "SKILL.md");
   const publicSkillDocs = rglob(outputDir, "SKILL.md")
     .filter((candidate) => path.basename(candidate) === "SKILL.md");
@@ -516,84 +479,31 @@ function buildDiscoveryBudget(pluginRoot, outputDir, entrypoints, errors) {
     errors.push(issue(
       "PUBLIC_SKILL_SURFACE",
       path.relative(pluginRoot, outputDir) || ".",
-      `Release discovery must expose only ${entrypoints.join(" and ")}.`,
+      `Release discovery must expose only ${entrypoints.join(", ")}.`,
     ));
   }
   if (entrypoints.length !== PUBLIC_SKILL_LIMIT || publicSkillDocs.length !== PUBLIC_SKILL_LIMIT) {
     errors.push(issue(
       "PUBLIC_SKILL_COUNT",
       path.relative(pluginRoot, outputDir) || ".",
-      `Codex release surface must contain exactly ${PUBLIC_SKILL_LIMIT} public Skills.`,
+      `Release surface must contain exactly ${PUBLIC_SKILL_LIMIT} public Skills.`,
     ));
   }
-  const legacyBytes = metadataBytes(legacySkillDocs);
   const publicBytes = metadataBytes(publicSkillDocs);
-  const reductionPercent = legacyBytes === 0
-    ? 0
-    : Number(((1 - (publicBytes / legacyBytes)) * 100).toFixed(1));
-  if (reductionPercent < MIN_DISCOVERY_REDUCTION_PERCENT) {
+  if (publicBytes >= PUBLIC_DISCOVERY_BYTE_LIMIT) {
     errors.push(issue(
       "DISCOVERY_INPUT_BUDGET",
       path.relative(pluginRoot, outputDir) || ".",
-      `Public discovery metadata must fall by at least ${MIN_DISCOVERY_REDUCTION_PERCENT}%.`,
+      `Public discovery metadata (${publicBytes} bytes) must remain below ${PUBLIC_DISCOVERY_BYTE_LIMIT} bytes.`,
     ));
   }
   return {
-    legacy_skill_count: legacySkillDocs.length,
+    source_skill_count: sourceSkillDocs.length,
     public_skill_count: publicSkillDocs.length,
-    legacy_metadata_bytes: legacyBytes,
     public_metadata_bytes: publicBytes,
-    reduction_percent: reductionPercent,
-    minimum_reduction_percent: MIN_DISCOVERY_REDUCTION_PERCENT,
+    maximum_metadata_bytes_exclusive: PUBLIC_DISCOVERY_BYTE_LIMIT,
+    within_budget: publicBytes < PUBLIC_DISCOVERY_BYTE_LIMIT,
   };
-}
-
-function buildInputBudget(outputDir, errors, { files, limit, code, label }) {
-  const bundleRoot = path.join(outputDir, "create-cuebook-content");
-  let cumulativeBytes = 0;
-  for (const relativePath of files) {
-    const target = path.join(bundleRoot, relativePath);
-    if (!fs.existsSync(target)) {
-      errors.push(issue(
-        `${code}_FILE`,
-        `create-cuebook-content/${relativePath}`,
-        `${label} instruction or contract file is missing.`,
-      ));
-      continue;
-    }
-    cumulativeBytes += fs.statSync(target).size;
-  }
-  if (cumulativeBytes >= limit) {
-    errors.push(issue(
-      code,
-      "create-cuebook-content",
-      `${label} instruction and contract set must remain below ${limit} bytes.`,
-    ));
-  }
-  return {
-    files,
-    cumulative_bytes: cumulativeBytes,
-    maximum_bytes_exclusive: limit,
-    within_budget: cumulativeBytes < limit,
-  };
-}
-
-function buildFastPreviewBudget(outputDir, errors) {
-  return buildInputBudget(outputDir, errors, {
-    files: FAST_PREVIEW_FILES,
-    limit: FAST_PREVIEW_BYTE_LIMIT,
-    code: "FAST_PREVIEW_INPUT_BUDGET",
-    label: "Fast-preview",
-  });
-}
-
-function buildPublishLaneBudget(outputDir, errors) {
-  return buildInputBudget(outputDir, errors, {
-    files: PUBLISH_LANE_FILES,
-    limit: PUBLISH_LANE_BYTE_LIMIT,
-    code: "PUBLISH_LANE_INPUT_BUDGET",
-    label: "On-demand publish-lane",
-  });
 }
 
 export function build(pluginRootArg, outputDirArg) {
@@ -607,8 +517,16 @@ export function build(pluginRootArg, outputDirArg) {
     fs.readdirSync(path.join(pluginRoot, "skills")).filter((name) => isDir(path.join(pluginRoot, "skills", name))),
   );
   const sharedHelper = path.join(pluginRoot, "scripts", "validate_json_schema.mjs");
+  const distributionSource = path.join(pluginRoot, DISTRIBUTION_MANIFEST_FILE);
   const errors = [];
   const bundles = [];
+
+  fs.mkdirSync(outputDir, { recursive: true });
+  for (const existing of fs.readdirSync(outputDir, { withFileTypes: true })) {
+    if (existing.isDirectory() && !entrypoints.includes(existing.name)) {
+      fs.rmSync(path.join(outputDir, existing.name), { recursive: true, force: true });
+    }
+  }
 
   for (const entry of entrypoints) {
     if (!skillNames.has(entry)) {
@@ -631,14 +549,6 @@ export function build(pluginRootArg, outputDirArg) {
         member,
       );
     }
-    const runtimeResources = [];
-    for (const [member, resource] of ENTRYPOINT_RUNTIME_RESOURCES.get(entry) ?? []) {
-      const source = path.join(pluginRoot, "skills", member, resource);
-      const target = path.join(bundleRoot, "references", "modules", member, resource);
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.copyFileSync(source, target);
-      runtimeResources.push(`${member}/${resource}`);
-    }
 
     const usedAssets = new Set(ALWAYS_BUNDLED_PLUGIN_ASSETS);
     for (const md of rglob(bundleRoot, ".md")) {
@@ -650,6 +560,11 @@ export function build(pluginRootArg, outputDirArg) {
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.copyFileSync(source, target);
     }
+    const distributionTarget = path.join(bundleRoot, "assets", "plugin", DISTRIBUTION_MANIFEST_FILE);
+    fs.mkdirSync(path.dirname(distributionTarget), { recursive: true });
+    fs.copyFileSync(distributionSource, distributionTarget);
+    const allBundledAssets = [...new Set([...usedAssets, DISTRIBUTION_MANIFEST_FILE])].sort();
+
     const vendored = [];
     for (const script of rglob(bundleRoot, ".mjs")) {
       rewriteEntrypointSkillImports(script, bundleRoot, skillNames);
@@ -664,8 +579,7 @@ export function build(pluginRootArg, outputDirArg) {
       skill: entry,
       closure,
       bundled_internal_modules: closure.length - 1,
-      bundled_runtime_resources: runtimeResources,
-      plugin_assets: [...usedAssets].sort(),
+      plugin_assets: allBundledAssets,
       content_sha256: contentSha256(bundleRoot),
       vendored_shared_validators: vendored,
       valid: !bundleErrors.length,
@@ -673,8 +587,6 @@ export function build(pluginRootArg, outputDirArg) {
   }
 
   const discoveryBudget = buildDiscoveryBudget(pluginRoot, outputDir, entrypoints, errors);
-  const fastPreviewBudget = buildFastPreviewBudget(outputDir, errors);
-  const publishLaneBudget = buildPublishLaneBudget(outputDir, errors);
   const hermesIndexSchemaRef = index.hermes_skills_index_schema_ref
     ?? `./${HERMES_INDEX_SCHEMA_FILE}`;
   const hermesIndexSchema = JSON.parse(
@@ -693,8 +605,6 @@ export function build(pluginRootArg, outputDirArg) {
     catalog_version: index.catalog_version ?? null,
     plugin_version: index.plugin_version ?? null,
     discovery_budget: discoveryBudget,
-    frame_fast_preview_budget: fastPreviewBudget,
-    frame_publish_input_budget: publishLaneBudget,
     hermes_well_known_index: {
       schema_version: hermesIndex.schema_version,
       skill_count: hermesIndex.skills.length,
@@ -704,7 +614,6 @@ export function build(pluginRootArg, outputDirArg) {
     valid: !errors.length,
     errors,
   };
-  fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(
     path.join(outputDir, "release-manifest.json"),
     JSON.stringify(manifest, null, 2) + "\n",

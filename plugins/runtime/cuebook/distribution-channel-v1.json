@@ -2,6 +2,6 @@
   "schema_version": "cuebook-distribution-channel-v1",
   "channel": "production",
   "web_origin": "https://cuebook.app",
-  "mcp_url": "https://cuebook.app/mcp",
+  "install_script_url": "https://cuebook.app/cli/install.sh",
   "skills_base_url": "https://cuebook.app/.well-known/skills"
 }
