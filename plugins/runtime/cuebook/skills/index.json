@@ -13,7 +13,7 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "209bf2e7518dd33903ca407445ca7e885255658d52cc36c77ad2f138bd2f92f7"
+      "content_sha256": "909631e4098b90836b8c8bfbe87b9d2f58bc0c7b09fac0ebee776b91ffc07388"
     },
     {
       "name": "variant-hunter",
@@ -25,7 +25,7 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "19d2c3cf0d5ac3d3453687c90e4678edfe782ee89fd1092f44cf7b6d5d0299ac"
+      "content_sha256": "dcfc959bbe43f0a5dd0415018bbbb53f51eec20f88051e7c1c70761a8bf2abdd"
     },
     {
       "name": "chain-dispersion",
@@ -37,7 +37,7 @@
         "evals/trigger_cases.json",
         "references/dispersion-screening-guide.md"
       ],
-      "content_sha256": "32c8e65bf0e09983ce1f87be95927ff4a787542533e4ab95bc4419dcb6be24f4"
+      "content_sha256": "9be9f945f3cf16c549d0538cfce77c65d430c3f858ccefa600d88705d56f82a4"
     },
     {
       "name": "morning-desk-brief",
@@ -49,7 +49,7 @@
         "evals/trigger_cases.json",
         "references/morning-brief-template.md"
       ],
-      "content_sha256": "ad4795db49c15c5a3cb6bbeb75943c8f3e2545e35b1dd27a8370546263c6b78c"
+      "content_sha256": "6b72153ebf3de516561c9906c85568b4753bf5b9e4d35a6f8f088a9f09357ac8"
     }
   ]
 }

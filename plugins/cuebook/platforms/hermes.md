@@ -12,9 +12,9 @@ Prepare the official Cuebook Skills checkout for this distribution channel:
 
 ```bash
 set -eu
-cuebook_skills_checkout="${HOME}/.hermes/plugin-sources/cuebook-skills-main"
+cuebook_skills_checkout="${HOME}/.hermes/plugin-sources/cuebook-skills-dev"
 cuebook_skills_remote="https://github.com/cuebook-public/cuebook-skills.git"
-cuebook_skills_branch="main"
+cuebook_skills_branch="dev"
 mkdir -p "${HOME}/.hermes/plugin-sources"
 if [ -e "${cuebook_skills_checkout}" ]; then
   if [ -L "${cuebook_skills_checkout}" ] \
@@ -41,16 +41,16 @@ Run the verified well-known installer with Hermes' virtual-environment Python:
 
 ```bash
 "${HOME}/.hermes/hermes-agent/venv/bin/python" \
-  "${HOME}/.hermes/plugin-sources/cuebook-skills-main/plugins/hermes/install_cuebook_skills.py"
+  "${HOME}/.hermes/plugin-sources/cuebook-skills-dev/plugins/hermes/install_cuebook_skills.py"
 ```
 
-The installer validates `https://cuebook.app/.well-known/skills` against the local `skills/index.json`, installs `query-cuebook`, `variant-hunter`, `chain-dispersion`, and `morning-desk-brief` via `source_id="well-known"` and `force=False`, and checks SAFE scan verdicts plus SHA-256 digests.
+The installer validates `https://cuebook.xyz/.well-known/skills` against the local `skills/index.json`, installs `query-cuebook`, `variant-hunter`, `chain-dispersion`, and `morning-desk-brief` via `source_id="well-known"` and `force=False`, and checks SAFE scan verdicts plus SHA-256 digests.
 
 When switching between Cuebook's two official channels after explicit user confirmation, pass `--migrate-official-channel`:
 
 ```bash
 "${HOME}/.hermes/hermes-agent/venv/bin/python" \
-  "${HOME}/.hermes/plugin-sources/cuebook-skills-main/plugins/hermes/install_cuebook_skills.py" \
+  "${HOME}/.hermes/plugin-sources/cuebook-skills-dev/plugins/hermes/install_cuebook_skills.py" \
   --migrate-official-channel
 ```
 
@@ -67,22 +67,22 @@ No `mcp_servers` entry or Dashboard OAuth bridge is needed. Instead:
 1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
 2. If `cbk` is missing or `< 0.2.0`, present the official installer command and obtain **one explicit user confirmation** before running it:
    ```bash
-   curl -fsSL https://cuebook.app/cli/install.sh | sh
+   curl -fsSL https://cuebook.xyz/cli/install.sh | sh
    ```
 3. Bind this channel's server origin consistently so `pending-auth.json` and `credentials.json` resolve in the same bucket:
    ```bash
-   export CUEBOOK_SERVER_URL="https://cuebook.app"
-   PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.app --json
+   export CUEBOOK_SERVER_URL="https://cuebook.xyz"
+   PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.xyz --json
    ```
 4. On `exit 2` (`CLI_AUTH_REQUIRED`), start Split-Flow device login:
    ```bash
-   PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --server https://cuebook.app --json
+   PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --server https://cuebook.xyz --json
    ```
-   Send **only** `verificationUrl` (`https://cuebook.app/cli/auth`) and `userCode` to the user in chat or Telegram. Once the user confirms approval, finalize with:
+   Send **only** `verificationUrl` (`https://cuebook.xyz/cli/auth`) and `userCode` to the user in chat or Telegram. Once the user confirms approval, finalize with:
    ```bash
-   PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --server https://cuebook.app --json
+   PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --server https://cuebook.xyz --json
    ```
-   If `whoami` already succeeded with `data.accessTier === "none"` (`SUBSCRIPTION_REQUIRED`), skip `auth login` and direct the user to `https://cuebook.app/cli/auth` to activate Pro membership with USDC/USDT stablecoins.
+   If `whoami` already succeeded with `data.accessTier === "none"` (`SUBSCRIPTION_REQUIRED`), skip `auth login` and direct the user to `https://cuebook.xyz/cli/auth` to activate Pro membership with USDC/USDT stablecoins.
 
 ## Update
 
