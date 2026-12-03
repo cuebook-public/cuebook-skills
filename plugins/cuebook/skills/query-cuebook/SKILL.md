@@ -1,13 +1,13 @@
 ---
 name: query-cuebook
-description: Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, 10-K value chains, SEC EDGAR scans, 13F/Form 4 smart money, KOL track records, Polymarket odds, personal watchlists, and confirmation-gated watch rules via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, /tmp JSON redirection for large payloads, and exit-10 write confirmation.
+description: Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.
 license: MIT. See LICENSE in the repository root.
-compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.2.0). Never installs cbk, approves browser auth, or executes write commands without explicit user confirmation.
+compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.2.0). Strictly read-only across all 28 catalog methods; never installs cbk or approves browser auth without explicit user confirmation.
 ---
 
 # Query Cuebook (OpenCLI Core Entrypoint)
 
-Provide structured, citation-backed financial intelligence through the thin dynamic Cuebook CLI (`cbk`). Keep CLI mechanics concise in user-facing prose while strictly enforcing installation consent, zero-secret authentication, channel bucket alignment, and write confirmation gates.
+Provide structured, citation-backed financial intelligence through the thin dynamic Cuebook CLI (`cbk`). Keep CLI mechanics concise in user-facing prose while strictly enforcing installation consent, zero-secret authentication, and channel bucket alignment across Cuebook's 9 read-only research domains.
 
 ## 1. Channel & Server Bucket Contract
 
@@ -70,7 +70,7 @@ Run this sequence before executing domain queries in a new session:
 
 ## 3. Dynamic Schema Discovery, Array Syntax & Context Discipline
 
-See [OpenCLI Command Reference](references/opencli-command-reference.md) for all 10 domains, 11 `CLI_SCOPES`, and 33 catalog methods.
+See [OpenCLI Command Reference](references/opencli-command-reference.md) for all 9 read-only domains, 9 `CLI_SCOPES`, and 28 catalog methods.
 
 - **Inspect live parameter schemas on demand**:
   ```bash
@@ -79,7 +79,7 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
   ```
 - **Positional variadic vs named `string_array` syntax**:
   - Positional variadic arguments use spaces: `cbk market quote NVDA BTC --json`.
-  - Named `string_array` flags (`--tickers`, `--forms`, `--domains`) **always use comma-separated values with no spaces**: `--tickers NVDA,TSM`, `--forms 10-K,10-Q,8-K`, `--domains sec.gov,reuters.com`.
+  - Named `string_array` flags (`--tickers`, `--domains`) **always use comma-separated values with no spaces**: `--tickers NVDA,TSM`, `--domains sec.gov,reuters.com`.
 - **Redirect large JSON outputs to `/tmp/*.json`**:
   ```bash
   PATH="$HOME/.local/bin:$PATH" cbk pack +ticker NVDA --json [--server <web_origin>] > /tmp/cbk-nvda-pack.json
@@ -89,13 +89,13 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
 ## 4. Domain Routing Guide
 
 - **Quotes, candles, technicals, capital flow, market pulse (`market:read`)**:
-  `cbk market quote NVDA BTC --json`, `cbk market candles NVDA --interval 1d --limit 60 --json`, `cbk market technicals NVDA --json`, `cbk market flow NVDA --json`, `cbk market overview --json`.
-- **Asset resolution, theme purity, 10-K value chains (`assets:read`)**:
-  `cbk assets search "<query>" --json` (bind exact symbols only), `cbk assets profile NVDA --json` (includes fundamentals, `themes[].purity`, and `revenueSharePct`), `cbk assets chain NVDA --limit 20 --json` (10-K `peerSymbol`, `relationKind`, `confidence`, `evidenceText`).
-- **Announcements, SEC EDGAR full-text scan, risk diffs (`filings:read`)**:
-  `cbk filings list NVDA --limit 10 --json` (filter SEC Form `8-K` via response `formType == "8-K"`; `--kind` filters only business categories `earn|exec|deal|ma|debt|offer|holder|vote|annual|quarter|buyback|restr|other`), `cbk filings scan NVDA --kw "export controls" --forms 10-K,10-Q,8-K --limit 5 --json`, `cbk filings risk-diff NVDA --json`.
-- **13F institutions, non-plan Form 4 insiders, Congress, person wealth (`smart:read`)**:
-  `cbk smart holders NVDA --json`, `cbk smart insiders NVDA --non-plan-only --json`, `cbk smart congress --sym NVDA --json`, `cbk smart person "Jensen Huang" --json`.
+  `cbk market quote NVDA BTC --json`, `cbk market candles NVDA --interval 1d --venue primary --limit 60 --json` (`--venue primary|off_session|auto`; daily/weekly intervals default to primary-exchange regular-session candles and return explicit `provider` and `pricingPurpose` fields), `cbk market technicals NVDA --json`, `cbk market flow NVDA --json`, `cbk market overview --json`.
+- **Asset resolution, theme purity, SEC XBRL financials, 10-K value chains (`assets:read`)**:
+  `cbk assets search "<query>" --json` (bind exact symbols only), `cbk assets profile NVDA --json` (includes fundamentals, `themes[].purity`, and `revenueSharePct`), `cbk assets financials NVDA --limit 8 --json` (standardized SEC XBRL quarterly/annual/TTM revenue, operating income/OPM, net income, R&D, OCF/CapEx/FCF, cash & debt, market cap/trailing P/E, and recent earnings consensus comparisons), `cbk assets chain NVDA --limit 20 --json` (10-K `peerSymbol`, `relationKind`, `confidence`, `evidenceText`).
+- **Company announcements & SEC filing metadata (`filings:read`)**:
+  `cbk filings list NVDA --limit 10 --json` (filter SEC Form `8-K`, `10-K`, or `10-Q` via response `formType`, e.g. `select(.formType == "8-K")`; `--kind` filters only the 13 business categories `earn|exec|deal|ma|debt|offer|holder|vote|annual|quarter|buyback|restr|other`).
+- **13F institutions, Form 4 insiders, Congress, person wealth (`smart:read`)**:
+  `cbk smart holders NVDA --json`, `cbk smart insiders NVDA [--non-plan-only] --json` (returns all Form 4 transactions including linked dual-class shares by default; pass `--non-plan-only` to filter out 10b5-1 scheduled plans), `cbk smart congress --sym NVDA --json`, `cbk smart person "Jensen Huang" --json`.
 - **KOL bull/bear stances, reversals, settled win rates (`kol:read`)**:
   `cbk kol stances NVDA --json`, `cbk kol shifts --sym NVDA --json`, `cbk kol profile <handle> --json`.
 - **Hot events, Cue cards, web viewpoints, Polymarket odds (`scout:read`)**:
@@ -109,17 +109,12 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
 
 For specialized institutional workflows, route to sibling Skills when appropriate: `variant-hunter`, `chain-dispersion`, or `morning-desk-brief`.
 
-## 5. High-Risk Write Gate (`exit 10` / `--yes`)
+## 5. Strictly Read-Only Surface
 
-Only two commands mutate server state: `cbk watch create` and `cbk watch stop` (`risk: "high-risk-write"`, scope `watch:write`).
-
-1. Preview watch logic first with read-only `cbk watch compile "<condition>" --sym <TICKER> --json` or `cbk watch list --json`.
-2. Calling `cbk watch create` or `cbk watch stop` without `--yes` exits locally with **code `10`** (`error.type: "confirmation_required"`, `error.code: "CONFIRMATION_REQUIRED"`).
-3. Whenever `exit 10` occurs (or before any watch write), present the exact symbol, trigger condition, or `todoId` to the user and obtain explicit confirmation.
-4. Only after user confirmation, execute the command **once** with `--yes`.
-5. **Ironclad non-retry rule**: If any non-`read` write request fails with `401`, timeout, or transport error after being sent, **NEVER** auto-refresh and re-send the write command; inspect state with read-only `cbk watch list --json` and report to the user.
+- All 28 OpenCLI catalog methods across the 9 domains are strictly **read-only** (`risk: "read"`, `:read` scopes only).
+- Do not fabricate or invoke retired commands. Always verify live commands via `cbk schema [domain] --json` when in doubt.
 
 ## 6. Evidence & Citation Standards
 
-- Ground every numeric claim, filing excerpt, insider trade, and event date in the `citations` array (`sourceId`, `sourceType`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`) and `meta.asOf` timestamp returned by `cbk`.
+- Ground every numeric claim, filing disclosure, insider trade, and event date in the `citations` array (`sourceId`, `sourceType`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`) and `meta.asOf` timestamp returned by `cbk`.
 - Preserve `warnings` honestly when upstream data is partial or delayed; never fabricate missing metrics or prices.

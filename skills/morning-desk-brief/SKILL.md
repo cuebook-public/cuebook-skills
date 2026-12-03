@@ -71,4 +71,4 @@ Follow [Morning Brief Template](references/morning-brief-template.md) to deliver
 3. **Notable KOL Stance Reversals**: Who flipped, on which symbol, from what prior stance, and why.
 4. **Today's Catalyst & Macro Docket**: Exact UTC/ET release times, consensus vs prior values, and watchlist earnings windows.
 
-Attach `citations` (`sourceId`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`) to every print. Keep the workflow **read-only** unless the user explicitly asks to add or stop a `cbk watch` rule (in which case enforce `exit 10` confirmation before `--yes` and never auto-retry writes).
+Attach `citations` (`sourceId`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`) to every print. Morning Desk Brief is strictly **read-only**.

@@ -32,8 +32,8 @@
     },
     "scopes": {
       "type": "array",
-      "minItems": 11,
-      "maxItems": 11,
+      "minItems": 9,
+      "maxItems": 9,
       "uniqueItems": true,
       "items": {
         "enum": [
@@ -45,9 +45,7 @@
           "scout:read",
           "calendar:read",
           "pack:read",
-          "me:read",
-          "watch:read",
-          "watch:write"
+          "me:read"
         ]
       }
     },
@@ -63,8 +61,7 @@
         "scout",
         "calendar",
         "pack",
-        "me",
-        "watch"
+        "me"
       ],
       "properties": {
         "market": { "type": "array", "minItems": 1, "items": { "type": "string" } },
@@ -75,8 +72,7 @@
         "scout": { "type": "array", "minItems": 1, "items": { "type": "string" } },
         "calendar": { "type": "array", "minItems": 1, "items": { "type": "string" } },
         "pack": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "me": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "watch": { "type": "array", "minItems": 2, "items": { "type": "string" } }
+        "me": { "type": "array", "minItems": 1, "items": { "type": "string" } }
       }
     },
     "exit_codes": {
@@ -133,8 +129,8 @@
     },
     "methods": {
       "type": "array",
-      "minItems": 33,
-      "maxItems": 33,
+      "minItems": 28,
+      "maxItems": 28,
       "items": {
         "$ref": "#/$defs/method"
       }
@@ -167,8 +163,7 @@
             "scout",
             "calendar",
             "pack",
-            "me",
-            "watch"
+            "me"
           ]
         },
         "action": {
@@ -199,9 +194,7 @@
               "scout:read",
               "calendar:read",
               "pack:read",
-              "me:read",
-              "watch:read",
-              "watch:write"
+              "me:read"
             ]
           }
         }

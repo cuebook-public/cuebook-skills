@@ -59,8 +59,8 @@ local checkout.
      to activate Pro monthly/quarterly/annual membership with USDC/USDT
      stablecoins, then re-verify `cbk whoami --json [--server <web_origin>]`.
 6. Finish with one smallest useful read (`cbk market overview --json [--server <web_origin>]`
-   or the user's requested read) and return a citation-linked answer. Never
-   execute write actions (`watch create` / `watch stop`) during installation.
+   or the user's requested read) and return a citation-linked answer. All 28
+   OpenCLI catalog methods are strictly read-only.
 
 If this file, the distribution manifest, or the selected host guide cannot be
 read, stop and report which document is unavailable. Classify TLS, DNS, proxy,
@@ -90,9 +90,8 @@ verification evidence, and the adapter contract for every supported host.
 - Credentials (`cbk_at_*`, `cbk_rt_*`, `cbk_pat_*`) stay in `cbk`'s `0600`
   credential store (`~/.config/cuebook/`), never in workspace files, chat
   transcripts, or Git commits.
-- High-risk writes (`cbk watch create` / `cbk watch stop`) exit with code `10`
-  (`confirmation_required`) without `--yes`; always obtain explicit user
-  confirmation first and never auto-retry write requests.
+- All 28 catalog methods across the 9 domains are strictly read-only (`:read`
+  scopes only); never invoke retired watch or EDGAR scan commands.
 
 ## Live verification gate (maintainers only)
 
@@ -108,10 +107,9 @@ live status—not part of an ordinary user install:
    approval -> `cbk auth login --complete --json` on the matching `--server`
    origin) and verify `cbk whoami --json` reports active scopes and `allowlist`
    or `pro_membership` access.
-4. Run `cbk schema --json` and one citation-backed read across `query-cuebook`.
-5. Verify `cbk watch create` without `--yes` returns `exit 10`
-   (`CONFIRMATION_REQUIRED`) locally before any network write.
-6. Exercise the host-native update path once and confirm credentials persist
+4. Run `cbk schema --json` and one citation-backed read across `query-cuebook`,
+   confirming the live catalog exposes the 9 read-only domains and 28 methods.
+5. Exercise the host-native update path once and confirm credentials persist
    without silent reauthentication.
 
 ## Extend to another host

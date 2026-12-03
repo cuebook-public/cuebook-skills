@@ -43,8 +43,8 @@ test("canonical Cuebook OpenCLI plugin passes all validation gates", () => {
   assert.equal(result.valid, true, JSON.stringify(result.errors, null, 2));
   assert.equal(result.stats.skill_count, 4);
   assert.equal(result.stats.public_skill_count, 4);
-  assert.equal(result.stats.cli_scope_count, 11);
-  assert.equal(result.stats.cli_method_count, 33);
+  assert.equal(result.stats.cli_scope_count, 9);
+  assert.equal(result.stats.cli_method_count, 28);
   assert.equal(result.stats.platform_guide_count, 6);
   assert.ok(result.stats.public_metadata_bytes > 0 && result.stats.public_metadata_bytes < 6000);
 });
@@ -77,7 +77,7 @@ test("rejects retired remote-MCP-only platform guides", () => {
   });
 });
 
-test("enforces exact 11 CLI_SCOPES and exit-10 write-surface boundaries", () => {
+test("enforces exact 9 read-only CLI_SCOPES and strictly read-only method surface", () => {
   withIsolatedRepo(({ pluginRoot, runtimeRoot, repositoryRoot }) => {
     const contractPath = path.join(pluginRoot, "assets", "opencli-contract-v1.json");
     const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
@@ -92,19 +92,19 @@ test("enforces exact 11 CLI_SCOPES and exit-10 write-surface boundaries", () => 
   });
 });
 
-test("enforces readiness, comma-array syntax, formType 8-K, and workflow contracts across all four public Skills", () => {
+test("enforces readiness, comma-array syntax, formType 8-K, retired command block, and workflow contracts across all four public Skills", () => {
   withIsolatedRepo(({ pluginRoot, runtimeRoot, repositoryRoot }) => {
     const querySkill = path.join(pluginRoot, "skills", "query-cuebook", "SKILL.md");
     fs.writeFileSync(
       querySkill,
-      `${fs.readFileSync(querySkill, "utf8").replaceAll("--server <web_origin>", "")}\ncbk filings scan NVDA --forms 10-K 10-Q --json\n`,
+      `${fs.readFileSync(querySkill, "utf8").replaceAll("--server <web_origin>", "")}\ncbk calendar upcoming --tickers NVDA TSM --json\ncbk filings scan NVDA --json\n`,
     );
     const morningSkill = path.join(pluginRoot, "skills", "morning-desk-brief", "SKILL.md");
     fs.appendFileSync(morningSkill, "\ncbk filings list NVDA --kind 8-K --json\n");
     const variantSkill = path.join(pluginRoot, "skills", "variant-hunter", "SKILL.md");
     fs.writeFileSync(
       variantSkill,
-      fs.readFileSync(variantSkill, "utf8").replaceAll("cbk watch compile", "watch preview"),
+      `${fs.readFileSync(variantSkill, "utf8").replaceAll("cbk filings list", "filings preview")}\ncbk watch compile "test" --json\n`,
     );
 
     const result = validate(pluginRoot, { repositoryRoot, runtimeRoot });
@@ -112,6 +112,7 @@ test("enforces readiness, comma-array syntax, formType 8-K, and workflow contrac
     assert.ok(codes(result).has("SKILL_READINESS_CONTRACT"));
     assert.ok(codes(result).has("SPACE_SEPARATED_STRING_ARRAY"));
     assert.ok(codes(result).has("INVALID_FILINGS_KIND_FLAG"));
+    assert.ok(codes(result).has("RETIRED_CLI_COMMAND"));
     assert.ok(codes(result).has("VARIANT_HUNTER_CONTRACT"));
   });
 });

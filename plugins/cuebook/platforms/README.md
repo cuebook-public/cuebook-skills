@@ -20,8 +20,8 @@ reuse credentials across different origins.
 
 The repository publishes **exactly four self-contained Agent Skills**:
 
-- `query-cuebook` — Core OpenCLI entrypoint, readiness checks, dynamic schema lookup, and all 10 domains
-- `variant-hunter` — Consensus vs primary-fact Variant View Desk Note + compiled kill switch
+- `query-cuebook` — Core OpenCLI entrypoint, readiness checks, dynamic schema lookup, and all 9 read-only domains
+- `variant-hunter` — Consensus vs primary-fact Variant View Desk Note + manual falsification checkpoints
 - `chain-dispersion` — SEC 10-K `pure`/`meaningful` value-chain transmission & second-order laggard screen
 - `morning-desk-brief` — Pre-market watchlist, overnight 8-K, non-plan insider, KOL reversal, and macro brief
 
