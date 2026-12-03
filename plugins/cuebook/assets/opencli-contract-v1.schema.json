@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://cuebook.app/schemas/opencli-contract-v1.schema.json",
+  "$id": "https://cuebook.xyz/schemas/opencli-contract-v1.schema.json",
   "title": "Cuebook OpenCLI Contract V1",
   "type": "object",
   "additionalProperties": false,

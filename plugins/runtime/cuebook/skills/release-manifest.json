@@ -25,7 +25,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "a9cefbaa3bceea17ec85243905ab3a32b9e3f35824802f8f45cf93f866d979f6",
+      "content_sha256": "5565edee0376f5fbf96fb53fc856649b3454f4352d29a4a2a4a096c1169f71fc",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -39,7 +39,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "588a27fce22965ea1990b905609632a726176fbd312f686e7ed41abde10950c6",
+      "content_sha256": "c860a2a1dc5b8d1297a67e53219fbe744072d382d108a7db50fe60e4f956c9c5",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -53,7 +53,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "110e31749162287d5b343bf2bd6288e54e38c93a93a91cf291f2fe3180d63054",
+      "content_sha256": "549f082fe5ee851d77dfbdd05e0dd6cace87199415f5d4400c916aee9777ee57",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -67,7 +67,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "48f9a1f911479d4edb4d214447bb9e2af6d90cf1eef59ed4acd895f359a25838",
+      "content_sha256": "666618d461b7ff72c2c127cd5bf1d288fee490146c6900497a46ed18fce8ce40",
       "vendored_shared_validators": [],
       "valid": true
     }
