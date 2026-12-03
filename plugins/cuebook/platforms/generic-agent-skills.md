@@ -29,6 +29,6 @@ Each generated Skill directory (`query-cuebook`, `variant-hunter`, `chain-disper
    PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.xyz --json
    ```
 4. On `exit 2` (`CLI_AUTH_REQUIRED`), run Split-Flow device login against the same server origin (`cbk auth login --no-wait --server https://cuebook.xyz --json` -> user approves `userCode` at `https://cuebook.xyz/cli/auth` -> `cbk auth login --complete --server https://cuebook.xyz --json`). If `whoami` already succeeded with `data.accessTier === "none"` (`SUBSCRIPTION_REQUIRED`), skip `auth login` and direct the user to `https://cuebook.xyz/cli/auth` to subscribe with USDC/USDT stablecoins.
-5. All 27 OpenCLI catalog methods across the 9 domains are strictly read-only (`:read` scopes only).
+5. All 28 OpenCLI catalog methods across the 9 domains are strictly read-only (`:read` scopes only).
 
 For named host guides, see the [platform matrix](README.md). Maintainers qualify new hosts through the shared [live verification gate](../INSTALL.md#live-verification-gate).

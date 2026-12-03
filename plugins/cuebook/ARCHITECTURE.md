@@ -32,7 +32,7 @@ and blocked by `validate_cuebook_plugin.mjs` and `validate_skill_closure.mjs`.
 1. **Channel isolation**: Every generated Skill bundle carries `assets/plugin/distribution-channel-v1.json`. When `channel === "development"`, every `cbk` invocation must include `--server https://cuebook.xyz`.
 2. **User-confirmed installation**: Agents check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`) and must obtain explicit user confirmation before executing `curl -fsSL <install_script_url> | sh`.
 3. **Zero-secret Split-Flow login**: Agents start device login with `cbk auth login --no-wait --json`, display only `verificationUrl` and `userCode`, wait for user confirmation on `/cli/auth`, and finalize with `cbk auth login --complete --json`. Raw `deviceCode`, `cbk_at_*`, `cbk_rt_*`, and `cbk_pat_*` secrets are never echoed.
-4. **Strictly read-only surface**: All 27 catalog methods across the 9 domains carry `risk: "read"` and require `:read` scopes only. Retired watch and full-text EDGAR scan commands remain blocked by `validate_cuebook_plugin.mjs`.
+4. **Strictly read-only surface**: All 28 catalog methods across the 9 domains carry `risk: "read"` and require `:read` scopes only. Retired watch and full-text EDGAR scan commands remain blocked by `validate_cuebook_plugin.mjs`.
 
 ## Drift Gates
 

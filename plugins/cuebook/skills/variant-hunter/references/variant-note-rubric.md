@@ -13,7 +13,7 @@ Use this structure when formatting `variant-hunter` deliverables so every non-co
 
 | Consensus Assumption | Primary Fact (`cbk` Source) | Signal Direction | Citation (`sourceId` / Date) |
 | --- | --- | --- | --- |
-| Example: Demand acceleration is broad-based | Recent 8-K/10-Q announcement highlights customer concentration or margin headwind (`filings list`) | Cautionary divergence | `sec:...` / `YYYY-MM-DD` |
+| Example: Demand acceleration is broad-based | Operating margin expanded while CapEx surged faster than OCF, compressing FCF (`assets financials`), and recent 8-K/10-Q highlights customer concentration (`filings list`) | Cautionary divergence | `sec:...` / `YYYY-MM-DD` |
 | Example: Management is bullish at current multiples | Three C-suite officers sold shares outside 10b5-1 plans (`smart insiders --non-plan-only`) | Bearish confirmation | `form4:...` / `YYYY-MM-DD` |
 
 ### 3. Catalyst Path

@@ -1,8 +1,8 @@
 ---
 name: query-cuebook
-description: Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.
+description: Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.
 license: Proprietary. Cuebook official Agent Skill; see the repository README for terms.
-compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.2.0). Strictly read-only across all 27 catalog methods; never installs cbk or approves browser auth without explicit user confirmation.
+compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.2.0). Strictly read-only across all 28 catalog methods; never installs cbk or approves browser auth without explicit user confirmation.
 ---
 
 # Query Cuebook (OpenCLI Core Entrypoint)
@@ -70,7 +70,7 @@ Run this sequence before executing domain queries in a new session:
 
 ## 3. Dynamic Schema Discovery, Array Syntax & Context Discipline
 
-See [OpenCLI Command Reference](references/opencli-command-reference.md) for all 9 read-only domains, 9 `CLI_SCOPES`, and 27 catalog methods.
+See [OpenCLI Command Reference](references/opencli-command-reference.md) for all 9 read-only domains, 9 `CLI_SCOPES`, and 28 catalog methods.
 
 - **Inspect live parameter schemas on demand**:
   ```bash
@@ -89,13 +89,13 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
 ## 4. Domain Routing Guide
 
 - **Quotes, candles, technicals, capital flow, market pulse (`market:read`)**:
-  `cbk market quote NVDA BTC --json`, `cbk market candles NVDA --interval 1d --limit 60 --json`, `cbk market technicals NVDA --json`, `cbk market flow NVDA --json`, `cbk market overview --json`.
-- **Asset resolution, theme purity, 10-K value chains (`assets:read`)**:
-  `cbk assets search "<query>" --json` (bind exact symbols only), `cbk assets profile NVDA --json` (includes fundamentals, `themes[].purity`, and `revenueSharePct`), `cbk assets chain NVDA --limit 20 --json` (10-K `peerSymbol`, `relationKind`, `confidence`, `evidenceText`).
+  `cbk market quote NVDA BTC --json`, `cbk market candles NVDA --interval 1d --venue primary --limit 60 --json` (`--venue primary|off_session|auto`; daily/weekly intervals default to primary-exchange regular-session candles and return explicit `provider` and `pricingPurpose` fields), `cbk market technicals NVDA --json`, `cbk market flow NVDA --json`, `cbk market overview --json`.
+- **Asset resolution, theme purity, SEC XBRL financials, 10-K value chains (`assets:read`)**:
+  `cbk assets search "<query>" --json` (bind exact symbols only), `cbk assets profile NVDA --json` (includes fundamentals, `themes[].purity`, and `revenueSharePct`), `cbk assets financials NVDA --limit 8 --json` (standardized SEC XBRL quarterly/annual/TTM revenue, operating income/OPM, net income, R&D, OCF/CapEx/FCF, cash & debt, market cap/trailing P/E, and recent earnings consensus comparisons), `cbk assets chain NVDA --limit 20 --json` (10-K `peerSymbol`, `relationKind`, `confidence`, `evidenceText`).
 - **Company announcements & SEC filing metadata (`filings:read`)**:
   `cbk filings list NVDA --limit 10 --json` (filter SEC Form `8-K`, `10-K`, or `10-Q` via response `formType`, e.g. `select(.formType == "8-K")`; `--kind` filters only the 13 business categories `earn|exec|deal|ma|debt|offer|holder|vote|annual|quarter|buyback|restr|other`).
-- **13F institutions, non-plan Form 4 insiders, Congress, person wealth (`smart:read`)**:
-  `cbk smart holders NVDA --json`, `cbk smart insiders NVDA --non-plan-only --json`, `cbk smart congress --sym NVDA --json`, `cbk smart person "Jensen Huang" --json`.
+- **13F institutions, Form 4 insiders, Congress, person wealth (`smart:read`)**:
+  `cbk smart holders NVDA --json`, `cbk smart insiders NVDA [--non-plan-only] --json` (returns all Form 4 transactions including linked dual-class shares by default; pass `--non-plan-only` to filter out 10b5-1 scheduled plans), `cbk smart congress --sym NVDA --json`, `cbk smart person "Jensen Huang" --json`.
 - **KOL bull/bear stances, reversals, settled win rates (`kol:read`)**:
   `cbk kol stances NVDA --json`, `cbk kol shifts --sym NVDA --json`, `cbk kol profile <handle> --json`.
 - **Hot events, Cue cards, web viewpoints, Polymarket odds (`scout:read`)**:
@@ -111,7 +111,7 @@ For specialized institutional workflows, route to sibling Skills when appropriat
 
 ## 5. Strictly Read-Only Surface
 
-- All 27 OpenCLI catalog methods across the 9 domains are strictly **read-only** (`risk: "read"`, `:read` scopes only).
+- All 28 OpenCLI catalog methods across the 9 domains are strictly **read-only** (`risk: "read"`, `:read` scopes only).
 - Do not fabricate or invoke retired commands. Always verify live commands via `cbk schema [domain] --json` when in doubt.
 
 ## 6. Evidence & Citation Standards
