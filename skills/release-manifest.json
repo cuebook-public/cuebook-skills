@@ -5,7 +5,7 @@
   "discovery_budget": {
     "source_skill_count": 4,
     "public_skill_count": 4,
-    "public_metadata_bytes": 1584,
+    "public_metadata_bytes": 1605,
     "maximum_metadata_bytes_exclusive": 6000,
     "within_budget": true
   },
@@ -25,7 +25,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "5565edee0376f5fbf96fb53fc856649b3454f4352d29a4a2a4a096c1169f71fc",
+      "content_sha256": "ecef4e94fff79d58a4cc34febe0d3a250eb4733a087ace472f785ce0346eb2ab",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -39,7 +39,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "c860a2a1dc5b8d1297a67e53219fbe744072d382d108a7db50fe60e4f956c9c5",
+      "content_sha256": "f6c73d45cc8b79c860c54483c99df5d6d3f618ec527fb1208ee9b4e778370580",
       "vendored_shared_validators": [],
       "valid": true
     },

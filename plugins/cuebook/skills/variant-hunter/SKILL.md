@@ -18,7 +18,7 @@ Read `../../distribution-channel-v1.json` and `../../assets/runtime-compatibilit
 3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server https://cuebook.xyz]`.
    - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`)**: Run zero-secret Split-Flow login with matching server flags on both steps:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain pack,scout,kol,filings,smart,market,calendar [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain pack,scout,kol,assets,filings,smart,market,calendar [--server https://cuebook.xyz]
      # Present ONLY verificationUrl and userCode; after user confirms browser approval:
      PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server https://cuebook.xyz]
      ```
@@ -40,12 +40,15 @@ PATH="$HOME/.local/bin:$PATH" cbk kol stances <PRIMARY_TICKER> --limit 10 --json
 Optionally add `cbk kol shifts --sym <PRIMARY_TICKER> --limit 10 --json` to spot early defections among tracked commentators.
 
 ### Step 2: Collide Consensus Against Primary Hard Facts
-Test every consensus assumption against recent corporate filings, non-routine insider money, institutional tape, and live odds:
+Test every consensus assumption against standardized SEC XBRL financials, recent corporate filings, non-routine insider money, institutional tape, and live odds:
 ```bash
+# First-stop financial verification: decompose operating income/OPM vs non-operating gains/losses, R&D, OCF/CapEx/FCF shifts, cash & debt, and recent earnings consensus comparisons
+PATH="$HOME/.local/bin:$PATH" cbk assets financials <PRIMARY_TICKER> --limit 8 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-financials.json
+
 # Recent company announcements & SEC filings (filter by formType e.g. "8-K"/"10-K"/"10-Q" in JSON; never pass form types to --kind)
 PATH="$HOME/.local/bin:$PATH" cbk filings list <PRIMARY_TICKER> --limit 10 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-filings.json
 
-# Open-market (non-10b5-1) executive transactions & 13F positioning
+# Open-market (non-10b5-1) executive transactions & 13F positioning (defaults to all Form 4 including linked dual-class shares; pass --non-plan-only to isolate discretionary trades)
 PATH="$HOME/.local/bin:$PATH" cbk smart insiders <PRIMARY_TICKER> --non-plan-only --limit 15 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-insiders.json
 
 # Institutional order flow, current quote context, and prediction-market pricing
@@ -55,14 +58,14 @@ PATH="$HOME/.local/bin:$PATH" cbk calendar upcoming --tickers <PRIMARY_TICKER> -
 ```
 
 ### Step 3: Define Objective Falsification & Manual Review Checkpoints
-Every credible variant thesis needs explicit, dated conditions that prove it wrong. Derive concrete **Manual Falsification Checkpoints** from `calendar upcoming`, `filings list`, `smart insiders`, `market flow`, and `scout odds`:
-- State the exact observable trigger (e.g. next earnings release date, `8-K` / `10-Q` disclosure threshold, discretionary insider cluster reversal, sustained flow flip, or prediction-market repricing) and the follow-up read-only `cbk` command to re-verify it.
+Every credible variant thesis needs explicit, dated conditions that prove it wrong. Derive concrete **Manual Falsification Checkpoints** from `calendar upcoming`, `assets financials`, `filings list`, `smart insiders`, `market flow`, and `scout odds`:
+- State the exact observable trigger (e.g. next earnings release date, OPM or CapEx/FCF inflection in `assets financials`, `8-K` / `10-Q` disclosure threshold, discretionary insider cluster reversal, sustained flow flip, or prediction-market repricing) and the follow-up read-only `cbk` command to re-verify it.
 - Keep the entire workflow strictly **read-only**.
 
 ### Step 4: Synthesize the Variant View Desk Note
 Follow [Variant Note Rubric](references/variant-note-rubric.md) to deliver a tight, institutional-grade note:
 1. **Executive Variant Call**: One-paragraph statement of where consensus is anchored vs what primary evidence shows.
-2. **Consensus vs Fact Collision Table**: Side-by-side rows pairing each consensus claim with primary counter-evidence (`filings list`, `smart insiders`, `market flow`, `scout odds`) and exact `citations` (`sourceId`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`).
+2. **Consensus vs Fact Collision Table**: Side-by-side rows pairing each consensus claim with primary counter-evidence (`assets financials`, `filings list`, `smart insiders`, `market flow`, `scout odds`) and exact `citations` (`sourceId`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`).
 3. **Catalyst Window & Asymmetry**: Dated upcoming events from `calendar upcoming` that force the market to re-price the gap.
 4. **Manual Falsification Checkpoints**: Concrete, observable invalidation conditions and scheduled review dates so the thesis never turns into unfalsifiable conviction.
 

@@ -52,6 +52,7 @@
     { "id": "market.overview.get", "domain": "market", "action": "overview", "shortcut": false, "risk": "read", "requiredScopes": ["market:read"] },
     { "id": "assets.catalog.search", "domain": "assets", "action": "search", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
     { "id": "assets.profile.get", "domain": "assets", "action": "profile", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
+    { "id": "assets.financials.get", "domain": "assets", "action": "financials", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
     { "id": "assets.chain.get", "domain": "assets", "action": "chain", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
     { "id": "filings.announcements.list", "domain": "filings", "action": "list", "shortcut": false, "risk": "read", "requiredScopes": ["filings:read"] },
     { "id": "smart.holders.list", "domain": "smart", "action": "holders", "shortcut": false, "risk": "read", "requiredScopes": ["smart:read"] },

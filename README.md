@@ -48,7 +48,7 @@ Cuebook Skills connects AI coding and research agents to Cuebook's institutional
 | Skill | Purpose | Write Policy |
 | --- | --- | --- |
 | `query-cuebook` | Core OpenCLI entrypoint: readiness checks, dynamic `cbk schema [domain]` inspection, `/tmp/*.json` large-payload handling, and 9-domain read-only research | Strictly read-only |
-| `variant-hunter` | Collides street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against company filings (`cbk filings list`), non-plan Form 4 trades, institutional flow, and Polymarket odds; outputs a citation-backed Variant View Desk Note with manual falsification checkpoints | Strictly read-only |
+| `variant-hunter` | Collides street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against SEC XBRL financials (`cbk assets financials`), company filings (`cbk filings list`), non-plan Form 4 trades, institutional flow, and Polymarket odds; outputs a citation-backed Variant View Desk Note with manual falsification checkpoints | Strictly read-only |
 | `chain-dispersion` | Expands SEC 10-K verified customer/supplier/competitor graphs (`cbk assets chain`), verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers via `cbk market quote`, `cbk market flow`, `cbk smart holders`, and `cbk filings list` | Strictly read-only |
 | `morning-desk-brief` | Pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk calendar macro` | Strictly read-only |
 
@@ -90,7 +90,7 @@ For a reproducible frozen install, add `--ref v0.9.23` to the marketplace comman
 1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
 2. If `cbk` is missing or `< 0.2.0`, the agent never installs silently—it presents the official channel installer (`curl -fsSL https://cuebook.app/cli/install.sh | sh`) and waits for one explicit user confirmation.
 3. On `exit 2` (`CLI_AUTH_REQUIRED`), the agent runs `cbk auth login --no-wait --json`, displays **only** `verificationUrl` and `userCode` for the user to approve in their browser at `/cli/auth` (where Pro monthly/quarterly/annual subscriptions can also be activated with USDC/USDT stablecoins), and finalizes with `cbk auth login --complete --json` once confirmed.
-4. All 27 catalog methods across the 9 domains are strictly read-only (`:read` scopes only).
+4. All 28 catalog methods across the 9 domains are strictly read-only (`:read` scopes only).
 
 ## Platform Support
 
