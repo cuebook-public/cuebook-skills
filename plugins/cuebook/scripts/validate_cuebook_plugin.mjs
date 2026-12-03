@@ -34,8 +34,6 @@ export const EXPECTED_CLI_SCOPES = Object.freeze([
   "calendar:read",
   "pack:read",
   "me:read",
-  "watch:read",
-  "watch:write",
 ]);
 
 export const EXPECTED_DOMAIN_SCOPES = Object.freeze({
@@ -48,8 +46,9 @@ export const EXPECTED_DOMAIN_SCOPES = Object.freeze({
   calendar: ["calendar:read"],
   pack: ["pack:read"],
   me: ["me:read"],
-  watch: ["watch:read", "watch:write"],
 });
+
+const RETIRED_CLI_COMMAND_PATTERN = /\b(?:cbk\s+filings\s+scan|cbk\s+filings\s+risk-diff|cbk\s+watch\s|watch:read|watch:write)\b/u;
 
 export const PLATFORM_GUIDES = new Set([
   "claude-code.md",
@@ -373,41 +372,32 @@ export function validate(pluginRoot, options = {}) {
     deepEqualPy(opencliContract.scopes, EXPECTED_CLI_SCOPES),
     "OPENCLI_SCOPES",
     "opencli-contract-v1.json.scopes",
-    "OpenCLI contract must expose the exact ordered 11 CLI_SCOPES.",
+    "OpenCLI contract must expose the exact ordered 9 read-only CLI_SCOPES.",
   );
   check(
     deepEqualPy(opencliContract.domains, EXPECTED_DOMAIN_SCOPES),
     "OPENCLI_DOMAINS",
     "opencli-contract-v1.json.domains",
-    "OpenCLI contract must map the 10 domains to the exact 11 CLI_SCOPES.",
+    "OpenCLI contract must map the 9 domains to the exact 9 read-only CLI_SCOPES.",
   );
   const methods = Array.isArray(opencliContract.methods) ? opencliContract.methods : [];
   const methodIds = methods.map((item) => item?.id);
   check(
-    methods.length === 33 && new Set(methodIds).size === 33,
+    methods.length === 27 && new Set(methodIds).size === 27,
     "OPENCLI_METHOD_COUNT",
     "opencli-contract-v1.json.methods",
-    "OpenCLI contract must enumerate all 33 unique catalog methods.",
+    "OpenCLI contract must enumerate all 27 unique catalog methods.",
   );
   const writeMethodIds = methods
     .filter((item) => item?.risk !== "read")
     .map((item) => item?.id)
     .sort();
   check(
-    deepEqualPy(writeMethodIds, ["watch.item.create", "watch.item.stop"]),
+    deepEqualPy(writeMethodIds, []),
     "OPENCLI_WRITE_SURFACE",
     "opencli-contract-v1.json.methods",
-    "Only watch.item.create and watch.item.stop may be non-read methods.",
+    "All 27 OpenCLI v1.1 catalog methods must be strictly read-only.",
   );
-  for (const writeId of ["watch.item.create", "watch.item.stop"]) {
-    const method = methods.find((item) => item?.id === writeId);
-    check(
-      method?.risk === "high-risk-write" && deepEqualPy(method?.requiredScopes, ["watch:write"]),
-      "OPENCLI_WRITE_GATE",
-      `opencli-contract-v1.json.methods.${writeId}`,
-      `${writeId} must carry high-risk-write and require watch:write.`,
-    );
-  }
 
   // 5. Public Skills inventory, bundled assets, and behavioral contracts.
   const skillsRoot = path.join(pluginRoot, "skills");
@@ -501,6 +491,12 @@ export function validate(pluginRoot, options = {}) {
         `skills/${skillId}/${rel}`,
         "Named string_array flags (--forms, --tickers, --domains) must use comma-separated values with no spaces.",
       );
+      check(
+        !RETIRED_CLI_COMMAND_PATTERN.test(mdText),
+        "RETIRED_CLI_COMMAND",
+        `skills/${skillId}/${rel}`,
+        "Retired OpenCLI commands (cbk filings scan, cbk filings risk-diff, cbk watch *, watch:read/write) must not appear.",
+      );
     }
 
     const evalPath = path.join(skillsRoot, skillId, "evals", "trigger_cases.json");
@@ -525,18 +521,32 @@ export function validate(pluginRoot, options = {}) {
     }
   }
 
+  for (const docRel of [
+    "INSTALL.md",
+    "README.md",
+    "ARCHITECTURE.md",
+    ...filesUnder(platformsRoot).filter((f) => f.endsWith(".md")).map((f) => `platforms/${f}`),
+  ]) {
+    const docPath = path.join(pluginRoot, docRel);
+    if (!existsSync(docPath)) continue;
+    const docText = readFileSync(docPath, "utf-8");
+    check(
+      !RETIRED_CLI_COMMAND_PATTERN.test(docText),
+      "RETIRED_CLI_COMMAND",
+      docRel,
+      "Retired OpenCLI commands (cbk filings scan, cbk filings risk-diff, cbk watch *, watch:read/write) must not appear.",
+    );
+  }
+
   const queryBody = readFileSync(path.join(skillsRoot, "query-cuebook", "SKILL.md"), "utf-8");
   check(
     queryBody.includes("cbk schema")
       && queryBody.includes("> /tmp/")
-      && queryBody.includes("confirmation_required")
-      && queryBody.includes("CONFIRMATION_REQUIRED")
-      && queryBody.includes("--yes")
-      && queryBody.includes("NEVER")
-      && queryBody.includes("re-send the write command"),
+      && queryBody.includes("cbk filings list")
+      && queryBody.includes("read-only"),
     "QUERY_CUEBOOK_CONTRACT",
     "skills/query-cuebook/SKILL.md",
-    "query-cuebook must cover dynamic cbk schema lookup, /tmp JSON redirection, exit-10 confirmation_required gating, and zero write retries.",
+    "query-cuebook must cover dynamic cbk schema lookup, /tmp JSON redirection, cbk filings list, and strictly read-only execution.",
   );
 
   const variantBody = readFileSync(path.join(skillsRoot, "variant-hunter", "SKILL.md"), "utf-8");
@@ -544,15 +554,15 @@ export function validate(pluginRoot, options = {}) {
     variantBody.includes("cbk pack +variant")
       && variantBody.includes("cbk scout web")
       && variantBody.includes("cbk kol stances")
-      && variantBody.includes("cbk filings scan")
+      && variantBody.includes("cbk filings list")
       && variantBody.includes("cbk smart insiders")
+      && variantBody.includes("--non-plan-only")
       && variantBody.includes("cbk market flow")
       && variantBody.includes("cbk scout odds")
-      && variantBody.includes("citations")
-      && variantBody.includes("cbk watch compile"),
+      && variantBody.includes("citations"),
     "VARIANT_HUNTER_CONTRACT",
     "skills/variant-hunter/SKILL.md",
-    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (filings scan, smart insiders, market flow, scout odds) with citations and watch compile.",
+    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (filings list, non-plan smart insiders, market flow, scout odds) with citations.",
   );
 
   const chainBody = readFileSync(path.join(skillsRoot, "chain-dispersion", "SKILL.md"), "utf-8");

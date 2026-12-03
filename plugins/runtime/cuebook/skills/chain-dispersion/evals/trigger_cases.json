@@ -20,7 +20,7 @@
   "neighboring": [
     {
       "id": "cd-nbr-01",
-      "prompt": "Build a Variant View Desk Note challenging consensus on TSLA energy storage margins using EDGAR scans and Form 4 trades.",
+      "prompt": "Build a Variant View Desk Note challenging consensus on TSLA energy storage margins using recent company filings and Form 4 trades.",
       "expected_skill": "variant-hunter"
     },
     {

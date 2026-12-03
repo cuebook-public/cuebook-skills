@@ -43,7 +43,7 @@ PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_2> --json [--server https
 ```
 - From `cbk assets chain <ANCHOR_TICKER>`, extract verified `peerSymbol`, `relationKind` (`supplier`, `customer`, `competitor`), `confidence`, and 10-K `evidenceText`.
 - From `cbk assets profile <PEER>`, inspect `themes[].purity` and `revenueSharePct`: retain **`pure`** and **`meaningful`** second-order peers while discarding diversified conglomerates where the shared theme is immaterial.
-- Never invent unverified theme cousins; every candidate must trace back to `cbk assets chain` or an explicit `cbk filings scan` disclosure.
+- Never invent unverified theme cousins; every candidate must trace back to `cbk assets chain` or an explicit `cbk filings list` disclosure.
 
 ### Stage 2: Measure Price Dispersion, Capital Flow & Institutional Sponsorship
 Batch real-time quotes (positional space-separated symbols, up to 20 per call) across the anchor and verified `pure` / `meaningful` peers, then inspect flow and 13F sponsorship on the top laggards:
@@ -55,7 +55,7 @@ PATH="$HOME/.local/bin:$PATH" cbk market quote <ANCHOR_TICKER> <PEER_1> <PEER_2>
 PATH="$HOME/.local/bin:$PATH" cbk market flow <PEER_1> --json [--server https://cuebook.xyz] > /tmp/cbk-chain-flow-1.json
 PATH="$HOME/.local/bin:$PATH" cbk smart holders <PEER_1> --limit 10 --json [--server https://cuebook.xyz] > /tmp/cbk-chain-holders-1.json
 ```
-Optionally run `cbk market technicals <PEER_1> --json` or `cbk filings scan <PEER_1> --kw "<anchor_name>" --forms 10-K,10-Q --limit 3 --json` (comma-separated `--forms`) to verify contract pass-through, backlog timing, or bottleneck pricing power.
+Optionally run `cbk market technicals <PEER_1> --json` or `cbk filings list <PEER_1> --limit 10 --json` (filtering `formType` in JSON; never pass form types to `--kind`) to verify recent earnings releases, 8-K announcements, or contract updates.
 
 ### Stage 3: Deliver the Second-Order Dispersion Matrix
 Follow [Dispersion Screening Guide](references/dispersion-screening-guide.md) to rank candidates clearly:
@@ -63,4 +63,4 @@ Follow [Dispersion Screening Guide](references/dispersion-screening-guide.md) to
 2. **Ranked Second-Order Dispersion Table**: Columns for Peer Ticker, 10-K `relationKind` & `evidenceText` (`cbk assets chain`), Theme Purity (`pure` / `meaningful` & `revenueSharePct` from `cbk assets profile`), Return Gap vs Anchor (`cbk market quote`), Capital Flow Signal (`cbk market flow`), 13F Sponsorship (`cbk smart holders`), and `citations`.
 3. **Fundamental Lag vs Catch-Up Filter**: Distinguish genuine catch-up candidates (verified 10-K linkage + `pure`/`meaningful` profile purity + constructive flow/13F + temporary attention lag) from justified laggards (share loss, customer insourcing, or balance-sheet stress).
 
-Chain Dispersion is strictly **read-only**. Never create watch rules unless the user explicitly asks; if requested, preview with `cbk watch compile` first and enforce the `exit 10` (`--yes`) confirmation gate without auto-retrying writes.
+Chain Dispersion is strictly **read-only** across Cuebook's 9 read-only OpenCLI domains.

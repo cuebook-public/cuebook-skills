@@ -60,11 +60,10 @@ claude plugin details cuebook@cuebook
 Run `/reload-plugins` or restart Claude Code after updating. Stored `cbk`
 credentials in `~/.config/cuebook/` persist across plugin updates.
 
-## Write operations
+## Read-only surface
 
-`cbk watch create` and `cbk watch stop` require `watch:write` scope and exit
-with code `10` (`CONFIRMATION_REQUIRED`) until the user explicitly confirms and
-`--yes` is passed. Never auto-retry non-read commands.
+All 27 OpenCLI catalog methods across the 9 domains are strictly read-only
+(`:read` scopes only). Do not invoke retired watch or EDGAR scan commands.
 
 ## Maintainer smoke test
 
