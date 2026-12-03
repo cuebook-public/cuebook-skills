@@ -5,7 +5,7 @@
   "skills": [
     {
       "name": "query-cuebook",
-      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.",
+      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -13,7 +13,7 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "a9cefbaa3bceea17ec85243905ab3a32b9e3f35824802f8f45cf93f866d979f6"
+      "content_sha256": "620885eee58c8c90514c5c7e6b192d9af6139af5a9231ff0e4d44ebe8769694a"
     },
     {
       "name": "variant-hunter",
@@ -25,7 +25,7 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "588a27fce22965ea1990b905609632a726176fbd312f686e7ed41abde10950c6"
+      "content_sha256": "48410e11a0f04a71d877a6e0c082e994b06ba9892ce7c6413bec649c20700794"
     },
     {
       "name": "chain-dispersion",

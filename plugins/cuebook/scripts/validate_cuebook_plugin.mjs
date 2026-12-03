@@ -383,10 +383,10 @@ export function validate(pluginRoot, options = {}) {
   const methods = Array.isArray(opencliContract.methods) ? opencliContract.methods : [];
   const methodIds = methods.map((item) => item?.id);
   check(
-    methods.length === 27 && new Set(methodIds).size === 27,
+    methods.length === 28 && new Set(methodIds).size === 28,
     "OPENCLI_METHOD_COUNT",
     "opencli-contract-v1.json.methods",
-    "OpenCLI contract must enumerate all 27 unique catalog methods.",
+    "OpenCLI contract must enumerate all 28 unique catalog methods.",
   );
   const writeMethodIds = methods
     .filter((item) => item?.risk !== "read")
@@ -396,7 +396,7 @@ export function validate(pluginRoot, options = {}) {
     deepEqualPy(writeMethodIds, []),
     "OPENCLI_WRITE_SURFACE",
     "opencli-contract-v1.json.methods",
-    "All 27 OpenCLI v1.1 catalog methods must be strictly read-only.",
+    "All 28 OpenCLI v1.2 catalog methods must be strictly read-only.",
   );
 
   // 5. Public Skills inventory, bundled assets, and behavioral contracts.
@@ -554,6 +554,7 @@ export function validate(pluginRoot, options = {}) {
     variantBody.includes("cbk pack +variant")
       && variantBody.includes("cbk scout web")
       && variantBody.includes("cbk kol stances")
+      && variantBody.includes("cbk assets financials")
       && variantBody.includes("cbk filings list")
       && variantBody.includes("cbk smart insiders")
       && variantBody.includes("--non-plan-only")
@@ -562,7 +563,7 @@ export function validate(pluginRoot, options = {}) {
       && variantBody.includes("citations"),
     "VARIANT_HUNTER_CONTRACT",
     "skills/variant-hunter/SKILL.md",
-    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (filings list, non-plan smart insiders, market flow, scout odds) with citations.",
+    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (assets financials, filings list, non-plan smart insiders, market flow, scout odds) with citations.",
   );
 
   const chainBody = readFileSync(path.join(skillsRoot, "chain-dispersion", "SKILL.md"), "utf-8");

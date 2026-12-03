@@ -62,7 +62,7 @@ credentials in `~/.config/cuebook/` persist across plugin updates.
 
 ## Read-only surface
 
-All 27 OpenCLI catalog methods across the 9 domains are strictly read-only
+All 28 OpenCLI catalog methods across the 9 domains are strictly read-only
 (`:read` scopes only). Do not invoke retired watch or EDGAR scan commands.
 
 ## Maintainer smoke test

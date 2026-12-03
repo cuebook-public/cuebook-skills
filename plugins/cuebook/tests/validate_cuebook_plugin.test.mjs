@@ -44,7 +44,7 @@ test("canonical Cuebook OpenCLI plugin passes all validation gates", () => {
   assert.equal(result.stats.skill_count, 4);
   assert.equal(result.stats.public_skill_count, 4);
   assert.equal(result.stats.cli_scope_count, 9);
-  assert.equal(result.stats.cli_method_count, 27);
+  assert.equal(result.stats.cli_method_count, 28);
   assert.equal(result.stats.platform_guide_count, 6);
   assert.ok(result.stats.public_metadata_bytes > 0 && result.stats.public_metadata_bytes < 6000);
 });
