@@ -4,7 +4,7 @@
 
 **Package status:** Validated locally (`plugins/runtime/cuebook` with zero legacy MCP descriptors).
 
-**Live status:** OpenCLI package validated; end-to-end Split-Flow and DevNet/MainNet verification governed by the live verification gate.
+**Live status:** OpenCLI package validated; end-to-end Split-Flow verification governed by the live verification gate.
 
 ## Install and discovery
 
@@ -22,9 +22,9 @@ exactly four `SKILL.md` entrypoints at startup:
 - `morning-desk-brief`
 
 The default marketplace tracks stable releases on `main` (`https://cuebook.app`,
-installer `https://cuebook.app/cli/install.sh`). Development checkouts on `dev`
-bind to `https://cuebook.xyz` (`https://cuebook.xyz/cli/install.sh`) and pass
-`--server https://cuebook.xyz` on every `cbk` call. Add `--ref v0.9.23` only
+installer `https://cuebook.app/cli/install.sh`). Non-production checkouts read
+`web_origin` and `install_script_url` from `distribution-channel-v1.json` and
+pass `--server <web_origin>` on every `cbk` call. Add `--ref v0.9.23` only
 when you intentionally want a tag-pinned install.
 
 After installing or updating the Plugin, quit and reopen the Codex app (or
@@ -41,7 +41,7 @@ Cuebook Skills execute through `cbk` rather than a remote MCP connector:
    channel's `install_script_url`) and wait for **one explicit user
    confirmation** before running it. Never auto-install silently.
 3. Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json` (adding
-   `--server https://cuebook.xyz` on `development`).
+   `--server <web_origin>` when `channel === "development"`).
 4. On `exit 2` (`CLI_AUTH_REQUIRED`), run:
    ```bash
    PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json

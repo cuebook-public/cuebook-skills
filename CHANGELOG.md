@@ -40,7 +40,7 @@
 
 - Promoted the Frame MCP v3 publishing contract to the stable channel, keeping the one-preview creator path direct while preserving OAuth, prepared-hash, publish-token, idempotency, signed-upload, and immutable-release enforcement.
 - Adapted the full Frame expression system to the 1866 x 1200 publication master and 622 x 400 phone display box, with taller layouts, broader palette and composition diversity, causal topology variants, visible creator-lens labeling, and regression coverage for clipping, directionality, and checkable future criteria.
-- Extended the branch distribution gate to rewrite and validate every Cuebook JSON Schema `$id`, preventing production bundles from retaining development-origin schema identifiers while leaving the `dev` channel pinned to `cuebook.xyz`.
+- Extended the branch distribution gate to rewrite and validate every Cuebook JSON Schema `$id`, preventing production bundles from retaining development-origin schema identifiers while keeping the `dev` channel aligned with its development origin.
 
 ## 0.9.19 — 2026-07-26
 

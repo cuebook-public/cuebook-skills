@@ -108,7 +108,7 @@ For a reproducible frozen install, add `--ref v0.9.23` to the marketplace comman
 
 ```bash
 npm ci
-npm run distribution:development # dev -> https://cuebook.xyz (--server https://cuebook.xyz)
+npm run distribution:development # switch branch to development channel
 npm run distribution:production  # main -> https://cuebook.app
 npm run check
 ```

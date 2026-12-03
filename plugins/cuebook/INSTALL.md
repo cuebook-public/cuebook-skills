@@ -16,10 +16,11 @@ local checkout.
    are the sole endpoints for this channel. Because `cbk` buckets both
    `pending-auth.json` and `credentials.json` by `serverOrigin`, when
    `channel === "development"` you must export
-   `CUEBOOK_SERVER_URL="https://cuebook.xyz"` or pass
-   `--server https://cuebook.xyz` on **every** `cbk` command (including both
-   `auth login --no-wait` and `auth login --complete`). Never mix tokens or
-   verification URLs across `cuebook.app` and `cuebook.xyz`.
+   `CUEBOOK_SERVER_URL="<web_origin>"` or pass
+   `--server <web_origin>` (read from `distribution-channel-v1.json`) on
+   **every** `cbk` command (including both `auth login --no-wait` and
+   `auth login --complete`). Never mix tokens or verification URLs across
+   different `web_origin` buckets.
 2. Identify the current host and open the most specific guide in the table
    below. Use the generic Agent Skills guide only when no named host matches.
 3. Before changing anything, inspect whether the Cuebook Plugin or Skills are
@@ -40,24 +41,24 @@ local checkout.
    confirmation** before running it once.
 5. Check authentication and subscription status via:
    ```bash
-   PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server https://cuebook.xyz]
+   PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server <web_origin>]
    ```
    - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED`)**: Run zero-secret
      Split-Flow login with the exact same `--server` flag on both steps:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json [--server <web_origin>]
      ```
      Present **only** `verificationUrl` and `userCode` once. Browser approval
      belongs to the user: wait for them to approve scopes, never approve on
      their behalf, and finalize with:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server <web_origin>]
      ```
    - **Logged in, subscription needed (`whoami` exits `0` with `data.accessTier === "none"`, or `SUBSCRIPTION_REQUIRED`)**:
      Do **not** re-run `cbk auth login`. Direct the user to `<web_origin>/cli/auth`
      to activate Pro monthly/quarterly/annual membership with USDC/USDT
-     stablecoins, then re-verify `cbk whoami --json [--server https://cuebook.xyz]`.
-6. Finish with one smallest useful read (`cbk market overview --json [--server https://cuebook.xyz]`
+     stablecoins, then re-verify `cbk whoami --json [--server <web_origin>]`.
+6. Finish with one smallest useful read (`cbk market overview --json [--server <web_origin>]`
    or the user's requested read) and return a citation-linked answer. Never
    execute write actions (`watch create` / `watch stop`) during installation.
 

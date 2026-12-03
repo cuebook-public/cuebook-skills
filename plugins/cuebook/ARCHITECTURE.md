@@ -29,7 +29,7 @@ and blocked by `validate_cuebook_plugin.mjs` and `validate_skill_closure.mjs`.
 
 ## Safety & Authentication Invariants
 
-1. **Channel isolation**: Every generated Skill bundle carries `assets/plugin/distribution-channel-v1.json`. When `channel === "development"`, every `cbk` invocation must include `--server https://cuebook.xyz`.
+1. **Channel isolation**: Every generated Skill bundle carries `assets/plugin/distribution-channel-v1.json`. When `channel === "development"`, every `cbk` invocation must include `--server <web_origin>` (read from the channel manifest).
 2. **User-confirmed installation**: Agents check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`) and must obtain explicit user confirmation before executing `curl -fsSL <install_script_url> | sh`.
 3. **Zero-secret Split-Flow login**: Agents start device login with `cbk auth login --no-wait --json`, display only `verificationUrl` and `userCode`, wait for user confirmation on `/cli/auth`, and finalize with `cbk auth login --complete --json`. Raw `deviceCode`, `cbk_at_*`, `cbk_rt_*`, and `cbk_pat_*` secrets are never echoed.
 4. **Exit-10 write gate**: Only `watch.item.create` and `watch.item.stop` (`watch:write`) are non-read methods. Without `--yes`, `cbk` exits locally with code `10` (`confirmation_required`); agents never pass `--yes` without explicit user confirmation and never auto-retry non-read requests.

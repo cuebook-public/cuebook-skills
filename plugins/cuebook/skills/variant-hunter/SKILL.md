@@ -1,7 +1,7 @@
 ---
 name: variant-hunter
 description: Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, then collides it against SEC EDGAR filings, non-plan Form 4 insider prints, institutional capital flow, and Polymarket odds to deliver a citation-backed Variant View Desk Note with a compiled cbk watch kill switch.
-license: Proprietary. Cuebook official Agent Skill; see the repository README for terms.
+license: MIT. See LICENSE in the repository root.
 compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.2.0). Read-only by default; watch creation requires explicit user confirmation after exit-10 preview.
 ---
 
@@ -13,18 +13,18 @@ Surface institutional-grade variant perceptions where priced-in street consensus
 
 Read `../../distribution-channel-v1.json` and `../../assets/runtime-compatibility-v1.json` first:
 
-1. **Channel bucket**: When `channel === "development"`, export `CUEBOOK_SERVER_URL="https://cuebook.xyz"` or append `--server https://cuebook.xyz` to **every** `cbk` command (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain calls). Always prefix commands with `PATH="$HOME/.local/bin:$PATH"`.
+1. **Channel bucket**: When `channel === "development"`, export `CUEBOOK_SERVER_URL="<web_origin>"` or append `--server <web_origin>` to **every** `cbk` command (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain calls). Always prefix commands with `PATH="$HOME/.local/bin:$PATH"`.
 2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is absent or `< 0.2.0`, **never auto-install silently**—display `curl -fsSL <install_script_url> | sh` from `../../distribution-channel-v1.json`, obtain one explicit user confirmation, and then install.
-3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server https://cuebook.xyz]`.
+3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server <web_origin>]`.
    - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`)**: Run zero-secret Split-Flow login with matching server flags on both steps:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain pack,scout,kol,filings,smart,market,calendar,watch [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain pack,scout,kol,filings,smart,market,calendar,watch [--server <web_origin>]
      # Present ONLY verificationUrl and userCode; after user confirms browser approval:
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server <web_origin>]
      ```
-   - **Logged in, subscription needed (`whoami` exits `0` with `data.accessTier === "none"`, or a command exits `2` with `SUBSCRIPTION_REQUIRED`)**: Do **not** rerun `cbk auth login`. Direct the user to `<web_origin>/cli/auth` to activate Pro membership with USDC/USDT stablecoins (monthly/quarterly/annual); once paid, re-verify `cbk whoami --json [--server https://cuebook.xyz]` and proceed.
-   - **Scope step-up (`INSUFFICIENT_SCOPE`)**: Run `cbk auth login --no-wait --scope <s1,s2> --json [--server https://cuebook.xyz]` -> user approval -> `cbk auth login --complete --json [--server https://cuebook.xyz]`.
-4. If any flag is uncertain, inspect `PATH="$HOME/.local/bin:$PATH" cbk schema [domain] --json [--server https://cuebook.xyz]`. Named `string_array` flags (`--tickers`, `--forms`, `--domains`) always use comma-separated values with no spaces.
+   - **Logged in, subscription needed (`whoami` exits `0` with `data.accessTier === "none"`, or a command exits `2` with `SUBSCRIPTION_REQUIRED`)**: Do **not** rerun `cbk auth login`. Direct the user to `<web_origin>/cli/auth` to activate Pro membership with USDC/USDT stablecoins (monthly/quarterly/annual); once paid, re-verify `cbk whoami --json [--server <web_origin>]` and proceed.
+   - **Scope step-up (`INSUFFICIENT_SCOPE`)**: Run `cbk auth login --no-wait --scope <s1,s2> --json [--server <web_origin>]` -> user approval -> `cbk auth login --complete --json [--server <web_origin>]`.
+4. If any flag is uncertain, inspect `PATH="$HOME/.local/bin:$PATH" cbk schema [domain] --json [--server <web_origin>]`. Named `string_array` flags (`--tickers`, `--forms`, `--domains`) always use comma-separated values with no spaces.
 
 ## 2. Four-Step Variant Hunting Workflow
 
@@ -33,9 +33,9 @@ Redirect multi-source JSON outputs to `/tmp/cbk-variant-*.json` and inspect them
 ### Step 1: Frame the Priced-In Consensus
 Establish what the market and vocal commentators currently believe before hunting for cracks:
 ```bash
-PATH="$HOME/.local/bin:$PATH" cbk pack +variant "<thesis_or_debate>" --tickers <T1,T2> --json [--server https://cuebook.xyz] > /tmp/cbk-variant-pack.json
-PATH="$HOME/.local/bin:$PATH" cbk scout web "<ticker_or_theme> consensus expectations" --json [--server https://cuebook.xyz] > /tmp/cbk-variant-web.json
-PATH="$HOME/.local/bin:$PATH" cbk kol stances <PRIMARY_TICKER> --limit 10 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-kol.json
+PATH="$HOME/.local/bin:$PATH" cbk pack +variant "<thesis_or_debate>" --tickers <T1,T2> --json [--server <web_origin>] > /tmp/cbk-variant-pack.json
+PATH="$HOME/.local/bin:$PATH" cbk scout web "<ticker_or_theme> consensus expectations" --json [--server <web_origin>] > /tmp/cbk-variant-web.json
+PATH="$HOME/.local/bin:$PATH" cbk kol stances <PRIMARY_TICKER> --limit 10 --json [--server <web_origin>] > /tmp/cbk-variant-kol.json
 ```
 Optionally add `cbk kol shifts --sym <PRIMARY_TICKER> --limit 10 --json` to spot early defections among tracked commentators.
 
@@ -43,22 +43,22 @@ Optionally add `cbk kol shifts --sym <PRIMARY_TICKER> --limit 10 --json` to spot
 Test every consensus assumption against primary disclosures, non-routine insider money, institutional tape, and live odds:
 ```bash
 # Primary SEC text & newly added risk language (comma-separated --forms)
-PATH="$HOME/.local/bin:$PATH" cbk filings scan <PRIMARY_TICKER> --kw "<bottleneck_or_driver>" --forms 10-K,10-Q,8-K --limit 5 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-edgar.json
-PATH="$HOME/.local/bin:$PATH" cbk filings risk-diff <PRIMARY_TICKER> --limit 10 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-risks.json
+PATH="$HOME/.local/bin:$PATH" cbk filings scan <PRIMARY_TICKER> --kw "<bottleneck_or_driver>" --forms 10-K,10-Q,8-K --limit 5 --json [--server <web_origin>] > /tmp/cbk-variant-edgar.json
+PATH="$HOME/.local/bin:$PATH" cbk filings risk-diff <PRIMARY_TICKER> --limit 10 --json [--server <web_origin>] > /tmp/cbk-variant-risks.json
 
 # Open-market (non-10b5-1) executive transactions & 13F positioning
-PATH="$HOME/.local/bin:$PATH" cbk smart insiders <PRIMARY_TICKER> --non-plan-only --limit 15 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-insiders.json
+PATH="$HOME/.local/bin:$PATH" cbk smart insiders <PRIMARY_TICKER> --non-plan-only --limit 15 --json [--server <web_origin>] > /tmp/cbk-variant-insiders.json
 
 # Institutional order flow, current quote context, and prediction-market pricing
-PATH="$HOME/.local/bin:$PATH" cbk market flow <PRIMARY_TICKER> --json [--server https://cuebook.xyz] > /tmp/cbk-variant-flow.json
-PATH="$HOME/.local/bin:$PATH" cbk scout odds "<macro_or_catalyst_topic>" --json [--server https://cuebook.xyz] > /tmp/cbk-variant-odds.json
-PATH="$HOME/.local/bin:$PATH" cbk calendar upcoming --tickers <PRIMARY_TICKER> --days 30 --limit 10 --json [--server https://cuebook.xyz] > /tmp/cbk-variant-cal.json
+PATH="$HOME/.local/bin:$PATH" cbk market flow <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-flow.json
+PATH="$HOME/.local/bin:$PATH" cbk scout odds "<macro_or_catalyst_topic>" --json [--server <web_origin>] > /tmp/cbk-variant-odds.json
+PATH="$HOME/.local/bin:$PATH" cbk calendar upcoming --tickers <PRIMARY_TICKER> --days 30 --limit 10 --json [--server <web_origin>] > /tmp/cbk-variant-cal.json
 ```
 
 ### Step 3: Compile an Objective Falsification Kill Switch
 Every credible variant thesis needs an explicit condition that proves it wrong. Compile the falsification trigger via read-only `watch compile`:
 ```bash
-PATH="$HOME/.local/bin:$PATH" cbk watch compile "<falsification_condition>" --sym <PRIMARY_TICKER> --json [--server https://cuebook.xyz] > /tmp/cbk-variant-killswitch.json
+PATH="$HOME/.local/bin:$PATH" cbk watch compile "<falsification_condition>" --sym <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-killswitch.json
 ```
 - Keep the workflow **read-only** unless the user explicitly asks to activate live monitoring.
 - If the user asks to create the watch item, respect the `exit 10` (`confirmation_required`) gate: show the compiled plan first, obtain explicit confirmation, and run `cbk watch create ... --yes --json` at most once (never auto-retry writes).
