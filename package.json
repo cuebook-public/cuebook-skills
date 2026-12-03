@@ -1,6 +1,7 @@
 {
   "name": "cuebook-skills",
   "version": "0.9.23",
+  "license": "MIT",
   "private": true,
   "description": "Validation and release tooling for the Cuebook Agent Skills distribution.",
   "engines": {

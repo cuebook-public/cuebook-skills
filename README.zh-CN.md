@@ -1,7 +1,7 @@
 <p align="center">
   <a href="https://cuebook.app">
     <img
-      src="https://raw.githubusercontent.com/cuebook-public/cuebook-cli/main/assets/cuebook-cli-logo.png"
+      src="https://cuebook.app/marketing/og-card.jpg"
       width="200"
       alt="Cuebook"
     />
@@ -35,7 +35,7 @@ Cuebook Skills 通过薄壳动态 CLI（`cbk >= 0.2.0`）向 AI 编程与研究�
 
 ## 渠道隔离与安全门禁
 
-- **双渠道感知**：每个公开 Skill 均内置 `assets/plugin/distribution-channel-v1.json`。生产分支 `main` 指向 `https://cuebook.app`，研发分支 `dev` 指向 `https://cuebook.xyz`（`development` 渠道下所有 `cbk` 命令自动携带 `--server https://cuebook.xyz`）。
+- **双渠道感知**：每个公开 Skill 均内置 `assets/plugin/distribution-channel-v1.json`。生产分支 `main` 指向 `https://cuebook.app`，非生产渠道按清单中的 `web_origin` 自动携带 `--server <web_origin>`。
 - **严禁静默安装**：当未安装 `cbk` 或版本低于 `0.2.0` 时，Agent 先向用户展示官方安装脚本 `curl -fsSL <install_script_url> | sh`，获得一次明确确认后才执行安装。
 - **零秘密泄露 Split-Flow 登录**：遇到 `exit 2`（`CLI_AUTH_REQUIRED`）时，Agent 执行 `cbk auth login --no-wait --json`，仅把 `verificationUrl` 和 8 位 `userCode` 交给用户在网页确认（如需开通 Pro 月付/季付/年付，可在同一 `/cli/auth` 页面使用稳定币 USDC/USDT 完成链上支付并即时解锁）；用户确认后再执行 `cbk auth login --complete --json`，全程不暴露 `deviceCode` 或 Token。
 - **纯只读权限边界**：全部 9 个域、9 个 `:read` Scope、28 个目录方法均为只读查询，不包含任何远程状态写入操作。
@@ -69,7 +69,7 @@ codex plugin add cuebook@cuebook
 
 ```bash
 npm ci
-npm run distribution:development # dev -> https://cuebook.xyz
+npm run distribution:development # 切换至研发渠道
 npm run distribution:production  # main -> https://cuebook.app
 npm run check
 ```

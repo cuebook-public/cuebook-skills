@@ -37,7 +37,7 @@ codex plugin add cuebook@cuebook
 claude plugin marketplace add cuebook-public/cuebook-skills && claude plugin install cuebook@cuebook
 ```
 
-Pin `--ref v0.9.23` when you want an immutable release tag; the default `main` branch tracks stable production releases (`https://cuebook.app`), while `dev` targets `https://cuebook.xyz` (`--server https://cuebook.xyz`).
+Pin `--ref v0.9.23` when you want an immutable release tag; the default `main` branch tracks stable production releases (`https://cuebook.app`), while non-production checkouts read `web_origin` from `distribution-channel-v1.json` and pass `--server <web_origin>`.
 
 ## Public Skills
 

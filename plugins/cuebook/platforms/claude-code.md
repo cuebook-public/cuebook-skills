@@ -27,9 +27,9 @@ install reports any other count, stop with `package_inventory_defect`.
 
 For a reproducible frozen install, pin `cuebook-public/cuebook-skills@v0.9.23`
 in the marketplace command. Stable `main` builds target `https://cuebook.app`
-(`https://cuebook.app/cli/install.sh`); `dev` builds target
-`https://cuebook.xyz` and require `--server https://cuebook.xyz` on every `cbk`
-command.
+(`https://cuebook.app/cli/install.sh`); non-production builds read `web_origin`
+from `distribution-channel-v1.json` and require `--server <web_origin>` on every
+`cbk` command.
 
 ## CLI readiness and Split-Flow login
 
