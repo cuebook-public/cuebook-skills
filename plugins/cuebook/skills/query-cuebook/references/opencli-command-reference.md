@@ -1,6 +1,6 @@
 # Cuebook OpenCLI Command & Scope Reference
 
-Canonical quick reference for `query-cuebook` and sibling Cuebook Skills. Runtime truth always comes from `cbk schema [domain] --json [--server https://cuebook.xyz]`.
+Canonical quick reference for `query-cuebook` and sibling Cuebook Skills. Runtime truth always comes from `cbk schema [domain] --json [--server <web_origin>]`.
 
 ## 1. Closed `CLI_SCOPES` Enum (9 Read-Only Scopes Across 9 Domains)
 
@@ -61,8 +61,8 @@ Ordered 9-scope array:
 - **`exit 0` (stdout)**: `{ "ok": true, "identity": "user", "data": ..., "citations": [...], "warnings": [...], "meta": { "method": "...", "asOf": "...", "accessTier": "..." } }`
   - Note: on `cbk whoami --json`, if `data.accessTier === "none"`, the user is already authenticated—do **not** rerun `cbk auth login`; direct them to `<web_origin>/cli/auth` to activate Pro membership with USDC/USDT stablecoins, then re-verify `cbk whoami --json`.
 - **`exit 2` (stderr)**:
-  - `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`: run Split-Flow `cbk auth login --no-wait --json [--server https://cuebook.xyz]`, display `verificationUrl` + `userCode`, wait for user confirmation, then run `cbk auth login --complete --json [--server https://cuebook.xyz]` (must pass the same `--server` / `CUEBOOK_SERVER_URL` so `pending-auth.json` resolves in the matching bucket).
-  - `SUBSCRIPTION_REQUIRED`: session token is valid; skip `auth login` and direct user to `<web_origin>/cli/auth` to subscribe with stablecoins, then re-run `cbk whoami --json [--server https://cuebook.xyz]`.
-  - `INSUFFICIENT_SCOPE`: step up with `cbk auth login --no-wait --scope <s1,s2> --json [--server https://cuebook.xyz]` followed by `cbk auth login --complete --json [--server https://cuebook.xyz]`.
+  - `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`: run Split-Flow `cbk auth login --no-wait --json [--server <web_origin>]`, display `verificationUrl` + `userCode`, wait for user confirmation, then run `cbk auth login --complete --json [--server <web_origin>]` (must pass the same `--server` / `CUEBOOK_SERVER_URL` so `pending-auth.json` resolves in the matching bucket).
+  - `SUBSCRIPTION_REQUIRED`: session token is valid; skip `auth login` and direct user to `<web_origin>/cli/auth` to subscribe with stablecoins, then re-run `cbk whoami --json [--server <web_origin>]`.
+  - `INSUFFICIENT_SCOPE`: step up with `cbk auth login --no-wait --scope <s1,s2> --json [--server <web_origin>]` followed by `cbk auth login --complete --json [--server <web_origin>]`.
 - **`exit 1` (stderr)**: Validation, `RATE_LIMITED`, `DAILY_QUOTA_EXCEEDED`, `CLI_DISABLED`, or network transport error.
 - **`exit 10` (stderr)**: Reserved protocol code (`CONFIRMATION_REQUIRED`) for future write-capable commands; all 28 current catalog methods are strictly read-only.

@@ -21,7 +21,7 @@
 
 ## Deterministic checks
 
-- `npm run distribution:check` verifies channel alignment (`production` -> `https://cuebook.app`, `development` -> `https://cuebook.xyz`).
+- `npm run distribution:check` verifies channel alignment against `distribution-channel-v1.json` (`production` -> `https://cuebook.app`, `development` -> configured development origin).
 - `npm run validate` runs channel, English-only, plugin wire-contract, runtime bundle, and Markdown closure checks.
 - `npm test` runs the Node.js and Hermes well-known installer test suites.
 - `npm run verify:release-bundles` rebuilds `skills/` and `plugins/runtime/cuebook/` in an isolated temp directory and verifies byte-for-byte parity.
