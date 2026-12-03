@@ -10,12 +10,13 @@ channel:
 
 ```text
 stable main / production: https://cuebook.app  |  https://cuebook.app/cli/install.sh
-dev / development:        https://cuebook.xyz  |  https://cuebook.xyz/cli/install.sh
+channel manifest:         plugins/cuebook/distribution-channel-v1.json
 ```
 
-When `channel === "development"`, every `cbk` invocation must carry
-`--server https://cuebook.xyz`. Access/Refresh tokens and static PATs are
-origin-bound; never reuse credentials across `cuebook.app` and `cuebook.xyz`.
+When `channel === "development"`, read `web_origin` and `install_script_url`
+from `distribution-channel-v1.json` and pass `--server <web_origin>` on every
+`cbk` invocation. Access/Refresh tokens and static PATs are origin-bound; never
+reuse credentials across different origins.
 
 The repository publishes **exactly four self-contained Agent Skills**:
 
@@ -28,8 +29,8 @@ The repository publishes **exactly four self-contained Agent Skills**:
 
 | Host | Agent Skills | `cbk` Shell Execution | Distribution | Current evidence |
 | --- | --- | --- | --- | --- |
-| [Codex app and Codex CLI](codex.md) | Yes (4) | Yes | Cuebook Plugin (`plugins/runtime/cuebook`) | Package & OpenCLI contract validated; DevNet live check scheduled |
-| [Claude Code](claude-code.md) | Yes (4) | Yes | Native Claude Code marketplace | Package & OpenCLI contract validated; DevNet live check scheduled |
+| [Codex app and Codex CLI](codex.md) | Yes (4) | Yes | Cuebook Plugin (`plugins/runtime/cuebook`) | Package & OpenCLI contract validated; live check scheduled |
+| [Claude Code](claude-code.md) | Yes (4) | Yes | Native Claude Code marketplace | Package & OpenCLI contract validated; live check scheduled |
 | [Cursor editor and CLI](cursor.md) | Yes (4) | Yes | Built `skills/` bundles | Static bundle & CLI contract validated |
 | [Hermes Agent](hermes.md) | Yes (4) | Yes | Verified well-known `skills/index.json` bundles | Well-known installer & SHA-256 lock verified |
 | [OpenClaw](openclaw.md) | Yes (4) | Yes | Codex-compatible `plugins/runtime/cuebook` bundle | Static bundle structure validated |

@@ -1,7 +1,7 @@
 ---
 name: query-cuebook
 description: Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.
-license: Proprietary. Cuebook official Agent Skill; see the repository README for terms.
+license: MIT. See LICENSE in the repository root.
 compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.2.0). Strictly read-only across all 28 catalog methods; never installs cbk or approves browser auth without explicit user confirmation.
 ---
 
@@ -13,10 +13,10 @@ Provide structured, citation-backed financial intelligence through the thin dyna
 
 Before running any command, read `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-compatibility-v1.json`:
 
-- `channel`: `"production"` (`https://cuebook.app`) or `"development"` (`https://cuebook.xyz`).
-- `install_script_url`: official `install.sh` endpoint for the active channel (`https://cuebook.app/cli/install.sh` or `https://cuebook.xyz/cli/install.sh`).
+- `channel`: `"production"` (`https://cuebook.app`) or `"development"` (`<web_origin>`).
+- `install_script_url`: official `install.sh` endpoint for the active channel (`https://cuebook.app/cli/install.sh` or `<web_origin>/cli/install.sh`).
 - **PATH prefix**: Always invoke `cbk` as `PATH="$HOME/.local/bin:$PATH" cbk ...` so default `~/.local/bin/cbk` installations resolve reliably in non-login agent shells.
-- **Development server bucket (`--server` / `CUEBOOK_SERVER_URL`)**: `cbk` buckets both `pending-auth.json` and `credentials.json` by `serverOrigin`. Whenever `channel === "development"`, export `CUEBOOK_SERVER_URL="https://cuebook.xyz"` or append `--server https://cuebook.xyz` to **every** `cbk` command (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain commands). Never mix `cuebook.app` and `cuebook.xyz` across `--no-wait` and `--complete` (which would hit the wrong bucket and fail with `NO_PENDING_AUTH`).
+- **Development server bucket (`--server` / `CUEBOOK_SERVER_URL`)**: `cbk` buckets both `pending-auth.json` and `credentials.json` by `serverOrigin`. Whenever `channel === "development"`, export `CUEBOOK_SERVER_URL="<web_origin>"` or append `--server <web_origin>` to **every** `cbk` command (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain commands). Never mix `cuebook.app` and `<web_origin>` across `--no-wait` and `--complete` (which would hit the wrong bucket and fail with `NO_PENDING_AUTH`).
 
 ## 2. Mandatory Readiness Check
 
@@ -38,33 +38,33 @@ Run this sequence before executing domain queries in a new session:
    # Production channel:
    PATH="$HOME/.local/bin:$PATH" cbk whoami --json
    # Development channel (when channel === "development"):
-   PATH="$HOME/.local/bin:$PATH" cbk whoami --json --server https://cuebook.xyz
+   PATH="$HOME/.local/bin:$PATH" cbk whoami --json --server <web_origin>
    ```
    - **Ready**: If `whoami` exits `0` and `data.accessTier` is `"allowlist"` or `"pro_membership"`, proceed directly to the user's query.
 
 3. **Branch A — Not logged in (`exit 2`: `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`)**:
    - Start a zero-secret non-blocking Split-Flow device authorization request (default `--domain all`, or least-privilege `--domain <d1,d2>` / `--scope <s1,s2>`):
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json [--domain <d1,d2>] [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json [--domain <d1,d2>] [--server <web_origin>]
      ```
    - Share **only** `verificationUrl` and the 8-character `userCode` with the user. **Never** echo, log, or persist `deviceCode`, `cbk_at_*`, `cbk_rt_*`, or `cbk_pat_*` secrets.
    - Wait for the user to reply that browser approval at `verificationUrl` is complete, then finalize once against the **exact same server origin**:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server <web_origin>]
      ```
-   - Re-run `cbk whoami --json [--server https://cuebook.xyz]` to confirm `data.accessTier`.
+   - Re-run `cbk whoami --json [--server <web_origin>]` to confirm `data.accessTier`.
 
 4. **Branch B — Logged in, subscription needed (`whoami` exits `0` with `data.accessTier === "none"`, or a command exits `2` with `reason === "SUBSCRIPTION_REQUIRED"`)**:
    - The local CLI session is already authenticated—**do NOT re-run `cbk auth login`**.
-   - Direct the user to open `<web_origin>/cli/auth` (`https://cuebook.app/cli/auth` or `https://cuebook.xyz/cli/auth`) to activate Pro membership with stablecoins (USDC/USDT; monthly, quarterly, or annual).
-   - Once the user confirms on-chain payment is credited, immediately re-run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server https://cuebook.xyz]` to verify `data.accessTier` is now `"pro_membership"` (or `"allowlist"`), then run the requested query.
+   - Direct the user to open `<web_origin>/cli/auth` (`https://cuebook.app/cli/auth` or `<web_origin>/cli/auth`) to activate Pro membership with stablecoins (USDC/USDT; monthly, quarterly, or annual).
+   - Once the user confirms on-chain payment is credited, immediately re-run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server <web_origin>]` to verify `data.accessTier` is now `"pro_membership"` (or `"allowlist"`), then run the requested query.
 
 5. **Scope step-up & transport errors**:
    - On `exit 2` with `reason === "INSUFFICIENT_SCOPE"`, inspect `missingScopes` and run:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --scope <s1,s2> --json [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --scope <s1,s2> --json [--server <web_origin>]
      # After user browser approval:
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server <web_origin>]
      ```
    - Do **not** trigger `auth login` for transient DNS, TLS, proxy, timeout, or `5xx` errors (`exit 1`).
 
@@ -74,15 +74,15 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
 
 - **Inspect live parameter schemas on demand**:
   ```bash
-  PATH="$HOME/.local/bin:$PATH" cbk schema --json [--server https://cuebook.xyz]
-  PATH="$HOME/.local/bin:$PATH" cbk schema filings --json [--server https://cuebook.xyz]
+  PATH="$HOME/.local/bin:$PATH" cbk schema --json [--server <web_origin>]
+  PATH="$HOME/.local/bin:$PATH" cbk schema filings --json [--server <web_origin>]
   ```
 - **Positional variadic vs named `string_array` syntax**:
   - Positional variadic arguments use spaces: `cbk market quote NVDA BTC --json`.
   - Named `string_array` flags (`--tickers`, `--domains`) **always use comma-separated values with no spaces**: `--tickers NVDA,TSM`, `--domains sec.gov,reuters.com`.
 - **Redirect large JSON outputs to `/tmp/*.json`**:
   ```bash
-  PATH="$HOME/.local/bin:$PATH" cbk pack +ticker NVDA --json [--server https://cuebook.xyz] > /tmp/cbk-nvda-pack.json
+  PATH="$HOME/.local/bin:$PATH" cbk pack +ticker NVDA --json [--server <web_origin>] > /tmp/cbk-nvda-pack.json
   jq '{asOf: .meta.asOf, citations: (.citations | length), summary: .data}' /tmp/cbk-nvda-pack.json
   ```
 
