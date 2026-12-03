@@ -239,10 +239,10 @@ export function validate(pluginRoot, options = {}) {
   );
   check(
     platformIndex.includes(PRODUCTION_INSTALL_URL)
-      && platformIndex.includes(DEVELOPMENT_INSTALL_URL),
+      && platformIndex.includes("distribution-channel-v1.json"),
     "PLATFORM_CLI_INSTALL_ENDPOINT",
     "platforms/README.md",
-    "The platform matrix must distinguish the production and development Cuebook CLI install scripts.",
+    "The platform matrix must document the production Cuebook CLI install script and channel manifest.",
   );
   check(
     !/[\u3400-\u9fff]/u.test(platformIndex),
@@ -472,7 +472,7 @@ export function validate(pluginRoot, options = {}) {
     check(
       body.includes("distribution-channel-v1.json")
         && body.includes('PATH="$HOME/.local/bin:$PATH" cbk')
-        && body.includes("--server https://cuebook.xyz")
+        && body.includes("--server <web_origin>")
         && body.includes("curl -fsSL")
         && body.includes("cbk whoami --json")
         && body.includes("cbk auth login --no-wait")

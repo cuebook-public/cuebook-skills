@@ -97,7 +97,7 @@ test("enforces readiness, comma-array syntax, formType 8-K, and workflow contrac
     const querySkill = path.join(pluginRoot, "skills", "query-cuebook", "SKILL.md");
     fs.writeFileSync(
       querySkill,
-      `${fs.readFileSync(querySkill, "utf8").replaceAll("--server https://cuebook.xyz", "")}\ncbk filings scan NVDA --forms 10-K 10-Q --json\n`,
+      `${fs.readFileSync(querySkill, "utf8").replaceAll("--server <web_origin>", "")}\ncbk filings scan NVDA --forms 10-K 10-Q --json\n`,
     );
     const morningSkill = path.join(pluginRoot, "skills", "morning-desk-brief", "SKILL.md");
     fs.appendFileSync(morningSkill, "\ncbk filings list NVDA --kind 8-K --json\n");

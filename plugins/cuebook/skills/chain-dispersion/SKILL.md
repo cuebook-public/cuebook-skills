@@ -1,7 +1,7 @@
 ---
 name: chain-dispersion
 description: SEC 10-K value-chain transmission and second-order laggard screening workflow via Cuebook OpenCLI (cbk). Expands verified customer, supplier, and competitor graphs via cbk assets chain, verifies peer theme purity (pure/meaningful) and revenueSharePct via cbk assets profile, and cross-checks real-time quotes, institutional flow, and 13F holders to surface high-linkage laggards.
-license: Proprietary. Cuebook official Agent Skill; see the repository README for terms.
+license: MIT. See LICENSE in the repository root.
 compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.2.0). Strictly read-only workflow; never installs cbk or approves auth without explicit user confirmation.
 ---
 
@@ -13,18 +13,18 @@ Identify high-conviction second-order opportunities when a first-order anchor as
 
 Read `../../distribution-channel-v1.json` and `../../assets/runtime-compatibility-v1.json` before invoking `cbk`:
 
-1. **Channel bucket**: When `channel === "development"`, export `CUEBOOK_SERVER_URL="https://cuebook.xyz"` or append `--server https://cuebook.xyz` to **every** `cbk` call (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain calls). Prefix all invocations with `PATH="$HOME/.local/bin:$PATH"`.
+1. **Channel bucket**: When `channel === "development"`, export `CUEBOOK_SERVER_URL="<web_origin>"` or append `--server <web_origin>` to **every** `cbk` call (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain calls). Prefix all invocations with `PATH="$HOME/.local/bin:$PATH"`.
 2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is missing or `< 0.2.0`, **never auto-install silently**—show `curl -fsSL <install_script_url> | sh` from `../../distribution-channel-v1.json` and ask for one explicit user confirmation before installing.
-3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server https://cuebook.xyz]`.
+3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server <web_origin>]`.
    - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`)**: Run zero-secret Split-Flow login with identical server flags on both steps:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain assets,market,smart,filings [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain assets,market,smart,filings [--server <web_origin>]
      # Show ONLY verificationUrl and userCode; once user confirms browser approval:
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server https://cuebook.xyz]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server <web_origin>]
      ```
-   - **Logged in, subscription needed (`whoami` exits `0` with `data.accessTier === "none"`, or a call exits `2` with `SUBSCRIPTION_REQUIRED`)**: Do **not** rerun `cbk auth login`. Direct the user to `<web_origin>/cli/auth` to activate Pro membership with USDC/USDT stablecoins; after payment confirmation, re-run `cbk whoami --json [--server https://cuebook.xyz]` and proceed.
-   - **Scope step-up (`INSUFFICIENT_SCOPE`)**: Run `cbk auth login --no-wait --scope <s1,s2> --json [--server https://cuebook.xyz]` -> user approval -> `cbk auth login --complete --json [--server https://cuebook.xyz]`.
-4. Check `PATH="$HOME/.local/bin:$PATH" cbk schema assets --json [--server https://cuebook.xyz]` if any parameter detail is needed.
+   - **Logged in, subscription needed (`whoami` exits `0` with `data.accessTier === "none"`, or a call exits `2` with `SUBSCRIPTION_REQUIRED`)**: Do **not** rerun `cbk auth login`. Direct the user to `<web_origin>/cli/auth` to activate Pro membership with USDC/USDT stablecoins; after payment confirmation, re-run `cbk whoami --json [--server <web_origin>]` and proceed.
+   - **Scope step-up (`INSUFFICIENT_SCOPE`)**: Run `cbk auth login --no-wait --scope <s1,s2> --json [--server <web_origin>]` -> user approval -> `cbk auth login --complete --json [--server <web_origin>]`.
+4. Check `PATH="$HOME/.local/bin:$PATH" cbk schema assets --json [--server <web_origin>]` if any parameter detail is needed.
 
 ## 2. Three-Stage Dispersion Workflow
 
@@ -34,12 +34,12 @@ Redirect multi-node graph, profile, and quote payloads to `/tmp/cbk-chain-*.json
 First pull the anchor's profile and its SEC 10-K relationship graph, then inspect candidate peer profiles to check theme purity and revenue exposure:
 ```bash
 # 1) Anchor snapshot + 10-K relationship graph (peerSymbol, relationKind, confidence, evidenceText, filedAt, source)
-PATH="$HOME/.local/bin:$PATH" cbk assets profile <ANCHOR_TICKER> --json [--server https://cuebook.xyz] > /tmp/cbk-chain-anchor.json
-PATH="$HOME/.local/bin:$PATH" cbk assets chain <ANCHOR_TICKER> --limit 20 --json [--server https://cuebook.xyz] > /tmp/cbk-chain-graph.json
+PATH="$HOME/.local/bin:$PATH" cbk assets profile <ANCHOR_TICKER> --json [--server <web_origin>] > /tmp/cbk-chain-anchor.json
+PATH="$HOME/.local/bin:$PATH" cbk assets chain <ANCHOR_TICKER> --limit 20 --json [--server <web_origin>] > /tmp/cbk-chain-graph.json
 
 # 2) Verify candidate peer exposure purity (themes[].purity and revenueSharePct live on assets profile)
-PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_1> --json [--server https://cuebook.xyz] > /tmp/cbk-chain-peer-1.json
-PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_2> --json [--server https://cuebook.xyz] > /tmp/cbk-chain-peer-2.json
+PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_1> --json [--server <web_origin>] > /tmp/cbk-chain-peer-1.json
+PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_2> --json [--server <web_origin>] > /tmp/cbk-chain-peer-2.json
 ```
 - From `cbk assets chain <ANCHOR_TICKER>`, extract verified `peerSymbol`, `relationKind` (`supplier`, `customer`, `competitor`), `confidence`, and 10-K `evidenceText`.
 - From `cbk assets profile <PEER>`, inspect `themes[].purity` and `revenueSharePct`: retain **`pure`** and **`meaningful`** second-order peers while discarding diversified conglomerates where the shared theme is immaterial.
@@ -49,11 +49,11 @@ PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_2> --json [--server https
 Batch real-time quotes (positional space-separated symbols, up to 20 per call) across the anchor and verified `pure` / `meaningful` peers, then inspect flow and 13F sponsorship on the top laggards:
 ```bash
 # Batch real-time quotes (space-separated positional tickers) to measure anchor-vs-peer return dispersion
-PATH="$HOME/.local/bin:$PATH" cbk market quote <ANCHOR_TICKER> <PEER_1> <PEER_2> <PEER_3> --json [--server https://cuebook.xyz] > /tmp/cbk-chain-quotes.json
+PATH="$HOME/.local/bin:$PATH" cbk market quote <ANCHOR_TICKER> <PEER_1> <PEER_2> <PEER_3> --json [--server <web_origin>] > /tmp/cbk-chain-quotes.json
 
 # Deep-check capital flow and 13F institutional holders for top lagging candidates
-PATH="$HOME/.local/bin:$PATH" cbk market flow <PEER_1> --json [--server https://cuebook.xyz] > /tmp/cbk-chain-flow-1.json
-PATH="$HOME/.local/bin:$PATH" cbk smart holders <PEER_1> --limit 10 --json [--server https://cuebook.xyz] > /tmp/cbk-chain-holders-1.json
+PATH="$HOME/.local/bin:$PATH" cbk market flow <PEER_1> --json [--server <web_origin>] > /tmp/cbk-chain-flow-1.json
+PATH="$HOME/.local/bin:$PATH" cbk smart holders <PEER_1> --limit 10 --json [--server <web_origin>] > /tmp/cbk-chain-holders-1.json
 ```
 Optionally run `cbk market technicals <PEER_1> --json` or `cbk filings scan <PEER_1> --kw "<anchor_name>" --forms 10-K,10-Q --limit 3 --json` (comma-separated `--forms`) to verify contract pass-through, backlog timing, or bottleneck pricing power.
 
