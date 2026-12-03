@@ -13,18 +13,17 @@ Use this structure when formatting `variant-hunter` deliverables so every non-co
 
 | Consensus Assumption | Primary Fact (`cbk` Source) | Signal Direction | Citation (`sourceId` / Date) |
 | --- | --- | --- | --- |
-| Example: Demand acceleration is broad-based | 10-Q footnote shows top-2 customer concentration rose to 46% (`filings scan`) | Cautionary divergence | `sec:...` / `YYYY-MM-DD` |
+| Example: Demand acceleration is broad-based | Recent 8-K/10-Q announcement highlights customer concentration or margin headwind (`filings list`) | Cautionary divergence | `sec:...` / `YYYY-MM-DD` |
 | Example: Management is bullish at current multiples | Three C-suite officers sold shares outside 10b5-1 plans (`smart insiders --non-plan-only`) | Bearish confirmation | `form4:...` / `YYYY-MM-DD` |
 
 ### 3. Catalyst Path
 - List concrete dated checkpoints (`earnings`, `8-K`, `macro` print, or `scout odds` resolution date) within the next 14-90 days.
 
-### 4. Falsification & Compiled Kill Switch
-- State the exact observable metric or price/flow condition that invalidates the variant thesis.
-- Include the structured rule preview returned by `cbk watch compile "<condition>" --sym <TICKER> --json`.
-- Offer live `cbk watch create` activation as an optional follow-up behind explicit user confirmation (`--yes`).
+### 4. Falsification & Manual Review Checkpoints
+- State the exact observable metric, filing disclosure, insider cluster reversal, or price/flow condition that invalidates the variant thesis.
+- Pair each checkpoint with its review date (`calendar upcoming` / reporting window) and the read-only `cbk` command to re-verify it.
 
 ## Quality Rules
 - Every factual assertion must map to a `citations` entry from `cbk` output.
 - Separate Discretionary Form 4 prints (`--non-plan-only`) from scheduled tax/plan sales.
-- When `filings scan` or `scout odds` returns empty or neutral evidence, report "No divergence found on this axis" rather than stretching weak signals.
+- When `filings list` or `scout odds` returns empty or neutral evidence, report "No divergence found on this axis" rather than stretching weak signals.

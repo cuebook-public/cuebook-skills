@@ -66,12 +66,10 @@ that checkout with Git and run `codex plugin add cuebook@cuebook` directly.
 Existing `cbk` OAuth refresh sessions (30-day rolling refresh with automatic 2h
 access-token rotation) remain stored in `~/.config/cuebook/`.
 
-## Write safety
+## Read-only surface
 
-All 31 research commands are read-only. Only `cbk watch create` and
-`cbk watch stop` mutate state (`watch:write`); they exit with code `10`
-(`confirmation_required`) unless `--yes` is supplied after explicit user
-confirmation, and non-read requests are never auto-retried.
+All 27 OpenCLI catalog methods across the 9 domains are strictly read-only
+(`:read` scopes only). Do not invoke retired watch or EDGAR scan commands.
 
 ## Maintainer smoke test
 

@@ -5,7 +5,7 @@
   "skills": [
     {
       "name": "query-cuebook",
-      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, 10-K value chains, SEC EDGAR scans, 13F/Form 4 smart money, KOL track records, Polymarket odds, personal watchlists, and confirmation-gated watch rules via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, /tmp JSON redirection for large payloads, and exit-10 write confirmation.",
+      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -13,11 +13,11 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "209bf2e7518dd33903ca407445ca7e885255658d52cc36c77ad2f138bd2f92f7"
+      "content_sha256": "a9cefbaa3bceea17ec85243905ab3a32b9e3f35824802f8f45cf93f866d979f6"
     },
     {
       "name": "variant-hunter",
-      "description": "Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, then collides it against SEC EDGAR filings, non-plan Form 4 insider prints, institutional capital flow, and Polymarket odds to deliver a citation-backed Variant View Desk Note with a compiled cbk watch kill switch.",
+      "description": "Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, then collides it against company filing announcements, non-plan Form 4 insider prints, institutional capital flow, and Polymarket odds to deliver a citation-backed Variant View Desk Note with manual falsification checkpoints.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -25,7 +25,7 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "19d2c3cf0d5ac3d3453687c90e4678edfe782ee89fd1092f44cf7b6d5d0299ac"
+      "content_sha256": "588a27fce22965ea1990b905609632a726176fbd312f686e7ed41abde10950c6"
     },
     {
       "name": "chain-dispersion",
@@ -37,7 +37,7 @@
         "evals/trigger_cases.json",
         "references/dispersion-screening-guide.md"
       ],
-      "content_sha256": "32c8e65bf0e09983ce1f87be95927ff4a787542533e4ab95bc4419dcb6be24f4"
+      "content_sha256": "110e31749162287d5b343bf2bd6288e54e38c93a93a91cf291f2fe3180d63054"
     },
     {
       "name": "morning-desk-brief",
@@ -49,7 +49,7 @@
         "evals/trigger_cases.json",
         "references/morning-brief-template.md"
       ],
-      "content_sha256": "ad4795db49c15c5a3cb6bbeb75943c8f3e2545e35b1dd27a8370546263c6b78c"
+      "content_sha256": "48f9a1f911479d4edb4d214447bb9e2af6d90cf1eef59ed4acd895f359a25838"
     }
   ]
 }

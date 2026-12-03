@@ -5,7 +5,7 @@
   "discovery_budget": {
     "source_skill_count": 4,
     "public_skill_count": 4,
-    "public_metadata_bytes": 1593,
+    "public_metadata_bytes": 1584,
     "maximum_metadata_bytes_exclusive": 6000,
     "within_budget": true
   },
@@ -25,7 +25,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "209bf2e7518dd33903ca407445ca7e885255658d52cc36c77ad2f138bd2f92f7",
+      "content_sha256": "a9cefbaa3bceea17ec85243905ab3a32b9e3f35824802f8f45cf93f866d979f6",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -39,7 +39,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "19d2c3cf0d5ac3d3453687c90e4678edfe782ee89fd1092f44cf7b6d5d0299ac",
+      "content_sha256": "588a27fce22965ea1990b905609632a726176fbd312f686e7ed41abde10950c6",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -53,7 +53,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "32c8e65bf0e09983ce1f87be95927ff4a787542533e4ab95bc4419dcb6be24f4",
+      "content_sha256": "110e31749162287d5b343bf2bd6288e54e38c93a93a91cf291f2fe3180d63054",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -67,7 +67,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "ad4795db49c15c5a3cb6bbeb75943c8f3e2545e35b1dd27a8370546263c6b78c",
+      "content_sha256": "48f9a1f911479d4edb4d214447bb9e2af6d90cf1eef59ed4acd895f359a25838",
       "vendored_shared_validators": [],
       "valid": true
     }

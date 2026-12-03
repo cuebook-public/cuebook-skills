@@ -45,4 +45,4 @@ PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.app --json
 
 ## Verification
 
-After setup, run the shared [live verification gate](../INSTALL.md#live-verification-gate). Confirm that exactly four Cuebook Skills are discoverable and verify one citation-backed `cbk` read without executing unconfirmed write commands.
+After setup, run the shared [live verification gate](../INSTALL.md#live-verification-gate). Confirm that exactly four Cuebook Skills are discoverable and verify one citation-backed read-only `cbk` query.
