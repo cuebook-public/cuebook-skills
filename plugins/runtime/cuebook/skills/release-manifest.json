@@ -3,16 +3,16 @@
   "catalog_version": "2.0.0",
   "plugin_version": "0.9.23",
   "discovery_budget": {
-    "source_skill_count": 4,
-    "public_skill_count": 4,
-    "public_metadata_bytes": 1605,
+    "source_skill_count": 5,
+    "public_skill_count": 5,
+    "public_metadata_bytes": 2114,
     "maximum_metadata_bytes_exclusive": 6000,
     "within_budget": true
   },
   "hermes_well_known_index": {
     "schema_version": "cuebook-hermes-skills-index-v1",
-    "skill_count": 4,
-    "file_count": 20
+    "skill_count": 5,
+    "file_count": 27
   },
   "bundles": [
     {
@@ -25,7 +25,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "dac8d1979bd52af2d42b22ccd478de07c84ef276f25b0b6c32bc37fed1f9171d",
+      "content_sha256": "0ac8b2f0b003e068251799ba8e0b02b1712f9b96e09fffd27d3b75e387e16fb8",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -39,7 +39,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "64726749bb5cce17159fbfcbd91f17513c8bf7cad23fd74c13c77d944f8de167",
+      "content_sha256": "04d14feec85662ca80758ecdb402f0d224458d41eae9fc1fad78940d8098672e",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -53,7 +53,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "6938d3675b886f67f282dfb09bb29489f6aca3718f5d273e78646e446da8b259",
+      "content_sha256": "e286442dec7a0cd26bdca2e79c3bd1a71e93d7ca7de114e88597180a2a9dc044",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -67,7 +67,21 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "d7b92704a55dcad1f1280beb95cfd69c983f13139c1050e5b42f0145f3c939f1",
+      "content_sha256": "e912398e46ce5b63e636520d9a34a7424fd2b6905619a63293b76ccbe9378919",
+      "vendored_shared_validators": [],
+      "valid": true
+    },
+    {
+      "skill": "portfolio-watch",
+      "closure": [
+        "portfolio-watch"
+      ],
+      "bundled_internal_modules": 0,
+      "plugin_assets": [
+        "distribution-channel-v1.json",
+        "runtime-compatibility-v1.json"
+      ],
+      "content_sha256": "562f04360d08f3202966d81a3f9cc8a64ea3171f4f903b15bc290be455b226c5",
       "vendored_shared_validators": [],
       "valid": true
     }

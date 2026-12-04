@@ -1,6 +1,6 @@
 # Cuebook on Codex and Codex CLI
 
-**Surface:** Cuebook Plugin with four Agent Skills powered by the thin dynamic Cuebook CLI (`cbk`).
+**Surface:** Cuebook Plugin with five Agent Skills powered by the thin dynamic Cuebook CLI (`cbk`).
 
 **Package status:** Validated locally (`plugins/runtime/cuebook` with zero legacy MCP descriptors).
 
@@ -14,12 +14,13 @@ codex plugin add cuebook@cuebook
 ```
 
 Skills are discovered from `plugins/runtime/cuebook/skills/`. Codex loads
-exactly four `SKILL.md` entrypoints at startup:
+exactly five `SKILL.md` entrypoints at startup:
 
 - `query-cuebook`
 - `variant-hunter`
 - `chain-dispersion`
 - `morning-desk-brief`
+- `portfolio-watch`
 
 The default marketplace tracks stable releases on `main` (`https://cuebook.app`,
 installer `https://cuebook.app/cli/install.sh`). Non-production checkouts read

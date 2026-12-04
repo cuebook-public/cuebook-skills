@@ -14,13 +14,13 @@
 
 <h1 align="center">Cuebook Skills — institutional market intelligence for AI agents</h1>
 
-<p align="center"><strong>Four high-signal Agent Skills powered by the thin dynamic Cuebook OpenCLI (`cbk`).</strong></p>
+<p align="center"><strong>Five high-signal Agent Skills powered by the thin dynamic Cuebook OpenCLI (`cbk`).</strong></p>
 
 <p align="center">
   <a href="https://github.com/cuebook-public/cuebook-skills/releases/tag/v0.9.23"><img alt="Release v0.9.23" src="https://img.shields.io/badge/release-v0.9.23-F6C500?style=flat-square&labelColor=111111"></a>
   <a href="https://github.com/cuebook-public/cuebook-skills/actions/workflows/quality.yml"><img alt="Quality" src="https://github.com/cuebook-public/cuebook-skills/actions/workflows/quality.yml/badge.svg?branch=main"></a>
   <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-%E2%89%A522-3C873A?style=flat-square&labelColor=111111">
-  <img alt="Four public skills" src="https://img.shields.io/badge/public_skills-4-4C6FFF?style=flat-square&labelColor=111111">
+  <img alt="Five public skills" src="https://img.shields.io/badge/public_skills-5-4C6FFF?style=flat-square&labelColor=111111">
 </p>
 
 <p align="center">
@@ -43,7 +43,7 @@
 
 Cuebook Skills connects AI coding and research agents to Cuebook's institutional market data, company filing announcements, 10-K value chains, Form 4 / 13F smart money, KOL track records, Polymarket odds, and personal watchlists through the thin zero-dependency Cuebook CLI (`cbk`).
 
-## Four Public Skills, Clear Boundaries
+## Five Public Skills, Clear Boundaries
 
 | Skill | Purpose | Write Policy |
 | --- | --- | --- |
@@ -51,6 +51,7 @@ Cuebook Skills connects AI coding and research agents to Cuebook's institutional
 | `variant-hunter` | Collides street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against SEC XBRL financials (`cbk assets financials`), company filings (`cbk filings list`), non-plan Form 4 trades, institutional flow, and Polymarket odds; outputs a citation-backed Variant View Desk Note with manual falsification checkpoints | Strictly read-only |
 | `chain-dispersion` | Expands SEC 10-K verified customer/supplier/competitor graphs (`cbk assets chain`), verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers via `cbk market quote`, `cbk market flow`, `cbk smart holders`, and `cbk filings list` | Strictly read-only |
 | `morning-desk-brief` | Pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk calendar macro` | Strictly read-only |
+| `portfolio-watch` | Holdings companion: the user states positions, a check frequency, and a delivery channel; each check sweeps `cbk assets profile` briefs, `cbk filings list`, non-plan `cbk smart insiders`, `cbk kol shifts`, `cbk calendar macro` / `cbk calendar upcoming`, `cbk scout hot`, and `cbk market quote` moves, alerts only on new items that touch a position, and never repeats one | Strictly read-only against Cuebook; local holdings + seen ledger |
 
 ## 9 Read-Only `CLI_SCOPES` Across 9 Domains
 

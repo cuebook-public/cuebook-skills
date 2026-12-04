@@ -1,12 +1,12 @@
 # Cuebook on Cursor
 
-**Surface:** Four self-contained Agent Skills plus local Cuebook CLI (`cbk`) shell execution in Cursor editor and Cursor CLI.
+**Surface:** Five self-contained Agent Skills plus local Cuebook CLI (`cbk`) shell execution in Cursor editor and Cursor CLI.
 
 **Package status:** Portable Skill bundles and embedded channel manifests are validated for static inspection.
 
 **Live status:** OpenCLI Skill discovery and Split-Flow login are ready for host verification under the shared live verification gate.
 
-## Install the four Skills
+## Install the five Skills
 
 Copy the generated bundles from the repository root (`skills/`), never the authoring directory:
 
@@ -15,9 +15,10 @@ skills/query-cuebook/
 skills/variant-hunter/
 skills/chain-dispersion/
 skills/morning-desk-brief/
+skills/portfolio-watch/
 ```
 
-Place those four directories into `.agents/skills/` (project or user level) and start a new Cursor session. Do not add any `.cursor/mcp.json` entry for Cuebook; the retired `/mcp` connector has been replaced by `cbk`.
+Place those five directories into `.agents/skills/` (project or user level) and start a new Cursor session. Do not add any `.cursor/mcp.json` entry for Cuebook; the retired `/mcp` connector has been replaced by `cbk`.
 
 ## Install and authenticate `cbk`
 
@@ -45,4 +46,4 @@ PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.app --json
 
 ## Verification
 
-After setup, run the shared [live verification gate](../INSTALL.md#live-verification-gate). Confirm that exactly four Cuebook Skills are discoverable and verify one citation-backed read-only `cbk` query.
+After setup, run the shared [live verification gate](../INSTALL.md#live-verification-gate). Confirm that exactly five Cuebook Skills are discoverable and verify one citation-backed read-only `cbk` query.

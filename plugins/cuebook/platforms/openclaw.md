@@ -1,8 +1,8 @@
 # Cuebook on OpenClaw
 
-**Surface:** One Codex-compatible bundle (`plugins/runtime/cuebook/`) exposing four Agent Skills powered by the Cuebook CLI (`cbk`).
+**Surface:** One Codex-compatible bundle (`plugins/runtime/cuebook/`) exposing five Agent Skills powered by the Cuebook CLI (`cbk`).
 
-**Package status:** `plugins/runtime/cuebook/` ships Codex and Claude manifests, `distribution-channel-v1.json`, OpenCLI contract metadata, and four self-contained Skills with zero legacy `.mcp.json` descriptors.
+**Package status:** `plugins/runtime/cuebook/` ships Codex and Claude manifests, `distribution-channel-v1.json`, OpenCLI contract metadata, and five self-contained Skills with zero legacy `.mcp.json` descriptors.
 
 **Live status:** Bundle inventory validated locally; end-to-end host qualification follows the shared live verification gate.
 
@@ -18,7 +18,7 @@ openclaw plugins inspect cuebook --json
 openclaw skills list --json
 ```
 
-The marketplace entry resolves to `./plugins/runtime/cuebook` and exposes exactly four Cuebook Skills: `query-cuebook`, `variant-hunter`, `chain-dispersion`, and `morning-desk-brief`.
+The marketplace entry resolves to `./plugins/runtime/cuebook` and exposes exactly five Cuebook Skills: `query-cuebook`, `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, and `portfolio-watch`.
 
 For a local checkout review:
 
@@ -37,7 +37,7 @@ openclaw gateway restart
 
 ## CLI readiness and Split-Flow login
 
-OpenClaw does not need `openclaw mcp set cuebook`. All four Skills execute `cbk` directly:
+OpenClaw does not need `openclaw mcp set cuebook`. All five Skills execute `cbk` directly:
 
 1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
 2. If absent or `< 0.2.0`, present the official channel installer and wait for **one explicit user confirmation** before executing:

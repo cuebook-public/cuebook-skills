@@ -7,7 +7,7 @@
 <p align="center"><strong>Institutional market intelligence, variant perception, supply-chain dispersion, and morning desk briefs via the thin dynamic Cuebook CLI (`cbk`).</strong></p>
 
 <p align="center">
-  <img alt="Four public skills" src="https://img.shields.io/badge/public_skills-4-4C6FFF?style=flat-square&labelColor=111111">
+  <img alt="Five public skills" src="https://img.shields.io/badge/public_skills-5-4C6FFF?style=flat-square&labelColor=111111">
   <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-%E2%89%A522-3C873A?style=flat-square&labelColor=111111">
 </p>
 
@@ -22,7 +22,7 @@
 
 ---
 
-The Cuebook Plugin packages four high-signal Agent Skills backed by the zero-dependency Cuebook CLI (`cbk >= 0.2.0`). All legacy remote `/mcp` connectors and browser-rendering dependencies have been retired in favor of deterministic OpenCLI commands, fine-grained 9-scope read-only authorization, and Split-Flow device login.
+The Cuebook Plugin packages five high-signal Agent Skills backed by the zero-dependency Cuebook CLI (`cbk >= 0.2.0`). All legacy remote `/mcp` connectors and browser-rendering dependencies have been retired in favor of deterministic OpenCLI commands, fine-grained 9-scope read-only authorization, and Split-Flow device login.
 
 ## Install
 
@@ -47,6 +47,7 @@ Pin `--ref v0.9.23` when you want an immutable release tag; the default `main` b
 | `variant-hunter` | Collides street/KOL consensus (`pack +variant`, `scout web`, `kol stances`) against SEC XBRL financials (`assets financials`), company filings (`filings list`), Form 4 non-plan trades, flow, and Polymarket odds with manual falsification checkpoints | Strictly read-only |
 | `chain-dispersion` | Expands SEC 10-K `cbk assets chain` relationships, verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers with `market quote`, `market flow`, `smart holders`, and `filings list` | Strictly read-only |
 | `morning-desk-brief` | Pre-market sweep across `me watchlist`, `market quote`, overnight 8-K disclosures from `filings list` (`formType == "8-K"`), non-plan `smart insiders`, `kol shifts`, and `calendar upcoming` / `calendar macro` | Strictly read-only |
+| `portfolio-watch` | Holdings companion: the user states positions, a check frequency, and a delivery channel; each check sweeps `assets profile` briefs, `filings list`, non-plan `smart insiders`, `kol shifts`, `calendar macro` / `calendar upcoming`, `scout hot`, and `market quote` moves, alerts only on new items that touch a position, and never repeats one | Strictly read-only against Cuebook; local holdings + seen ledger |
 
 ## Security and Auth
 

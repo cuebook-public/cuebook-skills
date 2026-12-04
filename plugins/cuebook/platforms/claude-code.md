@@ -1,8 +1,8 @@
 # Cuebook on Claude Code
 
-**Surface:** Native Claude Code marketplace Plugin with four Agent Skills powered by the Cuebook OpenCLI (`cbk`).
+**Surface:** Native Claude Code marketplace Plugin with five Agent Skills powered by the Cuebook OpenCLI (`cbk`).
 
-**Package status:** Native `.claude-plugin` manifest exposes exactly four self-contained Skills with no legacy MCP server binding.
+**Package status:** Native `.claude-plugin` manifest exposes exactly five self-contained Skills with no legacy MCP server binding.
 
 **Live status:** OpenCLI package validated; live host qualification follows the shared live verification gate.
 
@@ -22,7 +22,7 @@ claude plugin details cuebook@cuebook
 ```
 
 The plugin inventory must report **exactly 4 Skills** (`query-cuebook`,
-`variant-hunter`, `chain-dispersion`, `morning-desk-brief`). If an up-to-date
+`variant-hunter`, `chain-dispersion`, `morning-desk-brief`, `portfolio-watch`). If an up-to-date
 install reports any other count, stop with `package_inventory_defect`.
 
 For a reproducible frozen install, pin `cuebook-public/cuebook-skills@v0.9.23`

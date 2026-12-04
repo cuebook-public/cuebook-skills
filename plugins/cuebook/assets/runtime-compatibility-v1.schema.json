@@ -36,7 +36,7 @@
       ],
       "properties": {
         "count": {
-          "const": 4
+          "const": 5
         },
         "version_source": {
           "const": "plugin_bundle"
