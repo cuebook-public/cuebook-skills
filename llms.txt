@@ -8,11 +8,12 @@
 - [Variant Hunter](plugins/cuebook/skills/variant-hunter/SKILL.md): institutional variant-perception workflow colliding street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against SEC XBRL financials (`cbk assets financials`), company filings (`cbk filings list`), non-plan Form 4 trades, institutional flow, and Polymarket odds with manual falsification checkpoints.
 - [Chain Dispersion](plugins/cuebook/skills/chain-dispersion/SKILL.md): SEC 10-K value-chain transmission (`cbk assets chain` relationships paired with `cbk assets profile` `themes[].purity` `pure`/`meaningful` screening) combined with `cbk market quote`, `cbk market flow`, `cbk smart holders`, and `cbk filings list` to surface second-order laggards.
 - [Morning Desk Brief](plugins/cuebook/skills/morning-desk-brief/SKILL.md): pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk calendar macro`.
+- [Portfolio Watch](plugins/cuebook/skills/portfolio-watch/SKILL.md): holdings companion that first explains where each stated position stands from `cbk assets profile` / `assets financials`, `cbk market technicals` / `market flow`, `cbk smart holders` / `smart insiders`, `cbk filings list`, and `cbk kol stances` counts and agrees on watchpoints, then checks on a chosen cadence (adding budgeted `cbk scout cues` event coverage, `cbk calendar macro`, and `cbk market quote`), alerts in chat or the user's own Telegram bot only when something new touches a position or watchpoint, and never repeats an item.
 
 ## Architecture and distribution
 
 - [Installation entrypoint](plugins/cuebook/INSTALL.md): host-neutral AI-agent setup, user-confirmed CLI installation, Split-Flow auth, and live verification gate.
-- [Plugin overview](plugins/cuebook/README.md): four-Skill boundary, security invariants, and validation commands.
+- [Plugin overview](plugins/cuebook/README.md): five-Skill boundary, security invariants, and validation commands.
 - [Architecture governance](plugins/cuebook/ARCHITECTURE.md): layering, wire parity, and drift gates.
 - [Platform matrix](plugins/cuebook/platforms/README.md): Codex, Claude Code, Cursor, Hermes, OpenClaw, and generic Agent Skills guides.
 - [Canonical plugin index](plugins/cuebook/assets/plugin-index-v1.json): public entrypoints, catalog version, and contract references.

@@ -32,7 +32,7 @@ const EXCLUDED_DIR_NAMES = new Set(["__pycache__", ".pytest_cache", "tests"]);
 const MODULE_EXCLUDED_DIR_NAMES = new Set([...EXCLUDED_DIR_NAMES, "agents"]);
 const MODULE_RESOURCE_DIRS = "references|scripts|templates|assets|evals|tests";
 
-export const PUBLIC_SKILL_LIMIT = 4;
+export const PUBLIC_SKILL_LIMIT = 5;
 export const PUBLIC_DISCOVERY_BYTE_LIMIT = 6_000;
 
 const HERMES_INDEX_SCHEMA_VERSION = "cuebook-hermes-skills-index-v1";

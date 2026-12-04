@@ -2,7 +2,7 @@
 
 // Build the one host-installable Cuebook runtime root from the canonical plugin
 // source tree. Codex, Claude Code, and OpenClaw all consume this sanitized
-// output, whose conventional `skills/` directory contains only the four
+// output, whose conventional `skills/` directory contains only the five
 // generated public entrypoints and carries no legacy remote MCP descriptor.
 
 import fs from "node:fs";

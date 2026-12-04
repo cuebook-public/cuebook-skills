@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Validate Cuebook OpenCLI packaging, channel isolation, wire-contract parity,
-// and the four public Agent Skills bundles.
+// and the five public Agent Skills bundles.
 
 import { readFileSync, readdirSync, existsSync, realpathSync } from "node:fs";
 import path from "node:path";
@@ -22,6 +22,7 @@ export const EXPECTED_PUBLIC_ENTRYPOINT_ORDER = Object.freeze([
   "variant-hunter",
   "chain-dispersion",
   "morning-desk-brief",
+  "portfolio-watch",
 ]);
 
 export const EXPECTED_CLI_SCOPES = Object.freeze([
@@ -337,7 +338,7 @@ export function validate(pluginRoot, options = {}) {
       claudeManifest.skills === "./skills/",
       "CLAUDE_PLUGIN_PUBLIC_SKILL_ROOT",
       ".claude-plugin/plugin.json.skills",
-      "Claude Code must discover only the four generated public Skills.",
+      "Claude Code must discover only the five generated public Skills.",
     );
     check(
       claudeManifest.mcpServers === undefined,
@@ -421,7 +422,7 @@ export function validate(pluginRoot, options = {}) {
     deepEqualPy(index.public_entrypoints, EXPECTED_PUBLIC_ENTRYPOINT_ORDER),
     "PUBLIC_ENTRYPOINT_SET",
     "plugin-index-v1.json.public_entrypoints",
-    "Public entrypoints must equal query-cuebook, variant-hunter, chain-dispersion, and morning-desk-brief.",
+    "Public entrypoints must equal query-cuebook, variant-hunter, chain-dispersion, morning-desk-brief, and portfolio-watch.",
   );
   check(
     index.default_entrypoint === "query-cuebook",
@@ -430,22 +431,22 @@ export function validate(pluginRoot, options = {}) {
     "query-cuebook must remain the default entrypoint.",
   );
   check(
-    index.skill_count === 4 && skillDirs.size === 4,
+    index.skill_count === 5 && skillDirs.size === 5,
     "SKILL_COUNT",
     "plugin-index-v1.json.skill_count",
-    "Packaged source Skills count must equal 4.",
+    "Packaged source Skills count must equal 5.",
   );
   check(
     setEq(skillDirs, new Set(EXPECTED_PUBLIC_ENTRYPOINT_ORDER)),
     "SOURCE_SKILL_SET",
     "plugins/cuebook/skills",
-    "Source skills directory must contain exactly the four OpenCLI public Skills.",
+    "Source skills directory must contain exactly the five OpenCLI public Skills.",
   );
   check(
-    publicSkillDocs.length === 4 && setEq(publicSkillIds, new Set(EXPECTED_PUBLIC_ENTRYPOINT_ORDER)),
+    publicSkillDocs.length === 5 && setEq(publicSkillIds, new Set(EXPECTED_PUBLIC_ENTRYPOINT_ORDER)),
     "PLUGIN_PUBLIC_SKILL_SET",
     "public-skills",
-    "Runtime bundle must expose exactly the four public SKILL.md files.",
+    "Runtime bundle must expose exactly the five public SKILL.md files.",
   );
   check(
     publicSkillDocs.every((skillDoc) => (
@@ -600,6 +601,48 @@ export function validate(pluginRoot, options = {}) {
     "morning-desk-brief must sweep me watchlist, overnight filings list filtered by formType == 8-K, non-plan smart insiders, kol shifts, calendar upcoming, and calendar macro.",
   );
 
+  const portfolioBody = readFileSync(path.join(skillsRoot, "portfolio-watch", "SKILL.md"), "utf-8");
+  const portfolioScript = path.join(skillsRoot, "portfolio-watch", "scripts", "portfolio_watch.mjs");
+  const portfolioScriptBody = existsSync(portfolioScript) ? readFileSync(portfolioScript, "utf-8") : "";
+  check(
+    portfolioBody.includes("scripts/portfolio_watch.mjs init")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs baseline")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs remember")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs poll")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs ack")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs notify --channel telegram")
+      && portfolioBody.includes("cbk assets profile")
+      && portfolioBody.includes("cbk filings list")
+      && portfolioBody.includes("cbk smart insiders")
+      && portfolioBody.includes("--non-plan-only")
+      && portfolioBody.includes("cbk kol stances")
+      && portfolioBody.includes("cbk calendar macro")
+      && portfolioBody.includes("cbk market quote")
+      && portfolioBody.includes("cbk market technicals")
+      && portfolioBody.includes("cbk assets financials")
+      && portfolioBody.includes("cbk scout cues")
+      && portfolioBody.includes("--heavy-daily-budget")
+      && portfolioBody.includes("watchpoints")
+      && portfolioBody.includes("Do not include source links")
+      && portfolioBody.includes("references/alert-playbook.md")
+      && portfolioBody.includes("references/scheduling-and-delivery.md")
+      && portfolioBody.includes("Never ask the user to paste a bot token"),
+    "PORTFOLIO_WATCH_CONTRACT",
+    "skills/portfolio-watch/SKILL.md",
+    "portfolio-watch must drive the bundled helper (init, baseline, remember, poll, ack, notify), build its cold start from profile, financials, technicals, filings, non-plan insiders, aggregate stances, macro, and quotes, judge increments against stored watchpoints, budget scout cues, omit source links, link its playbook and scheduling references, and keep messaging tokens out of the conversation.",
+  );
+  check(
+    portfolioScriptBody.length > 0
+      && !/\["(?:pack|scout)",\s*"(?:\+?ticker|\+?story|\+?variant|web|odds)"/u.test(portfolioScriptBody)
+      && !/\["kol",\s*"shifts"/u.test(portfolioScriptBody)
+      && !/sourceUrl/u.test(portfolioScriptBody)
+      && portfolioScriptBody.includes("DEFAULT_HEAVY_DAILY_BUDGET")
+      && !/cbk_(?:at|rt|pat)_/u.test(portfolioScriptBody),
+    "PORTFOLIO_WATCH_HELPER",
+    "skills/portfolio-watch/scripts/portfolio_watch.mjs",
+    "The portfolio-watch helper must exist, keep pack and scout web/odds out of the recurring sweep, budget scout cues per day, relay neither individual commentator shifts nor source URLs, and never reference Cuebook token prefixes.",
+  );
+
   // 6. Release manifest, Hermes well-known index, and bundled plugin assets.
   const publicReleaseManifestPath = path.join(publicSkillsRoot, "release-manifest.json");
   check(
@@ -619,10 +662,10 @@ export function validate(pluginRoot, options = {}) {
   );
   check(
     publicReleaseManifest.discovery_budget?.within_budget === true
-      && publicReleaseManifest.discovery_budget?.public_skill_count === 4,
+      && publicReleaseManifest.discovery_budget?.public_skill_count === 5,
     "PLUGIN_DISCOVERY_BUDGET",
     "public-skills/release-manifest.json.discovery_budget",
-    "Public Skill discovery metadata must contain 4 Skills within the discovery byte budget.",
+    "Public Skill discovery metadata must contain 5 Skills within the discovery byte budget.",
   );
 
   const hermesIndexPath = path.join(publicSkillsRoot, "index.json");
@@ -660,7 +703,7 @@ export function validate(pluginRoot, options = {}) {
     ),
     "HERMES_INDEX_SKILL_SET",
     "public-skills/index.json.skills",
-    "The well-known index must preserve the canonical four public Skills order and set.",
+    "The well-known index must preserve the canonical five public Skills order and set.",
   );
   const releaseBundlesByName = new Map(
     (publicReleaseManifest.bundles ?? []).map((bundle) => [bundle.skill, bundle]),
@@ -683,7 +726,7 @@ export function validate(pluginRoot, options = {}) {
   }
   check(
     publicReleaseManifest.hermes_well_known_index?.schema_version === hermesIndex.schema_version
-      && publicReleaseManifest.hermes_well_known_index?.skill_count === 4
+      && publicReleaseManifest.hermes_well_known_index?.skill_count === 5
       && publicReleaseManifest.hermes_well_known_index?.file_count
         === hermesIndexSkills.reduce(
           (total, skill) => total + (Array.isArray(skill?.files) ? skill.files.length : 0),
@@ -711,13 +754,13 @@ export function validate(pluginRoot, options = {}) {
     "Runtime compatibility and OpenCLI contract versions must match the Plugin and catalog versions.",
   );
   check(
-    runtimeCompatibility.public_skills?.count === 4
+    runtimeCompatibility.public_skills?.count === 5
       && runtimeCompatibility.public_skills?.version_source === "plugin_bundle"
       && runtimeCompatibility.public_skills?.active_session === "pinned"
       && runtimeCompatibility.public_skills?.updated_package === "next_host_reload",
     "RUNTIME_SKILL_ACTIVATION",
     "runtime-compatibility-v1.json.public_skills",
-    "Public Skills must report count 4, inherit the Plugin version, and activate on next host reload.",
+    "Public Skills must report count 5, inherit the Plugin version, and activate on next host reload.",
   );
   check(
     runtimeCompatibility.cli?.binary === "cbk"

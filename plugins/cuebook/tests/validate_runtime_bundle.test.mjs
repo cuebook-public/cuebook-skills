@@ -19,13 +19,13 @@ const RUNTIME_ROOT = path.join(
   "cuebook",
 );
 
-test("host runtime exposes exactly four Skills and zero legacy MCP servers", () => {
+test("host runtime exposes exactly five Skills and zero legacy MCP servers", () => {
   const result = validateRuntimeBundle(RUNTIME_ROOT);
   assert.ok(result.valid, JSON.stringify(result));
   assert.deepEqual(result.stats, {
-    runtime_skill_count: 4,
-    runtime_skill_docs: 4,
-    source_skill_docs: 4,
+    runtime_skill_count: 5,
+    runtime_skill_docs: 5,
+    source_skill_docs: 5,
   });
 });
 

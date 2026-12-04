@@ -16,6 +16,7 @@ const PUBLIC_SKILLS = [
   "variant-hunter",
   "chain-dispersion",
   "morning-desk-brief",
+  "portfolio-watch",
 ];
 
 function withTmpPath(fn) {
@@ -79,7 +80,7 @@ function hermesContentHash(root, comparator) {
   return `sha256:${hash.digest("hex").slice(0, 16)}`;
 }
 
-test("builds all four public OpenCLI entrypoints as valid self-contained bundles", () => {
+test("builds all five public OpenCLI entrypoints as valid self-contained bundles", () => {
   withTmpPath((tmpPath) => {
     const manifest = buildRelease(tmpPath);
     assert.ok(manifest.valid, JSON.stringify(manifest.errors));
@@ -88,13 +89,13 @@ test("builds all four public OpenCLI entrypoints as valid self-contained bundles
       PUBLIC_SKILLS,
     );
     assert.ok(manifest.bundles.every((bundle) => bundle.valid));
-    assert.equal(manifest.discovery_budget.public_skill_count, 4);
+    assert.equal(manifest.discovery_budget.public_skill_count, 5);
     assert.equal(manifest.discovery_budget.within_budget, true);
     assert.equal(
       manifest.hermes_well_known_index.schema_version,
       "cuebook-hermes-skills-index-v1",
     );
-    assert.equal(manifest.hermes_well_known_index.skill_count, 4);
+    assert.equal(manifest.hermes_well_known_index.skill_count, 5);
     assert.ok(manifest.hermes_well_known_index.file_count > 0);
 
     for (const bundle of manifest.bundles) {
@@ -165,7 +166,7 @@ test("Hermes well-known index schema rejects incomplete and unsafe entries", () 
   assert.ok(errors.some((error) => error.code === "SCHEMA_PATTERN"));
 });
 
-test("release discovery exposes exactly four root Skills and rewrites plugin-level paths", () => {
+test("release discovery exposes exactly five root Skills and rewrites plugin-level paths", () => {
   withTmpPath((tmpPath) => {
     const manifest = buildRelease(tmpPath);
     const releaseRoot = path.join(tmpPath, "release");
@@ -176,6 +177,7 @@ test("release discovery exposes exactly four root Skills and rewrites plugin-lev
     assert.deepEqual(skillDocs, [
       "chain-dispersion/SKILL.md",
       "morning-desk-brief/SKILL.md",
+      "portfolio-watch/SKILL.md",
       "query-cuebook/SKILL.md",
       "variant-hunter/SKILL.md",
     ]);

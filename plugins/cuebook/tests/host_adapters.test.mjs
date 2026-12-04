@@ -11,6 +11,7 @@ const PLATFORM_ROOT = path.join(PLUGIN_ROOT, "platforms");
 const PUBLIC_SKILLS = [
   "chain-dispersion",
   "morning-desk-brief",
+  "portfolio-watch",
   "query-cuebook",
   "variant-hunter",
 ];
@@ -78,11 +79,11 @@ test("Codex, Claude, and OpenClaw share one sanitized OpenCLI runtime root with 
   }
 });
 
-test("OpenClaw adapter documents the four-Skill OpenCLI bundle without remote MCP overrides", () => {
+test("OpenClaw adapter documents the five-Skill OpenCLI bundle without remote MCP overrides", () => {
   const guide = readPlatform("openclaw.md");
   const distribution = loadJson(path.join(PLUGIN_ROOT, "distribution-channel-v1.json"));
 
-  assert.match(guide, /exposing four Agent Skills powered by the Cuebook CLI/u);
+  assert.match(guide, /exposing five Agent Skills powered by the Cuebook CLI/u);
   assert.match(
     guide,
     /openclaw plugins install cuebook[\s\\]+--marketplace cuebook-public\/cuebook-skills/u,
@@ -94,7 +95,7 @@ test("OpenClaw adapter documents the four-Skill OpenCLI bundle without remote MC
   assert.ok(guide.includes(`cbk auth login --complete --server ${distribution.web_origin} --json`));
 });
 
-test("Hermes adapter installs and updates all four public Skills via verified well-known index", () => {
+test("Hermes adapter installs and updates all five public Skills via verified well-known index", () => {
   const guide = readPlatform("hermes.md");
   const distribution = loadJson(path.join(PLUGIN_ROOT, "distribution-channel-v1.json"));
   const checkout = HERMES_CHECKOUTS[distribution.channel];
@@ -106,7 +107,7 @@ test("Hermes adapter installs and updates all four public Skills via verified we
     fs.existsSync(path.join(REPOSITORY_ROOT, "plugins", "hermes", "cuebook-auth")),
     false,
   );
-  assert.match(guide, /\*\*Surface:\*\* Four verified well-known Agent Skill bundles/u);
+  assert.match(guide, /\*\*Surface:\*\* Five verified well-known Agent Skill bundles/u);
   for (const skillName of PUBLIC_SKILLS) {
     assert.ok(guide.includes(`hermes skills update ${skillName}`), skillName);
     assert.ok(
@@ -128,11 +129,11 @@ test("installation entrypoint and platform matrix govern the six supported Agent
   const install = fs.readFileSync(path.join(PLUGIN_ROOT, "INSTALL.md"), "utf-8");
   const matrix = readPlatform("README.md");
 
-  assert.match(install, /exactly four public\s+Skills/u);
+  assert.match(install, /exactly five public\s+Skills/u);
   assert.match(install, /explicit user\s+confirmation/u);
   assert.match(install, /package_inventory_defect/u);
   assert.match(install, /Live verification gate \(maintainers only\)/u);
-  assert.match(matrix, /exactly four self-contained Agent Skills/u);
+  assert.match(matrix, /exactly five self-contained Agent Skills/u);
   assert.match(matrix, /https:\/\/cuebook\.app\/cli\/install\.sh/u);
   assert.match(matrix, /distribution-channel-v1\.json/u);
   assert.doesNotMatch(matrix, /cuebook\.xyz/u);

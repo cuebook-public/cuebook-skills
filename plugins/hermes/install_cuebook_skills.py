@@ -25,6 +25,7 @@ PUBLIC_SKILLS = (
     "variant-hunter",
     "chain-dispersion",
     "morning-desk-brief",
+    "portfolio-watch",
 )
 INDEX_SCHEMA = "cuebook-hermes-skills-index-v1"
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -160,7 +161,7 @@ def _release_entries(index: dict[str, Any]) -> dict[str, dict[str, Any]]:
         if isinstance(item, dict) and isinstance(item.get("name"), str)
     }
     if set(entries) != set(PUBLIC_SKILLS):
-        raise InstallError("Cuebook Skill index must contain exactly the four public Skills.")
+        raise InstallError("Cuebook Skill index must contain exactly the five public Skills.")
     for name, entry in entries.items():
         files = entry.get("files")
         digest = entry.get("content_sha256")
@@ -406,7 +407,7 @@ def install_all(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Install the four verified Cuebook Skill bundles through Hermes."
+        description="Install the five verified Cuebook Skill bundles through Hermes."
     )
     parser.add_argument(
         "--migrate-official-channel",

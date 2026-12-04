@@ -13,7 +13,7 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "dac8d1979bd52af2d42b22ccd478de07c84ef276f25b0b6c32bc37fed1f9171d"
+      "content_sha256": "0ac8b2f0b003e068251799ba8e0b02b1712f9b96e09fffd27d3b75e387e16fb8"
     },
     {
       "name": "variant-hunter",
@@ -25,7 +25,7 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "64726749bb5cce17159fbfcbd91f17513c8bf7cad23fd74c13c77d944f8de167"
+      "content_sha256": "04d14feec85662ca80758ecdb402f0d224458d41eae9fc1fad78940d8098672e"
     },
     {
       "name": "chain-dispersion",
@@ -37,7 +37,7 @@
         "evals/trigger_cases.json",
         "references/dispersion-screening-guide.md"
       ],
-      "content_sha256": "6938d3675b886f67f282dfb09bb29489f6aca3718f5d273e78646e446da8b259"
+      "content_sha256": "e286442dec7a0cd26bdca2e79c3bd1a71e93d7ca7de114e88597180a2a9dc044"
     },
     {
       "name": "morning-desk-brief",
@@ -49,7 +49,21 @@
         "evals/trigger_cases.json",
         "references/morning-brief-template.md"
       ],
-      "content_sha256": "d7b92704a55dcad1f1280beb95cfd69c983f13139c1050e5b42f0145f3c939f1"
+      "content_sha256": "e912398e46ce5b63e636520d9a34a7424fd2b6905619a63293b76ccbe9378919"
+    },
+    {
+      "name": "portfolio-watch",
+      "description": "Holdings companion workflow via Cuebook OpenCLI (cbk). The user states the stocks and crypto they hold (quantity and cost optional), picks a check frequency and a delivery channel (this chat, their own Telegram bot, or a host-native Telegram/WhatsApp channel). The Skill first explains where each position stands from filings, financials, price structure, ownership, insider activity, positioning, and event coverage, agrees on what to watch, then checks Cuebook on that cadence and alerts only when something new touches a position or one of those watchpoints, never repeating an item.",
+      "files": [
+        "SKILL.md",
+        "assets/plugin/distribution-channel-v1.json",
+        "assets/plugin/runtime-compatibility-v1.json",
+        "evals/trigger_cases.json",
+        "references/alert-playbook.md",
+        "references/scheduling-and-delivery.md",
+        "scripts/portfolio_watch.mjs"
+      ],
+      "content_sha256": "1a2c40c54216a49c0d1a36bd5d67f4fc44d3261adcf6acca6042b995f932257c"
     }
   ]
 }

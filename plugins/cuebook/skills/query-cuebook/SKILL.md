@@ -107,7 +107,7 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
 - **Personal watchlist & saved Cues (`me:read`)**:
   `cbk me watchlist --limit 50 --json`, `cbk me cues --limit 20 --json`.
 
-For specialized institutional workflows, route to sibling Skills when appropriate: `variant-hunter`, `chain-dispersion`, or `morning-desk-brief`.
+For specialized institutional workflows, route to sibling Skills when appropriate: `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, or `portfolio-watch` (recurring checks on the user's own holdings).
 
 ## 5. Strictly Read-Only Surface
 

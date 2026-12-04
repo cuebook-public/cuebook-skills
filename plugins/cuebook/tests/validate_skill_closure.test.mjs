@@ -29,11 +29,11 @@ function appendToEntrypoint(pluginRoot, text) {
   fs.appendFileSync(skillMd, `\n${text}\n`);
 }
 
-test("all four packaged OpenCLI skill references close", () => {
+test("all five packaged OpenCLI skill references close", () => {
   const result = validateSkillClosure(PLUGIN_ROOT);
   assert.equal(result.valid, true, JSON.stringify(result.errors, null, 2));
-  assert.equal(result.stats.skill_count, 4);
-  assert.equal(result.stats.markdown_file_count, 8);
+  assert.equal(result.stats.skill_count, 5);
+  assert.equal(result.stats.markdown_file_count, 11);
   assert.ok(result.stats.resource_ref_count >= 12);
 });
 

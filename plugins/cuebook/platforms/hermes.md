@@ -1,12 +1,12 @@
 # Cuebook on Hermes Agent
 
-**Surface:** Four verified well-known Agent Skill bundles plus the thin dynamic Cuebook CLI (`cbk`).
+**Surface:** Five verified well-known Agent Skill bundles plus the thin dynamic Cuebook CLI (`cbk`).
 
-**Package status:** `skills/index.json` enumerates all four self-contained Skill bundles with deterministic `content_sha256` digests, and `plugins/hermes/install_cuebook_skills.py` verifies Hermes Hub provenance without any legacy MCP or OAuth bridge plugin.
+**Package status:** `skills/index.json` enumerates all five self-contained Skill bundles with deterministic `content_sha256` digests, and `plugins/hermes/install_cuebook_skills.py` verifies Hermes Hub provenance without any legacy MCP or OAuth bridge plugin.
 
 **Live status:** Well-known Skill installer and SHA-256 verification suite pass locally; end-to-end Split-Flow qualification follows the shared live verification gate.
 
-## Install the four Skills from the pinned official checkout
+## Install the five Skills from the pinned official checkout
 
 Prepare the official Cuebook Skills checkout for this distribution channel:
 
@@ -44,7 +44,7 @@ Run the verified well-known installer with Hermes' virtual-environment Python:
   "${HOME}/.hermes/plugin-sources/cuebook-skills-main/plugins/hermes/install_cuebook_skills.py"
 ```
 
-The installer validates `https://cuebook.app/.well-known/skills` against the local `skills/index.json`, installs `query-cuebook`, `variant-hunter`, `chain-dispersion`, and `morning-desk-brief` via `source_id="well-known"` and `force=False`, and checks SAFE scan verdicts plus SHA-256 digests.
+The installer validates `https://cuebook.app/.well-known/skills` against the local `skills/index.json`, installs `query-cuebook`, `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, and `portfolio-watch` via `source_id="well-known"` and `force=False`, and checks SAFE scan verdicts plus SHA-256 digests.
 
 When switching between Cuebook's two official channels after explicit user confirmation, pass `--migrate-official-channel`:
 
@@ -86,7 +86,7 @@ No `mcp_servers` entry or Dashboard OAuth bridge is needed. Instead:
 
 ## Update
 
-Rerun the checkout fast-forward block above, then update all four Skills through Hermes:
+Rerun the checkout fast-forward block above, then update all five Skills through Hermes:
 
 ```bash
 hermes skills check
@@ -94,6 +94,7 @@ hermes skills update query-cuebook
 hermes skills update variant-hunter
 hermes skills update chain-dispersion
 hermes skills update morning-desk-brief
+hermes skills update portfolio-watch
 hermes skills audit
 hermes skills list --source hub
 ```

@@ -1,6 +1,6 @@
 # Cuebook on generic Agent Skills clients
 
-**Surface:** Four self-contained Agent Skills executing the zero-dependency Cuebook CLI (`cbk`) over a local POSIX shell.
+**Surface:** Five self-contained Agent Skills executing the zero-dependency Cuebook CLI (`cbk`) over a local POSIX shell.
 
 **Package status:** Bundle structure, embedded `distribution-channel-v1.json`, and local reference closure are validated.
 
@@ -14,7 +14,7 @@ Always distribute the generated `skills/` bundles rather than raw plugin sources
 node plugins/cuebook/scripts/build_release_skills.mjs plugins/cuebook <output-dir>
 ```
 
-Each generated Skill directory (`query-cuebook`, `variant-hunter`, `chain-dispersion`, `morning-desk-brief`) contains exactly one root `SKILL.md` plus `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-compatibility-v1.json`. Copy those four directories into the host's `.agents/skills/` path. No remote MCP configuration is used.
+Each generated Skill directory (`query-cuebook`, `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, `portfolio-watch`) contains exactly one root `SKILL.md` plus `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-compatibility-v1.json`. Copy those five directories into the host's `.agents/skills/` path. No remote MCP configuration is used.
 
 ## CLI installation, auth, and read-only scope
 

@@ -2,7 +2,7 @@
 
 // Validate the host-resolved Cuebook install surface. A conventional `skills/`
 // directory is additive in Codex and Claude Code, so the runtime root must
-// physically contain only the four generated public entrypoints and must not
+// physically contain only the five generated public entrypoints and must not
 // ship any retired remote MCP descriptor.
 
 import fs from "node:fs";
@@ -18,6 +18,7 @@ import { DISTRIBUTION_CHANNELS } from "./configure_distribution_channel.mjs";
 export const PUBLIC_SKILLS = Object.freeze([
   "chain-dispersion",
   "morning-desk-brief",
+  "portfolio-watch",
   "query-cuebook",
   "variant-hunter",
 ]);
@@ -99,7 +100,7 @@ export function validateRuntimeBundle(runtimeRootArg, options = {}) {
     add(
       "RUNTIME_DISCOVERABLE_SKILLS",
       `${path.relative(repositoryRoot, runtimeRoot)}/skills`,
-      "Runtime bundles must contain exactly four root SKILL.md files and no nested discoverable modules.",
+      "Runtime bundles must contain exactly five root SKILL.md files and no nested discoverable modules.",
     );
   }
 

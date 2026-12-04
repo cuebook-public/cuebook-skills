@@ -39,7 +39,7 @@ test("opencli-command-reference documents every method and scope from opencli-co
   }
 });
 
-test("all four public Skills cross-reference valid sibling Skills in neighboring trigger evals", () => {
+test("all five public Skills cross-reference valid sibling Skills in neighboring trigger evals", () => {
   const index = JSON.parse(
     fs.readFileSync(path.join(PLUGIN_ROOT, "assets", "plugin-index-v1.json"), "utf8"),
   );

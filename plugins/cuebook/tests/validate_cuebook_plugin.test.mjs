@@ -41,8 +41,8 @@ function codes(result) {
 test("canonical Cuebook OpenCLI plugin passes all validation gates", () => {
   const result = validate(PLUGIN_ROOT);
   assert.equal(result.valid, true, JSON.stringify(result.errors, null, 2));
-  assert.equal(result.stats.skill_count, 4);
-  assert.equal(result.stats.public_skill_count, 4);
+  assert.equal(result.stats.skill_count, 5);
+  assert.equal(result.stats.public_skill_count, 5);
   assert.equal(result.stats.cli_scope_count, 9);
   assert.equal(result.stats.cli_method_count, 28);
   assert.equal(result.stats.platform_guide_count, 6);
@@ -92,7 +92,7 @@ test("enforces exact 9 read-only CLI_SCOPES and strictly read-only method surfac
   });
 });
 
-test("enforces readiness, comma-array syntax, formType 8-K, retired command block, and workflow contracts across all four public Skills", () => {
+test("enforces readiness, comma-array syntax, formType 8-K, retired command block, and workflow contracts across all five public Skills", () => {
   withIsolatedRepo(({ pluginRoot, runtimeRoot, repositoryRoot }) => {
     const querySkill = path.join(pluginRoot, "skills", "query-cuebook", "SKILL.md");
     fs.writeFileSync(
