@@ -53,7 +53,7 @@
     },
     {
       "name": "portfolio-watch",
-      "description": "Holdings companion workflow via Cuebook OpenCLI (cbk). The user states the stocks and crypto they hold (quantity and cost optional), picks a check frequency and a delivery channel (this chat, their own Telegram bot, or a host-native Telegram/WhatsApp channel), and the Skill then sweeps Cuebook asset briefs, filings, non-plan insider trades, KOL stance reversals, macro prints, and price moves on that cadence, alerting only when something new touches a position and never repeating an item.",
+      "description": "Holdings companion workflow via Cuebook OpenCLI (cbk). The user states the stocks and crypto they hold (quantity and cost optional), picks a check frequency and a delivery channel (this chat, their own Telegram bot, or a host-native Telegram/WhatsApp channel). The Skill first explains where each position stands from filings, financials, price structure, ownership, insider activity, positioning, and event coverage, agrees on what to watch, then checks Cuebook on that cadence and alerts only when something new touches a position or one of those watchpoints, never repeating an item.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -63,7 +63,7 @@
         "references/scheduling-and-delivery.md",
         "scripts/portfolio_watch.mjs"
       ],
-      "content_sha256": "562f04360d08f3202966d81a3f9cc8a64ea3171f4f903b15bc290be455b226c5"
+      "content_sha256": "5aa58dab292f3952946a86860bbdb3bc9730099eb2b063fefa9f6af93776f4e4"
     }
   ]
 }

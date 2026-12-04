@@ -5,7 +5,7 @@
   "discovery_budget": {
     "source_skill_count": 5,
     "public_skill_count": 5,
-    "public_metadata_bytes": 2114,
+    "public_metadata_bytes": 2208,
     "maximum_metadata_bytes_exclusive": 6000,
     "within_budget": true
   },
@@ -81,7 +81,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "562f04360d08f3202966d81a3f9cc8a64ea3171f4f903b15bc290be455b226c5",
+      "content_sha256": "5aa58dab292f3952946a86860bbdb3bc9730099eb2b063fefa9f6af93776f4e4",
       "vendored_shared_validators": [],
       "valid": true
     }

@@ -32,7 +32,7 @@ Cuebook Skills 通过薄壳动态 CLI（`cbk >= 0.2.0`）向 AI 编程与研究�
 | `variant-hunter` | 预期差深挖工作流：先通过 `cbk pack +variant`、`cbk scout web`、`cbk kol stances` 梳理市场主流共识，再与 `cbk assets financials`、`cbk filings list`、`cbk smart insiders --non-plan-only`、`cbk market flow`、`cbk scout odds` 一手事实对撞，输出带 `citations` 的 Variant View Desk Note 与人工复核证伪检查点 | 纯只读 |
 | `chain-dispersion` | 10-K 产业链传导工作流：基于 `cbk assets chain` 展开实锤客户/供应商/竞争对手关系，通过 `cbk assets profile` 核验 `themes[].purity`（`pure` / `meaningful`）与营收敞口，并结合 `cbk market quote`、`cbk market flow`、`cbk smart holders` 与 `cbk filings list` 筛选高绑定滞涨二阶标的 | 纯只读 |
 | `morning-desk-brief` | 盘前晨报工作流：扫描 `cbk me watchlist` 盘前报价、昨夜 `cbk filings list` 公告（按 `formType == "8-K"` 筛选）与 `cbk smart insiders` 非计划真买卖、`cbk kol shifts` 立场反转及 `cbk calendar upcoming` / `cbk calendar macro` 今日日程 | 纯只读 |
-| `portfolio-watch` | 持仓陪跑工作流：用户说出持仓（数量、成本可选）、检查频率和通知方式（对话框、自己的 Telegram bot，或宿主自带的 Telegram / WhatsApp 通道），之后按频率扫描 `cbk assets profile` 资产简报、`cbk filings list` 公告、`cbk smart insiders` 非计划内部人交易、`cbk kol shifts` 立场反转、`cbk calendar macro` 宏观数据和 `cbk market quote` 价格变动，只在有新情况影响到某个仓位时提醒，同一件事不重复 | 对 Cuebook 纯只读；持仓与已读账本只存在本机 |
+| `portfolio-watch` | 持仓陪跑工作流：用户说出持仓（数量、成本可选）、检查频率和通知方式（对话框、自己的 Telegram bot，或宿主自带的 Telegram / WhatsApp 通道），第一次先用 `cbk assets profile` / `assets financials` / `assets chain`、`cbk market technicals` / `market flow`、`cbk smart holders` / `smart insiders`、`cbk filings list` 和 `cbk kol stances` 多空人数讲清每个仓位的现状，并和用户定下要盯的判断点；之后按频率把新的公告、内部人交易、价格和关键价位、多空与资金变化、宏观数据，以及限量的 `cbk scout cues` 事件报道拿来对照，只在影响到某个仓位或判断点时提醒，同一件事不重复 | 对 Cuebook 纯只读；持仓、现状卡片与已读账本只存在本机 |
 
 ## 渠道隔离与安全门禁
 

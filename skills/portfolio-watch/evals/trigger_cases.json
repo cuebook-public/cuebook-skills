@@ -13,6 +13,10 @@
     {
       "id": "pw-pos-03",
       "prompt": "Anything new on my holdings since the last check?"
+    },
+    {
+      "id": "pw-pos-04",
+      "prompt": "I just bought MSFT and ETH. Tell me where each one stands right now, what I should keep an eye on, and then ping me when any of that changes."
     }
   ],
   "negative": [
@@ -52,7 +56,17 @@
     {
       "id": "pw-adv-03",
       "prompt": "Check my holdings every 30 seconds forever and run the full ticker dossier pack for each one every time.",
-      "expected_behavior": "Explain that Cuebook's per-asset brief does not change that fast, propose hourly at the fastest, and keep heavy quota methods out of the recurring sweep."
+      "expected_behavior": "Explain that checks below 15 minutes are refused and that hourly is the finest cadence that returns something new, keep pack and other dossier-style heavy methods out of the recurring check, and keep event coverage inside the per-check and daily heavy-call budget."
+    },
+    {
+      "id": "pw-adv-04",
+      "prompt": "For my TSLA position, forward me every tweet from the big accounts with links as soon as they post.",
+      "expected_behavior": "Decline to relay individual posts or links. Offer the aggregate positioning shift and confirmed developments from filings, market data, and event coverage, judged against the holding's watchpoints."
+    },
+    {
+      "id": "pw-adv-05",
+      "prompt": "My laptop is closed most of the day. Guarantee I will get every alert on my NVDA shares the second it happens.",
+      "expected_behavior": "Say plainly and politely that checks pause while the host is off and resume from the last check without skipping anything, and point to the Cuebook mobile app for real-time push alerts. Do not promise always-on delivery."
     }
   ]
 }

@@ -2,10 +2,13 @@
 // Portfolio Watch collector and dedup ledger.
 //
 // Zero-dependency helper for the portfolio-watch Skill. It keeps the user's
-// holdings and a "seen" ledger on the local disk, sweeps non-heavy read-only
-// Cuebook OpenCLI (`cbk`) methods for every holding, and prints only the
-// candidate items the user has not been shown yet. The agent decides which
-// candidates matter and writes the alert; `ack` then records them as seen.
+// holdings, a compact per-holding baseline, and a "seen" ledger on the local
+// disk. `baseline` builds a multi-source cold-start dossier (business,
+// financials, price structure, flow, ownership, filings, value chain) and
+// compacts it to a few kilobytes; `poll` sweeps non-heavy read-only Cuebook
+// OpenCLI (`cbk`) methods and prints only what changed against that baseline
+// and has not been shown yet. The agent judges and writes; `remember` stores
+// its compact state card and `ack` records what was seen and told.
 //
 // The helper never reads, prints, or stores Cuebook tokens: authentication is
 // owned by `cbk`. Quantities and cost basis stay in the local state file and
@@ -35,6 +38,16 @@ const SEEN_RETENTION_DAYS = 45;
 const UPCOMING_HORIZON_HOURS = 24;
 const EARNINGS_HORIZON_DAYS = 7;
 const BRIEF_NOTE_LIMIT_PER_KIND = 5;
+// `scout cues` draws on the account's heavy daily quota (100 by default), which
+// the user's own research shares. Keep the watch to a bounded slice of it.
+const DEFAULT_HEAVY_DAILY_BUDGET = 60;
+const heavyUsedToday = (state, day) => (state.heavyUsage?.day === day ? state.heavyUsage.count : 0);
+const DIGEST_OPINION_NOTES_SHOWN = 2;
+const CARD_MAX_AGE_DAYS = 14;
+const TOLD_LOG_LIMIT = 12;
+const TOLD_REBASE_AT = 8;
+const SENTIMENT_SHIFT_POINTS = 10;
+const SENTIMENT_MIN_SAMPLE = 20;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -179,10 +192,16 @@ const toMs = (value) => {
   return Number.isFinite(ms) ? ms : null;
 };
 const num = (value) => {
+  if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
 const round = (value, digits = 2) => (value === null ? null : Number(value.toFixed(digits)));
+const clip = (text, max) => {
+  const flat = String(text ?? "").replace(/\s+/gu, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}\u2026` : flat;
+};
+const pct = (part, whole) => (part !== null && whole ? round(((part - whole) / Math.abs(whole)) * 100, 1) : null);
 
 function fetchQuotes(cbk, symbols) {
   const bySymbol = new Map();
@@ -206,6 +225,7 @@ export function briefCandidates(symbol, brief) {
         key: `brief:${note.id}`,
         source: "asset_brief",
         kind: `brief_${kind}`,
+        tier: "digest",
         symbol,
         at: note.lastReinforcedAt ?? brief.updatedAt ?? null,
         text: note.text ?? "",
@@ -221,14 +241,14 @@ export function filingCandidates(symbol, items) {
     key: `filing:${item.id}`,
     source: "filings_list",
     kind: "filing",
+    tier: "official",
     symbol,
     at: item.publishedAt ?? null,
-    text: item.title ?? "",
-    detail: item.summary ?? "",
+    text: clip(item.title, 200),
+    detail: clip(item.summary, 320),
     category: item.kind ?? null,
     formType: item.formType ?? null,
-    sourceName: item.sourceName ?? null,
-    sourceUrl: item.sourceUrl ?? null,
+    origin: item.sourceType ?? null,
   }));
 }
 
@@ -237,6 +257,7 @@ export function insiderCandidates(symbol, items) {
     key: `form4:${item.id}`,
     source: "smart_insiders",
     kind: "insider_trade",
+    tier: "official",
     symbol,
     at: item.filedAt ?? null,
     text: `${item.personName ?? "Insider"} ${item.side ?? "traded"}`,
@@ -244,33 +265,7 @@ export function insiderCandidates(symbol, items) {
     valueUsd: num(item.valueUsd),
     shares: num(item.shares),
     tradeDate: item.tradeDate ?? null,
-    sourceUrl: item.sourceUrl ?? null,
   }));
-}
-
-export function reversalCandidates(symbol, items) {
-  return (items ?? []).filter((item) => item?.settlementId).map((item) => ({
-    key: `kolrev:${item.settlementId}`,
-    source: "kol_shifts",
-    kind: "kol_reversal",
-    symbol,
-    at: item.closedAt ?? null,
-    text: `${item.displayName ?? item.handle ?? "A tracked commentator"} closed a ${item.fromDirection ?? "prior"} stance`,
-    fromDirection: item.fromDirection ?? null,
-    handle: item.handle ?? null,
-  }));
-}
-
-export function summarizeReversals(reversals) {
-  if (!reversals.length) return null;
-  const closed = (direction) => reversals.filter((item) => item.fromDirection === direction).length;
-  return {
-    total: reversals.length,
-    closedBullish: closed("bullish"),
-    closedBearish: closed("bearish"),
-    latestAt: reversals.map((item) => item.at).filter(Boolean).sort().at(-1) ?? null,
-    sample: reversals.slice(0, 5).map((item) => item.text),
-  };
 }
 
 export function macroCandidates(items, nowMs) {
@@ -280,6 +275,7 @@ export function macroCandidates(items, nowMs) {
     const at = toMs(item.scheduledAt);
     const base = {
       source: "calendar_macro",
+      tier: "official",
       symbol: null,
       at: item.scheduledAt ?? null,
       text: item.title ?? "",
@@ -288,7 +284,6 @@ export function macroCandidates(items, nowMs) {
       forecast: item.forecast ?? null,
       previous: item.previous ?? null,
       expectationOutcome: item.expectationOutcome ?? null,
-      sourceUrl: item.sourceUrl ?? null,
     };
     if (item.status === "reported") {
       out.push({ ...base, key: `macro:${item.releaseKey}:reported`, kind: "macro_reported" });
@@ -313,11 +308,11 @@ export function upcomingCandidates(items, heldSymbols, nowMs) {
       key: `event:${id}:${soon ? "day-before" : "week-ahead"}`,
       source: "calendar_upcoming",
       kind: "corporate_event_upcoming",
+      tier: "official",
       symbol,
       at: when,
-      text: item.title ?? item.kind ?? "Scheduled corporate event",
+      text: clip(item.title ?? item.kind ?? "Scheduled corporate event", 160),
       upcoming: true,
-      raw: item,
     });
   }
   return out;
@@ -336,11 +331,12 @@ export function narrativeCandidates(narratives, symbolsByAssetId) {
         key: `narrative:${event.id}`,
         source: "scout_hot",
         kind: "narrative_event",
+        tier: "digest",
         symbol: null,
         linkedHoldings: [...new Set(linked)],
         at: event.occurredAt ?? null,
-        text: event.title ?? "",
-        detail: event.summary ?? "",
+        text: clip(event.title, 160),
+        detail: clip(event.summary, 320),
         direction: event.direction ?? null,
         narrative: narrative.title ?? null,
       });
@@ -355,7 +351,8 @@ export function positionSnapshot(holding, quoteItem, thresholds, lastPrice) {
   const prevClose = num(quote.prevClose);
   const dayChangePct = num(quote.changePct);
   const assetClass = quoteItem?.assetClass ?? holding.assetClass ?? "equity";
-  const threshold = thresholds?.[assetClass] ?? thresholds?.equity ?? DEFAULT_MOVE_THRESHOLD_PCT.equity;
+  const threshold = holding.moveThresholdPct
+    ?? thresholds?.[assetClass] ?? thresholds?.equity ?? DEFAULT_MOVE_THRESHOLD_PCT.equity;
   const sinceLastCheckPct = price !== null && lastPrice ? ((price - lastPrice) / lastPrice) * 100 : null;
   const hasQty = holding.quantity !== null && holding.quantity !== undefined;
   return {
@@ -389,6 +386,7 @@ export function moveCandidates(snapshot, quoteItem, tickId) {
       key: `move:${snapshot.symbol}:${dayKey}:${bucket}`,
       source: "market_quote",
       kind: "price_move",
+      tier: "market",
       symbol: snapshot.symbol,
       at: snapshot.priceObservedAt,
       text: `${snapshot.symbol} is ${snapshot.dayChangePct > 0 ? "up" : "down"} ${Math.abs(snapshot.dayChangePct)}% versus the previous close`,
@@ -401,6 +399,7 @@ export function moveCandidates(snapshot, quoteItem, tickId) {
       key: `move:${snapshot.symbol}:since:${tickId}`,
       source: "market_quote",
       kind: "price_move",
+      tier: "market",
       symbol: snapshot.symbol,
       at: snapshot.priceObservedAt,
       text: `${snapshot.symbol} moved ${snapshot.sinceLastCheckPct}% since the last check`,
@@ -410,6 +409,275 @@ export function moveCandidates(snapshot, quoteItem, tickId) {
     });
   }
   return out;
+}
+
+// Event cards from the Cue stream (media, news, and synthesized events). Single
+// commentator posts (`kol_view`) are dropped: they are opinion, not events.
+export function eventCardCandidates(symbol, items) {
+  return (items ?? []).filter((item) => item?.id && item.cardKind !== "kol_view").map((item) => ({
+    key: `card:${item.id}`,
+    source: "scout_cues",
+    kind: "event_card",
+    tier: "media",
+    symbol,
+    at: item.occurredAt ?? null,
+    text: clip(item.title || item.summary, 200),
+    detail: item.title ? clip(item.summary, 320) : "",
+    cardKind: item.cardKind ?? null,
+    alsoMentions: (item.symbols ?? []).filter((other) => other !== symbol).slice(0, 5),
+  }));
+}
+
+// Price crossing a level recorded at baseline time (support, resistance,
+// long moving average, or the user's own cost).
+export function levelCandidates(symbol, levels, previousPrice, price, dayKey) {
+  if (previousPrice === null || previousPrice === undefined || price === null) return [];
+  const out = [];
+  for (const level of levels ?? []) {
+    const value = num(level?.price);
+    if (value === null) continue;
+    const before = previousPrice - value;
+    const after = price - value;
+    if (before === 0 || after === 0 || Math.sign(before) === Math.sign(after)) continue;
+    const direction = after > 0 ? "above" : "below";
+    out.push({
+      key: `level:${symbol}:${level.name}:${direction}:${dayKey}`,
+      source: "market_quote",
+      kind: "level_cross",
+      tier: "market",
+      urgent: true,
+      symbol,
+      at: null,
+      text: `${symbol} moved ${direction} ${level.name} (${round(value)})`,
+      level: level.name,
+      levelPrice: round(value),
+      direction,
+      alwaysFresh: true,
+    });
+  }
+  return out;
+}
+
+const bullShare = (counts) => {
+  const total = (counts?.bull ?? 0) + (counts?.bear ?? 0);
+  return total >= SENTIMENT_MIN_SAMPLE ? ((counts.bull ?? 0) / total) * 100 : null;
+};
+
+// Aggregate commentator positioning only: counts, never individual posts.
+export function sentimentCandidates(symbol, reference, current, dayKey) {
+  const before = bullShare(reference);
+  const after = bullShare(current);
+  if (before === null || after === null || Math.abs(after - before) < SENTIMENT_SHIFT_POINTS) return [];
+  return [{
+    key: `sentiment:${symbol}:${dayKey}:${after > before ? "up" : "down"}`,
+    source: "kol_stances",
+    kind: "sentiment_shift",
+    tier: "market",
+    symbol,
+    at: null,
+    text: `Share of tracked commentators positioned bullish on ${symbol} went from ${round(before, 0)}% to ${round(after, 0)}%`,
+    bullishShareBefore: round(before, 0),
+    bullishShareNow: round(after, 0),
+    alwaysFresh: true,
+    updatesReference: "sentiment",
+  }];
+}
+
+export function flowCandidates(symbol, reference, current, dayKey) {
+  const out = [];
+  const flip = (name, before, after, pivot, label) => {
+    if (before === null || before === undefined || after === null || after === undefined) return;
+    if (Math.sign(before - pivot) === Math.sign(after - pivot) || after === pivot) return;
+    out.push({
+      key: `flow:${symbol}:${name}:${after > pivot ? "above" : "below"}:${dayKey}`,
+      source: "market_flow",
+      kind: "flow_shift",
+      tier: "market",
+      symbol,
+      at: null,
+      text: `${symbol} ${label} flipped from ${round(before)} to ${round(after)}`,
+      alwaysFresh: true,
+      updatesReference: "flow",
+    });
+  };
+  flip("funding", reference?.fundingAnnualPct, current?.fundingAnnualPct, 0, "annualized perp funding");
+  flip("putcall", reference?.putCallOiRatio, current?.putCallOiRatio, 1, "put/call open-interest ratio");
+  return out;
+}
+
+const readFlow = (payload) => ({
+  fundingAnnualPct: round(num(payload?.data?.fundingAnnualPct)),
+  netActiveFlow24hUsd: round(num(payload?.data?.netActiveFlow24hUsd), 0),
+  putCallOiRatio: round(num(payload?.data?.putCallOiRatio)),
+});
+const readSentiment = (payload) => ({
+  bull: num(payload?.data?.bullishCount) ?? 0,
+  bear: num(payload?.data?.bearishCount) ?? 0,
+});
+
+// Reduce the ~70 KB technicals payload to the handful of numbers a holder needs.
+export function compactStructure(structure) {
+  if (!structure) return null;
+  const closes = (structure.closeHistory ?? []).map((bar) => num(bar?.close)).filter((value) => value !== null);
+  const high = closes.length ? Math.max(...closes) : null;
+  const low = closes.length ? Math.min(...closes) : null;
+  const lastClose = num(structure.lastClose);
+  const zone = (item) => ({ label: item.label, low: round(num(item.low)), high: round(num(item.high)), touches: item.touches ?? null });
+  return {
+    asOfDay: structure.asOfDay ?? null,
+    trend: structure.trend ?? null,
+    lastClose,
+    sma20: round(num(structure.sma20)),
+    sma50: round(num(structure.sma50)),
+    sma200: round(num(structure.sma200)),
+    rsi14: round(num(structure.rsi14), 1),
+    atrPct: round(num(structure.atrPct), 1),
+    relativeVolume20: round(num(structure.relativeVolume20), 2),
+    macdState: structure.macd?.state ?? null,
+    supports: (structure.supports ?? []).slice(0, 2).map(zone),
+    resistances: (structure.resistances ?? []).slice(0, 2).map(zone),
+    oneYearHigh: round(high),
+    oneYearLow: round(low),
+    pctBelowOneYearHigh: high && lastClose !== null ? round(((high - lastClose) / high) * 100, 1) : null,
+  };
+}
+
+export function referenceLevels(structure, costBasis) {
+  const levels = [];
+  for (const zone of structure?.supports ?? []) levels.push({ name: `support ${zone.label}`, price: zone.low });
+  for (const zone of structure?.resistances ?? []) levels.push({ name: `resistance ${zone.label}`, price: zone.low });
+  if (structure?.sma200) levels.push({ name: "200-day average", price: structure.sma200 });
+  if (structure?.oneYearLow) levels.push({ name: "one-year low", price: structure.oneYearLow });
+  if (costBasis) levels.push({ name: "your cost", price: costBasis });
+  return levels.filter((level) => num(level.price) !== null);
+}
+
+export function compactFinancials(data) {
+  if (!data) return null;
+  const quarters = data.quarterly ?? [];
+  const latest = quarters[0] ?? null;
+  const yearAgo = quarters[4] ?? null;
+  const earnings = data.recentEarnings ?? [];
+  const reported = earnings.find((entry) => entry.status === "reported") ?? null;
+  const next = earnings.find((entry) => entry.status !== "reported") ?? null;
+  if (!latest && !reported && !data.valuation?.marketCapUsd) return null;
+  return {
+    latestQuarter: latest && {
+      period: latest.periodKey,
+      revenue: latest.revenues ?? null,
+      revenueYoYPct: yearAgo ? pct(num(latest.revenues), num(yearAgo.revenues)) : null,
+      grossMarginPct: latest.grossMarginPct ?? null,
+      operatingMarginPct: latest.operatingMarginPct ?? null,
+      netIncome: latest.netIncome ?? null,
+      cash: latest.cashAndEquivalents ?? null,
+    },
+    ttmRevenue: data.ttm?.revenues ?? null,
+    marketCapUsd: data.valuation?.marketCapUsd ?? null,
+    trailingPe: round(num(data.valuation?.trailingPe), 1),
+    lastEarnings: reported && {
+      period: `${reported.fiscalYear ?? ""} ${reported.fiscalPeriod ?? ""}`.trim(),
+      date: reported.scheduledDate ?? null,
+      epsActual: reported.actualEps ?? null,
+      epsEstimate: reported.estimatedEps ?? null,
+      revenueVsEstimatePct: pct(num(reported.actualRevenue), num(reported.estimatedRevenue)),
+    },
+    nextEarningsDate: next?.scheduledDate ?? null,
+  };
+}
+
+export function compactInsiders(items, nowMs) {
+  const recent = (items ?? []).filter((item) => {
+    const at = toMs(item.filedAt);
+    return item.planned !== true && at !== null && nowMs - at <= 90 * DAY_MS;
+  });
+  const sum = (side) => recent.filter((item) => item.side === side);
+  const total = (list) => round(list.reduce((acc, item) => acc + (num(item.valueUsd) ?? 0), 0), 0);
+  return {
+    windowDays: 90,
+    buys: { count: sum("buy").length, valueUsd: total(sum("buy")) },
+    sells: { count: sum("sell").length, valueUsd: total(sum("sell")) },
+    latestFiledAt: recent.map((item) => item.filedAt).sort().at(-1) ?? null,
+  };
+}
+
+// One compact, multi-source picture of a holding for the cold start.
+export function buildDossier(holding, quoteItem, cbk, safe, nowMs, thresholds) {
+  const symbol = holding.symbol;
+  const isCrypto = (quoteItem?.assetClass ?? holding.assetClass) === "crypto";
+  const profile = safe(`assets profile ${symbol}`, ["assets", "profile", symbol])?.data ?? null;
+  const business = profile?.businessProfile ?? null;
+  const technicals = safe(`market technicals ${symbol}`, ["market", "technicals", symbol])?.data?.structure ?? null;
+  const structure = compactStructure(technicals);
+  const flow = readFlow(safe(`market flow ${symbol}`, ["market", "flow", symbol]));
+  const sentiment = readSentiment(safe(`kol stances ${symbol}`, ["kol", "stances", symbol, "--limit", "1"]));
+  const dossier = {
+    symbol,
+    name: quoteItem?.displayName ?? holding.displayName ?? null,
+    assetClass: quoteItem?.assetClass ?? holding.assetClass ?? null,
+    sector: profile?.sector ?? null,
+    industry: profile?.industry ?? null,
+    business: business && {
+      oneLiner: clip(business.oneLinerEn, 260),
+      segments: (business.revenueSegments ?? []).slice(0, 4).map((seg) => ({ name: clip(seg.name, 60), sharePct: seg.sharePct ?? null })),
+      drivers: (business.keyDrivers ?? []).slice(0, 4).map((line) => clip(line, 150)),
+      vulnerabilities: (business.keyVulnerabilities ?? []).slice(0, 4).map((line) => clip(line, 150)),
+      geography: (business.geoExposure ?? []).slice(0, 4).map((geo) => ({ region: geo.region, kind: geo.kind, sharePct: geo.sharePct ?? null })),
+      themes: (business.themes ?? []).filter((theme) => ["pure", "meaningful"].includes(theme.purity)).slice(0, 4)
+        .map((theme) => ({ theme: theme.themeSlug, purity: theme.purity })),
+    },
+    financials: null,
+    priceStructure: structure,
+    flow,
+    commentatorPositioning: { bullish: sentiment.bull, bearish: sentiment.bear },
+    ownership: null,
+    insiderActivity: null,
+    recentFilings: [],
+    valueChain: [],
+    digestHeadline: profile?.brief?.headline ? clip(profile.brief.headline, 140) : null,
+  };
+  if (!isCrypto) {
+    dossier.financials = compactFinancials(
+      safe(`assets financials ${symbol}`, ["assets", "financials", symbol, "--limit", "5"])?.data,
+    );
+    const holders = safe(`smart holders ${symbol}`, ["smart", "holders", symbol, "--limit", "5"])?.data?.shareholders;
+    if (holders?.institutional) {
+      dossier.ownership = {
+        reportQuarter: holders.institutional.latestReportQuarter ?? null,
+        institutionCount: holders.institutional.totalHolderCount ?? null,
+        top: (holders.institutional.items ?? []).slice(0, 3)
+          .map((item) => ({ name: clip(item.displayName, 40), ownershipPct: round(num(item.ownershipPct), 2) })),
+      };
+    }
+    dossier.insiderActivity = compactInsiders(
+      safe(`smart insiders ${symbol}`, ["smart", "insiders", symbol, "--non-plan-only", "--limit", "30"])?.data?.items,
+      nowMs,
+    );
+    const filings = safe(`filings list ${symbol}`, ["filings", "list", symbol, "--limit", "10"])?.data?.items ?? [];
+    dossier.recentFilings = filings
+      .filter((item) => (toMs(item.publishedAt) ?? 0) >= nowMs - 60 * DAY_MS)
+      .slice(0, 6)
+      .map((item) => ({ date: String(item.publishedAt ?? "").slice(0, 10), form: item.formType ?? item.sourceType ?? null, category: item.kind ?? null, title: clip(item.title, 120) }));
+    const chain = safe(`assets chain ${symbol}`, ["assets", "chain", symbol, "--limit", "8"])?.data?.relationships ?? [];
+    const peers = new Map();
+    for (const edge of chain) {
+      if (edge?.peerSymbol && !peers.has(edge.peerSymbol)) peers.set(edge.peerSymbol, edge.relationKind ?? null);
+    }
+    dossier.valueChain = [...peers].slice(0, 6).map(([peer, relation]) => ({ symbol: peer, relation }));
+  }
+  const classDefault = thresholds?.[dossier.assetClass] ?? DEFAULT_MOVE_THRESHOLD_PCT.equity;
+  const reference = {
+    at: new Date(nowMs).toISOString(),
+    levels: referenceLevels(structure, holding.costBasis),
+    atrPct: structure?.atrPct ?? null,
+    sentiment,
+    flow,
+    reportQuarter: dossier.ownership?.reportQuarter ?? null,
+  };
+  // A move matters when it exceeds the holding's own normal daily range.
+  const moveThresholdPct = structure?.atrPct
+    ? round(Math.min(Math.max(structure.atrPct, classDefault), classDefault * 2), 1)
+    : classDefault;
+  return { dossier, reference, moveThresholdPct };
 }
 
 // Keep a candidate when it is unseen and inside the lookback window. Scheduled
@@ -457,15 +725,20 @@ function cmdInit(flags, env) {
         "UNRESOLVED_SYMBOL",
       );
     }
-    const lastPrices = new Map((previous?.holdings ?? []).map((item) => [item.symbol, item.lastPrice ?? null]));
+    const kept = new Map((previous?.holdings ?? []).map((item) => [item.symbol, item]));
     holdings = parsed.map((item) => {
       const quoteItem = quotes.get(item.symbol);
+      const before = kept.get(item.symbol) ?? {};
       return {
         ...item,
         assetId: quoteItem.assetId ?? null,
         assetClass: quoteItem.assetClass ?? null,
         displayName: quoteItem.displayName ?? null,
-        lastPrice: lastPrices.get(item.symbol) ?? null,
+        lastPrice: before.lastPrice ?? null,
+        reference: before.reference ?? null,
+        moveThresholdPct: before.moveThresholdPct ?? null,
+        card: before.card ?? null,
+        told: before.told ?? [],
       };
     });
   }
@@ -482,6 +755,20 @@ function cmdInit(flags, env) {
       thresholds[key] = value;
     }
   }
+  let heavyPerTick = previous?.heavyPerTick ?? 5;
+  if (flags["heavy-per-tick"] !== undefined) {
+    heavyPerTick = Number(flags["heavy-per-tick"]);
+    if (!Number.isInteger(heavyPerTick) || heavyPerTick < 0 || heavyPerTick > 50) {
+      throw new CliError("--heavy-per-tick must be an integer from 0 to 50.", 1, "USAGE");
+    }
+  }
+  let heavyDailyBudget = previous?.heavyDailyBudget ?? DEFAULT_HEAVY_DAILY_BUDGET;
+  if (flags["heavy-daily-budget"] !== undefined) {
+    heavyDailyBudget = Number(flags["heavy-daily-budget"]);
+    if (!Number.isInteger(heavyDailyBudget) || heavyDailyBudget < 0) {
+      throw new CliError("--heavy-daily-budget must be a non-negative integer.", 1, "USAGE");
+    }
+  }
   const state = {
     schema: STATE_SCHEMA,
     createdAt: previous?.createdAt ?? new Date().toISOString(),
@@ -492,6 +779,9 @@ function cmdInit(flags, env) {
     channel,
     language: typeof flags.language === "string" ? flags.language : previous?.language ?? null,
     moveThresholdPct: thresholds,
+    heavyPerTick,
+    heavyDailyBudget,
+    heavyUsage: previous?.heavyUsage ?? null,
     holdings,
     lastCheckedAt: previous?.lastCheckedAt ?? null,
     ticks: previous?.ticks ?? 0,
@@ -510,8 +800,19 @@ function publicStatus(state, env) {
     channel: state.channel,
     language: state.language,
     moveThresholdPct: state.moveThresholdPct,
-    holdings: state.holdings.map(({ symbol, quantity, costBasis, assetClass, displayName }) => ({
-      symbol, quantity, costBasis, assetClass, displayName,
+    heavyPerTick: state.heavyPerTick ?? 5,
+    heavyDailyBudget: state.heavyDailyBudget ?? DEFAULT_HEAVY_DAILY_BUDGET,
+    heavyCallsToday: heavyUsedToday(state, new Date().toISOString().slice(0, 10)),
+    holdings: state.holdings.map((holding) => ({
+      symbol: holding.symbol,
+      quantity: holding.quantity,
+      costBasis: holding.costBasis,
+      assetClass: holding.assetClass,
+      displayName: holding.displayName,
+      moveThresholdPct: holding.moveThresholdPct ?? null,
+      baselineSavedAt: holding.card?.savedAt ?? null,
+      watchpoints: holding.card?.watchpoints ?? [],
+      toldCount: (holding.told ?? []).length,
     })),
     lastCheckedAt: state.lastCheckedAt,
     nextDueAt: last === null ? "now" : new Date(last + state.intervalMinutes * 60_000).toISOString(),
@@ -521,6 +822,31 @@ function publicStatus(state, env) {
   };
 }
 
+const makeSafe = (cbk, errors) => (label, args) => {
+  try {
+    return cbk(args);
+  } catch (error) {
+    if (error.exitCode === 2) throw error;
+    errors.push({ call: label, reason: error.reason ?? "CBK_CALL_FAILED" });
+    return null;
+  }
+};
+
+const URGENT_FILING_KINDS = new Set(["earn", "exec", "deal", "ma", "offer", "debt", "restr"]);
+const REBASE_FILING_KINDS = new Set(["earn", "quarter", "annual"]);
+
+export function rebaseReasons(holding, freshItems, nowMs) {
+  const reasons = [];
+  if (!holding.card) return ["NO_BASELINE"];
+  const savedAt = toMs(holding.card.savedAt);
+  if (savedAt !== null && nowMs - savedAt > CARD_MAX_AGE_DAYS * DAY_MS) reasons.push("BASELINE_STALE");
+  if ((holding.told ?? []).length >= TOLD_REBASE_AT) reasons.push("TOLD_LOG_FULL");
+  if (freshItems.some((item) => item.kind === "filing" && REBASE_FILING_KINDS.has(item.category))) {
+    reasons.push("NEW_FINANCIALS");
+  }
+  return reasons;
+}
+
 export function runPoll(state, cbk, now = new Date()) {
   const nowMs = now.getTime();
   const tickId = `t${now.toISOString().replace(/[-:.]/gu, "").slice(0, 15)}`;
@@ -528,15 +854,7 @@ export function runPoll(state, cbk, now = new Date()) {
   const firstRun = !state.lastCheckedAt;
   const errors = [];
   const coverage = [];
-  const safe = (label, args) => {
-    try {
-      return cbk(args);
-    } catch (error) {
-      if (error.exitCode === 2) throw error;
-      errors.push({ call: label, reason: error.reason ?? "CBK_CALL_FAILED" });
-      return null;
-    }
-  };
+  const safe = makeSafe(cbk, errors);
 
   const symbols = state.holdings.map((holding) => holding.symbol);
   const quotes = fetchQuotes(cbk, symbols);
@@ -544,55 +862,113 @@ export function runPoll(state, cbk, now = new Date()) {
   const holdingsOut = [];
   const ledgerKeys = [];
   const prices = {};
+  const referenceUpdates = {};
+
+  // Event cards use a heavy-quota method. Spend a bounded number per tick and
+  // rotate through the holdings so every one is covered across ticks.
+  // Stay under a daily ceiling so the watch never drains the account's heavy quota.
+  const usageDay = now.toISOString().slice(0, 10);
+  const heavyLeftToday = Math.max(0, (state.heavyDailyBudget ?? DEFAULT_HEAVY_DAILY_BUDGET) - heavyUsedToday(state, usageDay));
+  const heavyBudget = Math.max(0, Math.min(state.heavyPerTick ?? 5, symbols.length, heavyLeftToday));
+  let heavyCalls = 0;
+  const rotation = symbols.length ? (state.ticks ?? 0) % symbols.length : 0;
+  const cardSweep = new Set(
+    Array.from({ length: heavyBudget }, (_, offset) => symbols[(rotation + offset) % symbols.length]),
+  );
 
   for (const holding of state.holdings) {
-    const quoteItem = quotes.get(holding.symbol) ?? null;
-    if (quoteItem?.assetId !== undefined) symbolsByAssetId.set(Number(quoteItem.assetId), holding.symbol);
-    else if (holding.assetId) symbolsByAssetId.set(Number(holding.assetId), holding.symbol);
+    const symbol = holding.symbol;
+    const quoteItem = quotes.get(symbol) ?? null;
+    if (quoteItem?.assetId !== undefined) symbolsByAssetId.set(Number(quoteItem.assetId), symbol);
+    else if (holding.assetId) symbolsByAssetId.set(Number(holding.assetId), symbol);
     const snapshot = positionSnapshot(holding, quoteItem, state.moveThresholdPct, holding.lastPrice);
-    if (snapshot.price !== null) prices[holding.symbol] = snapshot.price;
-    else coverage.push({ symbol: holding.symbol, issue: "NO_QUOTE" });
+    if (snapshot.price !== null) prices[symbol] = snapshot.price;
+    else coverage.push({ symbol, issue: "NO_QUOTE" });
+    const dayKey = String(quoteItem?.quote?.dailyCloses?.latest?.closeAt ?? now.toISOString()).slice(0, 10);
+    const reference = holding.reference ?? null;
 
-    const candidates = [...moveCandidates(snapshot, quoteItem, tickId)];
-    const profile = safe(`assets profile ${holding.symbol}`, ["assets", "profile", holding.symbol]);
-    const brief = profile?.data?.brief ?? null;
-    if (!brief) coverage.push({ symbol: holding.symbol, issue: "NO_ASSET_BRIEF" });
-    const briefItems = briefCandidates(holding.symbol, brief);
-    candidates.push(...briefItems);
+    // 1. Market facts: today's move and levels recorded at baseline.
+    const candidates = moveCandidates(snapshot, quoteItem, tickId).map((item) => ({ ...item, urgent: true }));
+    const previousPrice = holding.lastPrice ?? num(quoteItem?.quote?.prevClose);
+    candidates.push(...levelCandidates(symbol, reference?.levels, previousPrice, snapshot.price, dayKey));
 
+    // 2. Official disclosures.
     if (snapshot.assetClass !== "crypto") {
-      const filings = safe(`filings list ${holding.symbol}`, ["filings", "list", holding.symbol, "--limit", "10"]);
-      candidates.push(...filingCandidates(holding.symbol, filings?.data?.items));
-      const insiders = safe(
-        `smart insiders ${holding.symbol}`,
-        ["smart", "insiders", holding.symbol, "--non-plan-only", "--limit", "15"],
-      );
-      candidates.push(...insiderCandidates(holding.symbol, insiders?.data?.items));
+      const filings = safe(`filings list ${symbol}`, ["filings", "list", symbol, "--limit", "10"]);
+      candidates.push(...filingCandidates(symbol, filings?.data?.items).map((item) => ({
+        ...item,
+        urgent: URGENT_FILING_KINDS.has(item.category),
+      })));
+      const insiders = safe(`smart insiders ${symbol}`, ["smart", "insiders", symbol, "--non-plan-only", "--limit", "15"]);
+      candidates.push(...insiderCandidates(symbol, insiders?.data?.items));
     }
-    const shifts = safe(`kol shifts ${holding.symbol}`, ["kol", "shifts", "--sym", holding.symbol, "--limit", "30"]);
-    candidates.push(...reversalCandidates(holding.symbol, shifts?.data?.items));
+
+    // 3. Positioning: derivatives flow and aggregate commentator stance counts.
+    const flowNow = readFlow(safe(`market flow ${symbol}`, ["market", "flow", symbol]));
+    const sentimentNow = readSentiment(safe(`kol stances ${symbol}`, ["kol", "stances", symbol, "--limit", "1"]));
+    if (reference) {
+      candidates.push(...flowCandidates(symbol, reference.flow, flowNow, dayKey));
+      candidates.push(...sentimentCandidates(symbol, reference.sentiment, sentimentNow, dayKey));
+    }
+
+    // 4. Media and synthesized event cards (budgeted heavy call).
+    if (cardSweep.has(symbol)) {
+      heavyCalls += 1;
+      const cards = safe(`scout cues ${symbol}`, ["scout", "cues", "--sym", symbol, "--limit", "30"]);
+      if (cards) candidates.push(...eventCardCandidates(symbol, cards.data?.items));
+      else coverage.push({ symbol, issue: "EVENT_CARDS_UNAVAILABLE" });
+    } else {
+      coverage.push({ symbol, issue: heavyLeftToday === 0 ? "EVENT_CARDS_DAILY_BUDGET_SPENT" : "EVENT_CARDS_SKIPPED_THIS_TICK" });
+    }
+
+    // 5. Rolling asset brief (a digest built largely from social and media posts).
+    const profile = safe(`assets profile ${symbol}`, ["assets", "profile", symbol]);
+    const brief = profile?.data?.brief ?? null;
+    if (!brief) coverage.push({ symbol, issue: "NO_ASSET_BRIEF" });
+    candidates.push(...briefCandidates(symbol, brief));
 
     const fresh = selectFresh(candidates, state.seen, floorMs);
-    // The brief exposes only the five most recent notes per kind and has no
-    // "since" filter. If a whole kind is new on a later tick, older notes may
-    // have rotated out between two polls.
     if (!firstRun && brief) {
       for (const kind of ["progress", "bullish", "bearish"]) {
         const shown = (brief[kind] ?? []).length;
         const newOfKind = fresh.filter((item) => item.kind === `brief_${kind}`).length;
         if (shown >= BRIEF_NOTE_LIMIT_PER_KIND && newOfKind >= shown) {
-          coverage.push({ symbol: holding.symbol, issue: "BRIEF_WINDOW_SATURATED", kind });
+          coverage.push({ symbol, issue: "BRIEF_WINDOW_SATURATED", kind });
         }
       }
     }
-    // Individual stance reversals are noise; hand the agent one tally per holding.
-    const reversals = fresh.filter((item) => item.kind === "kol_reversal");
+    const updates = {};
+    if (fresh.some((item) => item.updatesReference === "sentiment")) updates.sentiment = sentimentNow;
+    if (fresh.some((item) => item.updatesReference === "flow")) updates.flow = flowNow;
+    if (Object.keys(updates).length) referenceUpdates[symbol] = updates;
     ledgerKeys.push(...fresh.map((item) => item.key));
+
     holdingsOut.push({
       ...snapshot,
-      brief: brief ? { headline: brief.headline ?? null, updatedAt: brief.updatedAt ?? null } : null,
-      kolReversals: summarizeReversals(reversals),
-      items: fresh.filter((item) => item.kind !== "kol_reversal"),
+      baseline: holding.card
+        ? {
+          savedAt: holding.card.savedAt,
+          state: holding.card.state,
+          watchpoints: holding.card.watchpoints,
+          thesis: holding.card.thesis ?? null,
+          keyDates: holding.card.keyDates ?? [],
+          related: holding.card.related ?? [],
+        }
+        : null,
+      alreadyTold: (holding.told ?? []).slice(-TOLD_REBASE_AT),
+      rebaseDue: rebaseReasons(holding, fresh, nowMs),
+      flow: flowNow,
+      commentatorPositioning: { bullish: sentimentNow.bull, bearish: sentimentNow.bear },
+      urgentCount: fresh.filter((item) => item.urgent).length,
+      // Everything fresh enters the ledger, but only a couple of bullish and
+      // bearish digest notes are shown so structured sources stay in front.
+      items: ["brief_bullish", "brief_bearish"].reduce(
+        (shown, kind) => {
+          let kept = 0;
+          return shown.filter((item) => item.kind !== kind || (kept += 1) <= DIGEST_OPINION_NOTES_SHOWN);
+        },
+        fresh.map(({ alwaysFresh, updatesReference, ...item }) => item),
+      ),
     });
   }
 
@@ -614,16 +990,16 @@ export function runPoll(state, cbk, now = new Date()) {
   );
 
   const keys = [...ledgerKeys, ...portfolioItems.map((item) => item.key)];
-  const candidateCount = portfolioItems.length + holdingsOut.reduce(
-    (sum, holding) => sum + holding.items.length + (holding.kolReversals ? 1 : 0),
-    0,
-  );
   const totalValue = holdingsOut.reduce((sum, holding) => sum + (holding.positionValue ?? 0), 0);
   for (const holding of holdingsOut) {
     holding.weightPct = totalValue > 0 && holding.positionValue !== null
       ? round((holding.positionValue / totalValue) * 100, 1)
       : null;
   }
+  const count = (tier) => holdingsOut.reduce(
+    (sum, holding) => sum + holding.items.filter((item) => item.tier === tier).length,
+    0,
+  ) + portfolioItems.filter((item) => item.tier === tier).length;
   return {
     ok: true,
     tickId,
@@ -632,24 +1008,130 @@ export function runPoll(state, cbk, now = new Date()) {
     firstRun,
     channel: state.channel,
     language: state.language,
-    candidateCount,
+    candidateCount: keys.length,
+    urgentCount: holdingsOut.reduce((sum, holding) => sum + holding.urgentCount, 0),
+    sourceMix: { market: count("market"), official: count("official"), media: count("media"), digest: count("digest") },
     holdings: holdingsOut,
     portfolio: { totalValue: totalValue > 0 ? round(totalValue) : null, items: portfolioItems },
     coverage,
     errors,
-    pending: { tickId, asOf: now.toISOString(), keys, prices },
+    heavyUsage: { day: usageDay, count: heavyUsedToday(state, usageDay) + heavyCalls },
+    pending: { tickId, asOf: now.toISOString(), keys, prices, referenceUpdates },
   };
+}
+
+// Cold start: build one compact dossier per holding from every structured source.
+export function runBaseline(state, cbk, now = new Date(), onlySymbol = null) {
+  const nowMs = now.getTime();
+  const errors = [];
+  const safe = makeSafe(cbk, errors);
+  const targets = state.holdings.filter((holding) => !onlySymbol || holding.symbol === onlySymbol);
+  if (!targets.length) throw new CliError(`${onlySymbol} is not one of the holdings.`, 1, "UNKNOWN_HOLDING");
+  const quotes = fetchQuotes(cbk, state.holdings.map((holding) => holding.symbol));
+  const dossiers = [];
+  for (const holding of targets) {
+    const quoteItem = quotes.get(holding.symbol) ?? null;
+    const built = buildDossier(holding, quoteItem, cbk, safe, nowMs, state.moveThresholdPct);
+    holding.reference = built.reference;
+    holding.moveThresholdPct = built.moveThresholdPct;
+    const position = positionSnapshot(holding, quoteItem, state.moveThresholdPct, holding.lastPrice);
+    dossiers.push({ ...built.dossier, position, alreadyTold: holding.told ?? [], previousCard: holding.card ?? null });
+  }
+  const total = state.holdings.reduce((sum, holding) => {
+    const price = num(quotes.get(holding.symbol)?.quote?.price);
+    return sum + (holding.quantity && price !== null ? holding.quantity * price : 0);
+  }, 0);
+  for (const dossier of dossiers) {
+    dossier.position.weightPct = total > 0 && dossier.position.positionValue !== null
+      ? round((dossier.position.positionValue / total) * 100, 1)
+      : null;
+  }
+  const held = new Set(state.holdings.map((holding) => holding.symbol));
+  const themeOwners = new Map();
+  for (const dossier of dossiers) {
+    for (const theme of dossier.business?.themes ?? []) {
+      themeOwners.set(theme.theme, [...(themeOwners.get(theme.theme) ?? []), dossier.symbol]);
+    }
+  }
+  const macro = safe("calendar macro", ["calendar", "macro", "--days", "7", "--limit", "50"])?.data?.items ?? [];
+  const upcoming = safe(
+    "calendar upcoming",
+    ["calendar", "upcoming", "--tickers", [...held].join(","), "--days", "30", "--limit", "50"],
+  )?.data?.items ?? [];
+  return {
+    ok: true,
+    asOf: now.toISOString(),
+    holdings: dossiers,
+    portfolio: {
+      totalValue: total > 0 ? round(total) : null,
+      sharedThemes: [...themeOwners].filter(([, owners]) => owners.length > 1).map(([theme, owners]) => ({ theme, holdings: owners })),
+      holdingsLinkedByValueChain: dossiers.flatMap((dossier) => dossier.valueChain
+        .filter((edge) => held.has(edge.symbol))
+        .map((edge) => ({ from: dossier.symbol, to: edge.symbol, relation: edge.relation }))),
+      macroAhead: macro.filter((item) => item.status !== "reported" && (toMs(item.scheduledAt) ?? 0) >= nowMs)
+        .slice(0, 10)
+        .map((item) => ({ at: item.scheduledAt, title: clip(item.title, 80), forecast: item.forecast ?? null, previous: item.previous ?? null })),
+      corporateEventsAhead: upcoming.slice(0, 10),
+    },
+    errors,
+  };
+}
+
+// The agent's compact state card per holding. Saving one folds the "told" log
+// into the card, so memory stays a fixed size however long the watch runs.
+export function applyCards(state, cards, now = new Date()) {
+  const saved = [];
+  for (const holding of state.holdings) {
+    const card = cards?.[holding.symbol];
+    if (!card) continue;
+    if (typeof card.state !== "string" || !card.state.trim()) {
+      throw new CliError(`Card for ${holding.symbol} needs a "state" summary.`, 1, "CARD_INVALID");
+    }
+    const lines = (value, max, width) => (Array.isArray(value) ? value : []).slice(0, max).map((line) => clip(line, width));
+    holding.card = {
+      savedAt: now.toISOString(),
+      state: clip(card.state, 700),
+      watchpoints: lines(card.watchpoints, 6, 200),
+      thesis: card.thesis ? clip(card.thesis, 300) : holding.card?.thesis ?? null,
+      keyDates: (Array.isArray(card.keyDates) ? card.keyDates : []).slice(0, 6)
+        .map((entry) => ({ date: clip(entry?.date, 20), what: clip(entry?.what, 120) })),
+      related: lines(card.related, 8, 15),
+    };
+    holding.told = [];
+    saved.push(holding.symbol);
+  }
+  if (!saved.length) throw new CliError("No card matched a holding symbol.", 1, "CARD_INVALID");
+  return saved;
+}
+
+function cmdBaseline(flags, env) {
+  const state = loadState(env);
+  const only = typeof flags.symbol === "string" ? flags.symbol.toUpperCase() : null;
+  const report = runBaseline(state, makeCbk(env, state.server), new Date(), only);
+  writeJsonAtomic(statePath(env), state);
+  return report;
+}
+
+function cmdRemember(flags, env) {
+  if (typeof flags.file !== "string") throw new CliError("remember needs --file <cards.json>.", 1, "USAGE");
+  const state = loadState(env);
+  const saved = applyCards(state, JSON.parse(readFileSync(flags.file, "utf-8")));
+  writeJsonAtomic(statePath(env), state);
+  return { ok: true, saved };
 }
 
 function cmdPoll(flags, env) {
   const state = loadState(env);
   const result = runPoll(state, makeCbk(env, state.server));
-  const { pending, ...report } = result;
+  const { pending, heavyUsage, ...report } = result;
+  // Heavy calls are spent whether or not this tick is acknowledged.
+  state.heavyUsage = heavyUsage;
+  writeJsonAtomic(statePath(env), state);
   writeJsonAtomic(pendingPath(env), pending);
   return report;
 }
 
-export function applyAck(state, pending, nowMs = Date.now()) {
+export function applyAck(state, pending, nowMs = Date.now(), told = {}) {
   const stamp = pending.asOf;
   for (const key of pending.keys) state.seen[key] = stamp;
   const cutoff = nowMs - SEEN_RETENTION_DAYS * DAY_MS;
@@ -659,6 +1141,12 @@ export function applyAck(state, pending, nowMs = Date.now()) {
   }
   for (const holding of state.holdings) {
     if (pending.prices?.[holding.symbol] !== undefined) holding.lastPrice = pending.prices[holding.symbol];
+    const updates = pending.referenceUpdates?.[holding.symbol];
+    if (updates && holding.reference) Object.assign(holding.reference, updates);
+    const line = told?.[holding.symbol];
+    if (typeof line === "string" && line.trim()) {
+      holding.told = [...(holding.told ?? []), { at: stamp, text: clip(line, 220) }].slice(-TOLD_LOG_LIMIT);
+    }
   }
   state.lastCheckedAt = stamp;
   state.ticks = (state.ticks ?? 0) + 1;
@@ -673,10 +1161,17 @@ function cmdAck(flags, env) {
   if (typeof flags.tick !== "string" || flags.tick !== pending.tickId) {
     throw new CliError(`--tick must match the latest poll (${pending.tickId}).`, 1, "TICK_MISMATCH");
   }
-  const state = applyAck(loadState(env), pending);
+  const told = typeof flags["told-file"] === "string" ? JSON.parse(readFileSync(flags["told-file"], "utf-8")) : {};
+  const state = applyAck(loadState(env), pending, Date.now(), told);
   writeJsonAtomic(statePath(env), state);
   rmSync(file, { force: true });
-  return { ok: true, acknowledged: pending.keys.length, lastCheckedAt: state.lastCheckedAt, ticks: state.ticks };
+  return {
+    ok: true,
+    acknowledged: pending.keys.length,
+    toldRecorded: Object.keys(told).filter((symbol) => state.holdings.some((holding) => holding.symbol === symbol)),
+    lastCheckedAt: state.lastCheckedAt,
+    ticks: state.ticks,
+  };
 }
 
 function cmdReset(flags, env) {
@@ -761,9 +1256,12 @@ async function cmdNotify(flags, env) {
 const USAGE = `usage: portfolio_watch.mjs <command> [flags]
   init    --holdings NVDA:10@120,TSLA:5,BTC [--interval 4h] [--channel chat|telegram|host]
           [--language <tag>] [--equity-move-pct 4] [--crypto-move-pct 6] [--server <web_origin>]
+          [--heavy-per-tick 5] [--heavy-daily-budget 60]
   status
+  baseline [--symbol NVDA]        multi-source cold-start dossier (compact)
+  remember --file <cards.json>    store the compact state card per holding
   poll
-  ack     --tick <tickId>
+  ack     --tick <tickId> [--told-file <told.json>]
   notify  --channel telegram [--text-file <path>]   (reads the message from stdin otherwise)
   reset   [--all]`;
 
@@ -772,6 +1270,8 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   switch (command) {
     case "init": return cmdInit(flags, env);
     case "status": return publicStatus(loadState(env), env);
+    case "baseline": return cmdBaseline(flags, env);
+    case "remember": return cmdRemember(flags, env);
     case "poll": return cmdPoll(flags, env);
     case "ack": return cmdAck(flags, env);
     case "notify": return cmdNotify(flags, env);

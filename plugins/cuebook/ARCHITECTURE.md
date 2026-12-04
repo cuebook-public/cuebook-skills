@@ -22,7 +22,7 @@ Cuebook exposes **exactly five** public Skills:
 2. `variant-hunter` — Institutional consensus-vs-fact collision workflow producing citation-backed Variant View Desk Notes and manual falsification checkpoints.
 3. `chain-dispersion` — SEC 10-K value-chain transmission (`pure` / `meaningful` purity) and second-order laggard screening.
 4. `morning-desk-brief` — Pre-market watchlist, overnight 8-K, non-plan Form 4, KOL reversal, and macro/catalyst desk brief.
-5. `portfolio-watch` — Holdings companion: the user states positions, a check cadence, and a delivery channel; a bundled local helper sweeps non-heavy read methods, keeps a seen-item ledger on the user's machine, and surfaces only new items for the agent to judge and deliver.
+5. `portfolio-watch` — Holdings companion: the user states positions, a check cadence, and a delivery channel; a bundled local helper builds a compact multi-source dossier and state card per holding at cold start, keeps a seen-item ledger on the user's machine, and on each check surfaces only new items, ranked by source tier, for the agent to judge against the stored watchpoints and deliver.
 
 All retired Frame visual authoring modules, community skill submission flows,
 Playwright/Chromium dependencies, and remote `/mcp` descriptors remain deleted
@@ -34,7 +34,7 @@ and blocked by `validate_cuebook_plugin.mjs` and `validate_skill_closure.mjs`.
 2. **User-confirmed installation**: Agents check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`) and must obtain explicit user confirmation before executing `curl -fsSL <install_script_url> | sh`.
 3. **Zero-secret Split-Flow login**: Agents start device login with `cbk auth login --no-wait --json`, display only `verificationUrl` and `userCode`, wait for user confirmation on `/cli/auth`, and finalize with `cbk auth login --complete --json`. Raw `deviceCode`, `cbk_at_*`, `cbk_rt_*`, and `cbk_pat_*` secrets are never echoed.
 4. **Strictly read-only surface**: All 28 catalog methods across the 9 domains carry `risk: "read"` and require `:read` scopes only. Retired watch and full-text EDGAR scan commands remain blocked by `validate_cuebook_plugin.mjs`.
-5. **Local-only holdings and user-owned messaging**: `portfolio-watch` stores holdings, quantities, cost basis, and its seen ledger only in `~/.cuebook-portfolio-watch/`; only ticker symbols reach Cuebook. Telegram delivery uses a bot the user creates, with credentials read from the user's environment or a private `notify.env`; no token is requested, echoed, or stored by a Skill, and recurring checks never call heavy-quota methods.
+5. **Local-only holdings and user-owned messaging**: `portfolio-watch` stores holdings, quantities, cost basis, state cards, and its seen ledger only in `~/.cuebook-portfolio-watch/`; only ticker symbols reach Cuebook. Telegram delivery uses a bot the user creates, with credentials read from the user's environment or a private `notify.env`; no token is requested, echoed, or stored by a Skill, and recurring checks spend heavy-quota calls only on `scout cues` event coverage, inside a per-check and a daily budget.
 
 ## Drift Gates
 

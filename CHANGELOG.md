@@ -5,12 +5,19 @@
 - Added a fifth public Agent Skill, `portfolio-watch`: the user states the
   positions they hold, a check cadence, and a delivery channel (chat, their own
   Telegram bot, or a host-native Telegram/WhatsApp channel). A bundled
-  zero-dependency helper sweeps non-heavy read methods (`assets profile`
-  briefs, `filings list`, non-plan `smart insiders`, `kol shifts`,
-  `calendar macro` / `calendar upcoming`, `scout hot`, `market quote`), keeps a
-  local seen-item ledger so nothing is alerted twice, and leaves judgment and
-  wording to the agent. Holdings never leave the machine and no messaging token
-  enters a conversation.
+  zero-dependency helper builds a compact multi-source cold-start dossier per
+  holding (`assets profile` / `financials` / `chain`, `market technicals` /
+  `flow`, `smart holders` / `insiders`, `filings list`, `kol stances` counts),
+  stores an agent-written state card with watchpoints, and on each check
+  returns only unseen items ranked by source tier (market, official, media,
+  digest) with urgent ones flagged: filings, non-plan insider trades, price
+  moves scaled to the holding's own range, stored levels crossed, positioning
+  shifts, macro prints, and event coverage from a budgeted number of
+  `scout cues` calls. Individual commentator posts and source links are left
+  out. A local ledger guarantees nothing is alerted twice, the state card is
+  rewritten when it goes stale, and judgment and wording stay with the agent.
+  Holdings never leave the machine and no messaging token enters a
+  conversation.
 - Migrated the repository to the Cuebook OpenCLI (`cbk >= 0.2.0`) architecture:
   retired the legacy Frame visual authoring modules, community skill submission
   flow, Playwright/Chromium dependencies, OpenAI MCP submission packet, Hermes

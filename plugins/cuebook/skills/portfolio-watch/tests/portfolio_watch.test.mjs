@@ -10,6 +10,9 @@ import {
   CliError,
   STATE_SCHEMA,
   applyAck,
+  applyCards,
+  compactStructure,
+  runBaseline,
   lookbackFloorMs,
   parseHoldings,
   parseInterval,
@@ -82,11 +85,22 @@ function world(overrides = {}) {
       ],
     },
     insiders: { NVDA: [{ id: "i-planned", planned: true, filedAt: "2026-12-04T01:00:00Z", side: "sell" }] },
-    shifts: {
-      BTC: [
-        { settlementId: "s-1", displayName: "Alpha", fromDirection: "bullish", closedAt: "2026-12-04T08:00:00Z" },
-        { settlementId: "s-2", displayName: "Beta", fromDirection: "bullish", closedAt: "2026-12-04T07:00:00Z" },
+    stances: { NVDA: { bullishCount: 60, bearishCount: 40 }, BTC: { bullishCount: 70, bearishCount: 30 } },
+    flow: { NVDA: { putCallOiRatio: 0.8 }, BTC: { fundingAnnualPct: 11 } },
+    cards: {
+      NVDA: [
+        { id: "c-1", cardKind: "synthesized_event", title: "Hearing recap", summary: "Three hours of testimony.", occurredAt: "2026-12-04T10:00:00Z", symbols: ["NVDA", "AMD"] },
+        { id: "c-2", cardKind: "kol_view", title: "", summary: "Someone: I think it goes up.", occurredAt: "2026-12-04T11:00:00Z", symbols: ["NVDA"] },
       ],
+    },
+    technicals: {
+      NVDA: {
+        asOfDay: "2026-12-03", trend: "falling", lastClose: 149, sma20: 159, sma50: 196, sma200: 202, rsi14: 39.2, atrPct: 5.5,
+        supports: [{ label: "S1", low: 140, high: 144, touches: 3 }],
+        resistances: [{ label: "R1", low: 158, high: 165, touches: 2 }],
+        closeHistory: [{ day: "a", close: 240 }, { day: "b", close: 125 }, { day: "c", close: 149 }],
+        chart: { bars: new Array(75).fill({ close: 1 }) },
+      },
     },
     macro: [
       { releaseKey: "m-1", title: "Jobs report", status: "scheduled", scheduledAt: "2026-12-04T13:30:00Z" },
@@ -114,7 +128,13 @@ function fakeCbk(data, calls = []) {
     if (domain === "assets" && action === "profile") return { data: { brief: data.briefs[symbol] ?? null } };
     if (domain === "filings") return { data: { items: data.filings[symbol] ?? [] } };
     if (domain === "smart") return { data: { items: data.insiders[symbol] ?? [] } };
-    if (domain === "kol") return { data: { items: data.shifts[symbol] ?? [] } };
+    if (domain === "kol") return { data: data.stances[symbol] ?? {} };
+    if (domain === "market" && action === "flow") return { data: data.flow[symbol] ?? {} };
+    if (domain === "market" && action === "technicals") return { data: { structure: data.technicals[symbol] ?? null } };
+    if (domain === "scout" && action === "cues") return { data: { items: data.cards[symbol] ?? [] } };
+    if (domain === "assets" && action === "financials") return { data: { quarterly: [], recentEarnings: [], valuation: {} } };
+    if (domain === "assets" && action === "chain") return { data: { relationships: [{ peerSymbol: "CRWV", relationKind: "customer" }] } };
+    if (domain === "smart" && action === "holders") return { data: { shareholders: { institutional: { items: [], totalHolderCount: 0, latestReportQuarter: null } } } };
     if (domain === "calendar" && action === "macro") return { data: { items: data.macro } };
     if (domain === "calendar" && action === "upcoming") return { data: { items: [] } };
     if (domain === "scout" && action === "hot") return { data: { items: data.hot } };
@@ -145,7 +165,7 @@ test("parses polling intervals and rejects sub-15-minute cadences", () => {
   assert.throws(() => parseInterval("soon"), /must look like/u);
 });
 
-test("first poll returns a 24-hour baseline and only uses non-heavy read methods", () => {
+test("first poll mixes official, media, and digest sources and drops single commentator posts", () => {
   const calls = [];
   const report = runPoll(baseState(), fakeCbk(world(), calls), NOW);
   assert.equal(report.firstRun, true);
@@ -153,22 +173,112 @@ test("first poll returns a 24-hour baseline and only uses non-heavy read methods
   assert.deepEqual(kinds(report), [
     "NVDA:brief_bearish",
     "NVDA:brief_progress",
+    "NVDA:event_card",
     "NVDA:filing",
     "macro_reported",
     "macro_upcoming",
     "narrative_event",
   ]);
-  const btc = report.holdings.find((holding) => holding.symbol === "BTC");
-  assert.deepEqual(
-    { total: btc.kolReversals.total, closedBullish: btc.kolReversals.closedBullish },
-    { total: 2, closedBullish: 2 },
-  );
-  assert.deepEqual(report.coverage, [{ symbol: "BTC", issue: "NO_ASSET_BRIEF" }]);
   const nvda = report.holdings.find((holding) => holding.symbol === "NVDA");
+  assert.equal(nvda.items.find((item) => item.kind === "event_card").key, "card:c-1");
+  assert.equal(nvda.items.find((item) => item.kind === "filing").urgent, true);
+  assert.ok(nvda.items.every((item) => !("sourceUrl" in item)));
+  assert.deepEqual(nvda.rebaseDue, ["NO_BASELINE"]);
   assert.equal(nvda.positionValue, 1500);
   assert.equal(nvda.unrealizedPnlPct, 50);
-  assert.ok(!calls.some((call) => /^(?:pack|scout cues|scout web|scout odds)\b/u.test(call)));
+  assert.deepEqual(report.sourceMix, { market: 0, official: 3, media: 1, digest: 3 });
+  assert.deepEqual(report.coverage, [{ symbol: "BTC", issue: "NO_ASSET_BRIEF" }]);
+  assert.ok(!calls.some((call) => /^(?:pack|scout web|scout odds)\b/u.test(call)));
   assert.ok(!calls.some((call) => call.startsWith("filings list BTC") || call.startsWith("smart insiders BTC")));
+});
+
+test("event cards use a bounded, rotating heavy-call budget per tick", () => {
+  const state = baseState();
+  state.heavyPerTick = 1;
+  const first = [];
+  runPoll(state, fakeCbk(world(), first), NOW);
+  assert.deepEqual(first.filter((call) => call.startsWith("scout cues")).map((call) => call.split(" ")[3]), ["NVDA"]);
+  state.ticks = 1;
+  const second = [];
+  const report = runPoll(state, fakeCbk(world(), second), NOW);
+  assert.deepEqual(second.filter((call) => call.startsWith("scout cues")).map((call) => call.split(" ")[3]), ["BTC"]);
+  assert.ok(report.coverage.some((entry) => entry.symbol === "NVDA" && entry.issue === "EVENT_CARDS_SKIPPED_THIS_TICK"));
+  assert.deepEqual(report.heavyUsage, { day: "2026-12-04", count: 1 });
+
+  // A daily ceiling keeps the watch from draining the account's heavy quota.
+  state.heavyPerTick = 5;
+  state.heavyDailyBudget = 3;
+  state.heavyUsage = { day: "2026-12-04", count: 2 };
+  const third = [];
+  const capped = runPoll(state, fakeCbk(world(), third), NOW);
+  assert.equal(third.filter((call) => call.startsWith("scout cues")).length, 1);
+  assert.deepEqual(capped.heavyUsage, { day: "2026-12-04", count: 3 });
+  state.heavyUsage = capped.heavyUsage;
+  const fourth = [];
+  const spent = runPoll(state, fakeCbk(world(), fourth), NOW);
+  assert.equal(fourth.filter((call) => call.startsWith("scout cues")).length, 0);
+  assert.ok(spent.coverage.every((entry) => entry.issue !== "EVENT_CARDS_SKIPPED_THIS_TICK"));
+  assert.ok(spent.coverage.some((entry) => entry.issue === "EVENT_CARDS_DAILY_BUDGET_SPENT"));
+  // Yesterday's usage does not count against today.
+  state.heavyUsage = { day: "2026-12-03", count: 99 };
+  assert.equal(runPoll(state, fakeCbk(world()), NOW).heavyUsage.count, 2);
+});
+
+test("cold-start baseline compacts every structured source and sets per-holding references", () => {
+  const state = baseState();
+  const report = runBaseline(state, fakeCbk(world()), NOW);
+  const nvda = report.holdings.find((holding) => holding.symbol === "NVDA");
+  assert.equal(nvda.priceStructure.oneYearHigh, 240);
+  assert.equal(nvda.priceStructure.pctBelowOneYearHigh, 37.9);
+  assert.ok(!("chart" in nvda.priceStructure) && !("closeHistory" in nvda.priceStructure));
+  assert.deepEqual(nvda.valueChain, [{ symbol: "CRWV", relation: "customer" }]);
+  assert.deepEqual(nvda.commentatorPositioning, { bullish: 60, bearish: 40 });
+  assert.equal(nvda.flow.fundingAnnualPct, null);
+  assert.ok(JSON.stringify(report).length < 8000);
+  // A move must exceed the holding's own daily range (ATR 5.5%) rather than the 4% class default.
+  assert.equal(state.holdings[0].moveThresholdPct, 5.5);
+  assert.deepEqual(
+    state.holdings[0].reference.levels.map((level) => level.name),
+    ["support S1", "resistance R1", "200-day average", "one-year low", "your cost"],
+  );
+  assert.equal(compactStructure(null), null);
+});
+
+test("increments are judged against the baseline: level crosses, positioning shifts, and told-log compaction", () => {
+  const state = baseState();
+  runBaseline(state, fakeCbk(world()), NOW);
+  applyCards(state, {
+    NVDA: { state: "Down 37% from the high after the hearing.", watchpoints: ["Loses support S1 at 140", "10-Q filed on time"], thesis: "AI capex", related: ["CRWV"] },
+  }, NOW);
+  const first = runPoll(state, fakeCbk(world()), NOW);
+  assert.deepEqual(first.holdings[0].baseline.watchpoints, ["Loses support S1 at 140", "10-Q filed on time"]);
+  assert.deepEqual(first.holdings[0].rebaseDue, []);
+  applyAck(state, first.pending, NOW.getTime(), { NVDA: "Told: hearing fallout and the 8-K." });
+  assert.equal(state.holdings[0].told.length, 1);
+
+  const later = new Date("2026-12-04T16:00:00.000Z");
+  const moved = world({
+    quotes: [quote("NVDA", 57, "equity", 139, 149), quote("BTC", 1, "crypto", 51000, 52000)],
+    stances: { NVDA: { bullishCount: 45, bearishCount: 55 }, BTC: { bullishCount: 70, bearishCount: 30 } },
+    flow: { NVDA: { putCallOiRatio: 1.2 }, BTC: { fundingAnnualPct: -3 } },
+  });
+  const second = runPoll(state, fakeCbk(moved), later);
+  const nvdaKinds = second.holdings[0].items.map((item) => item.kind).sort();
+  assert.deepEqual(nvdaKinds, ["flow_shift", "level_cross", "price_move", "sentiment_shift"]);
+  assert.equal(second.holdings[0].items.find((item) => item.kind === "level_cross").level, "support S1");
+  assert.deepEqual(second.holdings[1].items.map((item) => item.kind), ["flow_shift"]);
+  assert.deepEqual(second.holdings[0].alreadyTold.map((entry) => entry.text), ["Told: hearing fallout and the 8-K."]);
+  applyAck(state, second.pending, later.getTime());
+  assert.deepEqual(state.holdings[0].reference.sentiment, { bull: 45, bear: 55 });
+  const third = runPoll(state, fakeCbk(moved), new Date("2026-12-04T17:00:00.000Z"));
+  assert.equal(third.candidateCount, 0);
+
+  state.holdings[0].told = new Array(8).fill({ at: NOW.toISOString(), text: "x" });
+  assert.deepEqual(runPoll(state, fakeCbk(moved), later).holdings[0].rebaseDue, ["TOLD_LOG_FULL"]);
+  applyCards(state, { NVDA: { state: "Rewritten.", watchpoints: [] } }, later);
+  assert.equal(state.holdings[0].told.length, 0);
+  assert.equal(state.holdings[0].card.thesis, "AI capex");
+  assert.throws(() => applyCards(state, { NVDA: { watchpoints: [] } }), (error) => error.reason === "CARD_INVALID");
 });
 
 test("acknowledged items never come back, and only genuinely new items surface next tick", () => {
@@ -230,7 +340,7 @@ test("authentication failures abort the poll with exit code 2; other failures ar
   assert.throws(() => runPoll(baseState(), denied, NOW), (error) => error.exitCode === 2);
 
   const flaky = (args) => {
-    if (args[0] === "kol") throw new CliError("cbk kol shifts failed (UPSTREAM).", 1, "UPSTREAM");
+    if (args[0] === "kol") throw new CliError("cbk kol stances failed (UPSTREAM).", 1, "UPSTREAM");
     return fakeCbk(world())(args);
   };
   const report = runPoll(baseState(), flaky, NOW);

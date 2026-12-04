@@ -6,21 +6,27 @@ How `portfolio-watch` becomes recurring on each host, and how alerts reach Teleg
 
 What Cuebook produces sets the useful range:
 
-- The per-asset brief returned by `cbk assets profile` exposes the five newest notes per kind (`progress`, `bullish`, `bearish`) with no "since" filter. Heavily covered names add roughly 10 to 15 progress notes a day, so five notes span a few hours.
+- Prices, derivatives flow, and positioning counts are live on every check.
 - Filings, non-plan insider trades, and macro prints arrive a few times a week per name.
+- Event coverage (`cbk scout cues`) returns the 30 newest cards per asset with no "since" filter. On the busiest names that window turns over in well under an hour, so the helper keeps only synthesized coverage and drops individual posts; the watch still sees the events but not every card.
+- The per-asset brief (`cbk assets profile`) exposes the five newest notes per kind. Heavily covered names add roughly 10 to 15 progress notes a day.
 
 | Cadence | Fits | Note |
 | --- | --- | --- |
-| Every 4 hours (default) | Most holders | Catches nearly every brief note on busy names |
-| Hourly | Active traders, event days | Finest cadence that still returns something new; below this the brief rarely changes |
-| Daily | Long-term holders, quiet names | On heavily covered names some notes rotate out between checks (`BRIEF_WINDOW_SATURATED`) |
+| Every 4 hours (default) | Most holders | Six checks a day; event coverage for up to five holdings per check stays inside the default daily budget |
+| Hourly | Active traders, event days | Lower `--heavy-per-tick` to 2, or raise `--heavy-daily-budget` if the account's heavy limit allows |
+| Daily | Long-term holders, quiet names | On heavily covered names some digest notes rotate out between checks (`BRIEF_WINDOW_SATURATED`) |
 
-The helper accepts intervals from `15m` up. One check costs about one call per portfolio plus three to four non-heavy calls per holding, far inside the per-minute read limit shown by `cbk whoami --json` (`data.quotas`).
+The helper accepts intervals from `15m` up. One check costs about four calls per portfolio plus five light calls per holding, far inside the per-minute read limit shown by `cbk whoami --json` (`data.quotas.readRpmLimit`), plus the budgeted heavy calls for event coverage (`data.quotas.heavyDailyLimit`; the helper stops at `--heavy-daily-budget`, 60 by default, so the user's own research keeps the rest).
+
+## When the Computer Is Off
+
+Checks run only while the host that schedules them is running. That is the user's choice to make, so say it once at setup, politely and without alarm: when the host is closed the watch pauses, and the next check picks up everything since the last one, so nothing is skipped, only delayed. For alerts that have to arrive in real time regardless of the computer, the Cuebook mobile app provides push alerts; suggest turning those on alongside this watch.
 
 ## The Prompt to Schedule
 
 ```text
-Run one portfolio-watch check: use the portfolio-watch Skill, poll, alert me only if something new affects my holdings, then acknowledge the tick.
+Run one portfolio-watch check: use the portfolio-watch Skill, poll, alert me only if something new affects my holdings or watchpoints, then acknowledge the tick.
 ```
 
 ## Host Matrix
@@ -45,7 +51,7 @@ Operating-system scheduler pattern (cron, launchd, systemd timers) for hosts wit
 0 */4 * * *  cd "$HOME" && <host non-interactive command> "<prompt>"
 ```
 
-Tell the user the truth about durability for their host in one sentence before finishing setup. Do not describe a session-scoped loop as "always on".
+Tell the user in one sentence what keeps the checks running on their host before finishing setup. Do not describe a session-scoped loop as "always on".
 
 ## Telegram With the User's Own Bot
 

@@ -606,6 +606,8 @@ export function validate(pluginRoot, options = {}) {
   const portfolioScriptBody = existsSync(portfolioScript) ? readFileSync(portfolioScript, "utf-8") : "";
   check(
     portfolioBody.includes("scripts/portfolio_watch.mjs init")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs baseline")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs remember")
       && portfolioBody.includes("scripts/portfolio_watch.mjs poll")
       && portfolioBody.includes("scripts/portfolio_watch.mjs ack")
       && portfolioBody.includes("scripts/portfolio_watch.mjs notify --channel telegram")
@@ -613,24 +615,32 @@ export function validate(pluginRoot, options = {}) {
       && portfolioBody.includes("cbk filings list")
       && portfolioBody.includes("cbk smart insiders")
       && portfolioBody.includes("--non-plan-only")
-      && portfolioBody.includes("cbk kol shifts")
+      && portfolioBody.includes("cbk kol stances")
       && portfolioBody.includes("cbk calendar macro")
       && portfolioBody.includes("cbk market quote")
+      && portfolioBody.includes("cbk market technicals")
+      && portfolioBody.includes("cbk assets financials")
+      && portfolioBody.includes("cbk scout cues")
+      && portfolioBody.includes("--heavy-daily-budget")
+      && portfolioBody.includes("watchpoints")
+      && portfolioBody.includes("Do not include source links")
       && portfolioBody.includes("references/alert-playbook.md")
       && portfolioBody.includes("references/scheduling-and-delivery.md")
-      && portfolioBody.includes("Never ask the user to paste a bot token")
-      && portfolioBody.includes("citations"),
+      && portfolioBody.includes("Never ask the user to paste a bot token"),
     "PORTFOLIO_WATCH_CONTRACT",
     "skills/portfolio-watch/SKILL.md",
-    "portfolio-watch must drive the bundled helper (init, poll, ack, notify), sweep asset briefs, filings, non-plan insiders, KOL shifts, macro, and quotes, link its playbook and scheduling references, and keep messaging tokens out of the conversation.",
+    "portfolio-watch must drive the bundled helper (init, baseline, remember, poll, ack, notify), build its cold start from profile, financials, technicals, filings, non-plan insiders, aggregate stances, macro, and quotes, judge increments against stored watchpoints, budget scout cues, omit source links, link its playbook and scheduling references, and keep messaging tokens out of the conversation.",
   );
   check(
     portfolioScriptBody.length > 0
-      && !/\["(?:pack|scout)",\s*"(?:\+?ticker|\+?story|\+?variant|cues|web|odds)"/u.test(portfolioScriptBody)
+      && !/\["(?:pack|scout)",\s*"(?:\+?ticker|\+?story|\+?variant|web|odds)"/u.test(portfolioScriptBody)
+      && !/\["kol",\s*"shifts"/u.test(portfolioScriptBody)
+      && !/sourceUrl/u.test(portfolioScriptBody)
+      && portfolioScriptBody.includes("DEFAULT_HEAVY_DAILY_BUDGET")
       && !/cbk_(?:at|rt|pat)_/u.test(portfolioScriptBody),
     "PORTFOLIO_WATCH_HELPER",
     "skills/portfolio-watch/scripts/portfolio_watch.mjs",
-    "The portfolio-watch helper must exist, keep heavy-quota methods (pack, scout cues/web/odds) out of the recurring sweep, and never reference Cuebook token prefixes.",
+    "The portfolio-watch helper must exist, keep pack and scout web/odds out of the recurring sweep, budget scout cues per day, relay neither individual commentator shifts nor source URLs, and never reference Cuebook token prefixes.",
   );
 
   // 6. Release manifest, Hermes well-known index, and bundled plugin assets.

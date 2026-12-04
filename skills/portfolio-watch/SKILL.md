@@ -1,13 +1,13 @@
 ---
 name: portfolio-watch
-description: Holdings companion workflow via Cuebook OpenCLI (cbk). The user states the stocks and crypto they hold (quantity and cost optional), picks a check frequency and a delivery channel (this chat, their own Telegram bot, or a host-native Telegram/WhatsApp channel), and the Skill then sweeps Cuebook asset briefs, filings, non-plan insider trades, KOL stance reversals, macro prints, and price moves on that cadence, alerting only when something new touches a position and never repeating an item.
+description: Holdings companion workflow via Cuebook OpenCLI (cbk). The user states the stocks and crypto they hold (quantity and cost optional), picks a check frequency and a delivery channel (this chat, their own Telegram bot, or a host-native Telegram/WhatsApp channel). The Skill first explains where each position stands from filings, financials, price structure, ownership, insider activity, positioning, and event coverage, agrees on what to watch, then checks Cuebook on that cadence and alerts only when something new touches a position or one of those watchpoints, never repeating an item.
 license: MIT. See LICENSE in the repository root.
-compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.2.0). Read-only against Cuebook; keeps holdings and a seen-item ledger in a local file. Recurring checks need a host scheduler (falls back to on-demand checks). Never installs cbk, approves auth, or handles messaging tokens without explicit user action.
+compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.2.0). Read-only against Cuebook; keeps holdings, a compact state card per holding, and a seen-item ledger in a local file. Recurring checks need a host scheduler (falls back to on-demand checks). Never installs cbk, approves auth, or handles messaging tokens without explicit user action.
 ---
 
 # Portfolio Watch (Holdings Companion)
 
-Keep watch over the positions a user actually holds. On every check, read what is new in Cuebook for each holding, decide whether it changes anything for that position, and either send a short alert that says what happened and why it matters to this position, or stay quiet.
+Keep watch over the positions a user actually holds. Start by telling them where each position stands and what would change that picture. Then, on every check, read what is new in Cuebook, compare it with that picture, and either send a short alert that says what happened and which of their judgments it touches, or stay quiet.
 
 The pain this solves: an investor cannot read everything about everything they own, and generic news feeds do not know what they hold. The value is the filter, so silence on a quiet day is a correct result.
 
@@ -30,52 +30,94 @@ Read `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-com
 
 ## 2. Setup Conversation
 
-Collect exactly three things. Ask only for what the user has not already said.
+Collect three things, plus one optional. Ask only for what the user has not already said.
 
 1. **Holdings**: tickers for stocks, ETFs, and crypto. Quantity and average cost are optional; with them, alerts can state position size, today's dollar impact, and distance from cost. Accept free text ("40 NVDA at 118, some TSLA, 0.35 BTC") and normalize it to `SYMBOL[:QTY][@COST]`.
-2. **Frequency**: how often to check. Offer `every 4 hours` as the default, `hourly` for an active trader, `daily` for a long-term holder. See the cadence notes in [Scheduling & Delivery](references/scheduling-and-delivery.md) before promising anything faster than hourly.
+2. **Frequency**: how often to check. Offer `every 4 hours` as the default, `hourly` for an active trader, `daily` for a long-term holder. See the cadence notes in [Scheduling & Delivery](references/scheduling-and-delivery.md).
 3. **Delivery**: `chat` (answer in this conversation), `telegram` (the user's own bot), or `host` (the host already talks to the user over Telegram or WhatsApp). If the user wants Telegram or WhatsApp, follow the guide in [Scheduling & Delivery](references/scheduling-and-delivery.md); until it is connected, deliver in chat.
+4. **Why they hold it (optional, ask once)**: one sentence per holding if they want to give it ("AI capex keeps growing", "long-term store of value"). It sharpens what counts as relevant. If they skip it, carry on.
 
-Then register the watch with the bundled helper (`<skill_dir>` is the directory that contains this `SKILL.md`):
+Register the watch with the bundled helper (`<skill_dir>` is the directory that contains this `SKILL.md`):
 
 ```bash
 node <skill_dir>/scripts/portfolio_watch.mjs init --holdings "NVDA:40@118,TSLA:15,BTC:0.35@61000" --interval 4h --channel chat [--language <user language tag>] [--server <web_origin>]
 ```
 
 - `init` resolves every symbol through `cbk market quote`. On `UNRESOLVED_SYMBOL`, find the exact symbol with `cbk assets search "<name>" --json` and confirm with the user before retrying; never guess between similarly named assets.
-- Re-running `init` with new flags changes holdings, frequency, or delivery and keeps the seen ledger. `status` shows the current setup; `reset` clears the ledger; `reset --all` removes everything.
-- Quantities and cost stay in `~/.cuebook-portfolio-watch/state.json` on the user's machine. Only ticker symbols are sent to Cuebook.
+- Re-running `init` with new flags changes holdings, frequency, or delivery and keeps the ledger and state cards. `status` shows the current setup; `reset` clears the ledger; `reset --all` removes everything.
+- Quantities, cost, and the user's reasons stay in `~/.cuebook-portfolio-watch/state.json` on the user's machine. Only ticker symbols are sent to Cuebook.
 
-Finish setup by running one check immediately (section 4) so the user sees a baseline of the last 24 hours, then arrange the recurring schedule (section 3).
+Then run the cold start (section 3) and arrange the recurring schedule (section 4).
 
-## 3. Making It Recur
+## 3. Cold Start: Explain Where Things Stand, Agree on What to Watch
 
-A Skill cannot wake itself. Recurrence comes from the host's scheduler, and what is available differs per host. Follow the host table in [Scheduling & Delivery](references/scheduling-and-delivery.md), schedule this standard prompt at the chosen cadence, and tell the user plainly what keeps it alive (for example "this only runs while this session stays open"):
+The first run does two jobs: it gives the user a clear picture of each position today, and it fixes what later checks compare against.
+
+1. **Build the picture**:
+   ```bash
+   node <skill_dir>/scripts/portfolio_watch.mjs baseline > /tmp/cbk-portfolio-watch-baseline.json
+   node <skill_dir>/scripts/portfolio_watch.mjs poll > /tmp/cbk-portfolio-watch-tick.json
+   ```
+   `baseline` returns a compact dossier per holding (a few kilobytes each, already reduced from much larger responses): `business` (`cbk assets profile`), `financials` and next earnings date (`cbk assets financials`), `priceStructure` with trend, averages, support and resistance, and the one-year range (`cbk market technicals`), `flow` (`cbk market flow`), `commentatorPositioning` as bullish/bearish counts (`cbk kol stances`), `ownership` (`cbk smart holders`), `insiderActivity` (`cbk smart insiders --non-plan-only`), `recentFilings` (`cbk filings list`), `valueChain` (`cbk assets chain`), and the user's `position`. `portfolio` adds shared themes, holdings linked through the value chain, and macro and corporate dates ahead (`cbk calendar macro`, `cbk calendar upcoming`). The first `poll` adds what happened in the last 24 hours.
+2. **Tell the user where each position stands**, following "Cold-Start Briefing" in the [Alert Playbook](references/alert-playbook.md): one short block per holding built from several different sources, then the portfolio-level view (concentration, shared exposure, dates ahead).
+3. **Propose three to five watchpoints per holding**: concrete, checkable conditions that would change the picture, taken from the dossier (a support level, the next earnings date, a pending filing, a positioning extreme, an insider pattern, a dependency on another holding). Fold in the user's reason for holding when they gave one. Let the user edit them; do not block on a reply during unattended setup.
+4. **Save one compact state card per holding** (write the JSON file yourself, then store it):
+   ```bash
+   node <skill_dir>/scripts/portfolio_watch.mjs remember --file /tmp/cbk-portfolio-watch-cards.json
+   ```
+   ```json
+   {
+     "NVDA": {
+       "state": "Where it stands in three or four sentences: trend and key levels, last quarter, what the market is focused on.",
+       "watchpoints": ["Closes below the 140-144 support zone", "Q4 report on Feb 25: data-center revenue vs. guidance", "Another non-plan insider sale above $10M"],
+       "thesis": "The user's own reason for holding, if given",
+       "keyDates": [{ "date": "2027-02-25", "what": "Q4 earnings" }],
+       "related": ["TSM", "CRWV"]
+     }
+   }
+   ```
+   The card is what later checks are judged against, so write it for a reader who has seen nothing else. Limits: `state` 700 characters, six watchpoints, six key dates.
+5. **Acknowledge** the first tick (section 5, step 6).
+
+## 4. Making It Recur
+
+A Skill cannot wake itself. Recurrence comes from the host's scheduler, and what is available differs per host. Follow the host table in [Scheduling & Delivery](references/scheduling-and-delivery.md) and schedule this standard prompt at the chosen cadence:
 
 ```text
-Run one portfolio-watch check: use the portfolio-watch Skill, poll, alert me only if something new affects my holdings, then acknowledge the tick.
+Run one portfolio-watch check: use the portfolio-watch Skill, poll, alert me only if something new affects my holdings or watchpoints, then acknowledge the tick.
 ```
 
-If the host has no scheduler, say so and fall back to on-demand: whenever the user asks "anything new on my holdings?", run one check. The ledger still guarantees they only hear what is new since the last time.
+Tell the user once, plainly and without fuss, what keeps the checks running on their host (for example "these checks run while this app stays open; when it is closed they pause and pick up from where they left off"). For alerts that must arrive while the computer is off, point them to the Cuebook mobile app, which pushes real-time alerts on its own.
 
-## 4. One Check (Poll -> Judge -> Alert -> Acknowledge)
+If the host has no scheduler, fall back to on-demand: whenever the user asks "anything new on my holdings?", run one check. The ledger still guarantees they only hear what is new since the last time.
+
+## 5. One Check (Poll -> Judge -> Alert -> Acknowledge)
 
 1. **Poll**:
    ```bash
    node <skill_dir>/scripts/portfolio_watch.mjs poll > /tmp/cbk-portfolio-watch-tick.json
    ```
-   Exit `2` means the readiness gate in section 1 failed. The helper calls only non-heavy read methods: `cbk market quote`, `cbk assets profile` (asset brief), `cbk filings list`, `cbk smart insiders --non-plan-only`, `cbk kol shifts`, `cbk calendar macro`, `cbk calendar upcoming`, and `cbk scout hot`.
-2. **Read the report**: `holdings[]` carries the position snapshot (`price`, `dayChangePct`, `sinceLastCheckPct`, `positionValue`, `dayPnl`, `unrealizedPnlPct`, `weightPct`), unseen `items[]`, and a `kolReversals` tally. `portfolio.items[]` carries macro prints and narrative events linked to held assets. `coverage[]` and `errors[]` say where this check could not see.
-3. **Judge** every candidate against the [Alert Playbook](references/alert-playbook.md). Most candidates are not alerts. Merge candidates that describe the same event into one alert.
-4. **Source link (optional, budgeted)**: asset brief notes carry no URL. To attach one, spend at most three heavy calls per check: `cbk scout cues --sym <SYMBOL> --q "<two or three keywords>" --limit 5 --json [--server <web_origin>]` and use the matching card's `sourceUrl` from `citations`. Heavy methods share a small daily quota, so never put them in the per-holding sweep.
-5. **Alert or stay quiet**, in the user's language, through the configured channel (section 5). On the first check, present the result as a baseline: where each position stands and the few things from the last 24 hours worth knowing.
-6. **Acknowledge** only after the alert was delivered (or after deciding nothing qualified):
-   ```bash
-   node <skill_dir>/scripts/portfolio_watch.mjs ack --tick <tickId>
-   ```
-   Acknowledging records every candidate of this tick as seen, including the ones judged not worth an alert, so none of them returns. If delivery failed, do not acknowledge; the next check will offer the same items again.
+   Exit `2` means the readiness gate in section 1 failed. The helper reads `cbk market quote`, `cbk market flow`, `cbk kol stances` (counts only), `cbk filings list`, `cbk smart insiders --non-plan-only`, `cbk assets profile`, `cbk calendar macro`, `cbk calendar upcoming`, `cbk scout hot`, and a budgeted number of `cbk scout cues` calls for event coverage.
+2. **Read the report**. Each entry in `holdings[]` carries the position snapshot, the stored `baseline` card (state, watchpoints, thesis, key dates), `alreadyTold` (one line per earlier alert), and unseen `items[]`. Every item has a `tier` and may be `urgent`:
+   - `market`: `price_move`, `level_cross` (a stored level was crossed), `flow_shift`, `sentiment_shift`
+   - `official`: `filing`, `insider_trade`, `macro_reported`, `macro_upcoming`, `corporate_event_upcoming`
+   - `media`: `event_card` (synthesized coverage of interviews, hearings, broadcasts, articles)
+   - `digest`: `brief_progress`, `brief_bullish`, `brief_bearish` (Cuebook's rolling summary, built largely from social posts), `narrative_event`
 
-## 5. Delivery
+   `sourceMix` counts items per tier; `coverage[]` and `errors[]` say where this check could not see.
+3. **Judge** every item against the holding's card using the [Alert Playbook](references/alert-playbook.md): does it hit a watchpoint, change the stated picture, or bear on the user's reason for holding? `urgent` items always go out. Lead with `market` and `official` items, use `media` for what happened, and treat `digest` items as supporting context. Merge items that describe the same event.
+4. **Alert or stay quiet**, in the user's language, through the configured channel (section 6). Do not include source links, post URLs, or account handles; name the kind of source in plain words when it helps ("in an 8-K filed today", "in a CNBC interview").
+5. **Keep the memory compact**. When a holding's `rebaseDue` is non-empty (`NO_BASELINE`, `BASELINE_STALE`, `TOLD_LOG_FULL`, `NEW_FINANCIALS`), refresh it after alerting: `baseline --symbol <SYMBOL>`, rewrite its card so the `state` absorbs what `alreadyTold` and this check added, drop watchpoints that have resolved, add new ones, and `remember` it. Saving a card clears that holding's told log. Tell the user in one line when a watchpoint changed.
+6. **Acknowledge** only after the alert was delivered (or after deciding nothing qualified). When something was sent, record one line per holding about what the user was told:
+   ```bash
+   node <skill_dir>/scripts/portfolio_watch.mjs ack --tick <tickId> [--told-file /tmp/cbk-portfolio-watch-told.json]
+   ```
+   ```json
+   { "TSLA": "Dec 4: 8-K on the CFO transition; stock -3% and holding above the 200-day average." }
+   ```
+   Acknowledging records every item of this tick as seen, including the ones judged not worth an alert, so none of them returns. If delivery failed, do not acknowledge; the next check will offer the same items again.
+
+## 6. Delivery
 
 - **chat**: write the alert as the reply. On a scheduled check with nothing to report, reply with one short line at most (for example "Checked 14:00, nothing new on your holdings") or nothing if the host allows an empty turn.
 - **telegram**: write the alert text to a temporary file and send it with the helper, which reads the bot token and chat id only from the user's environment or their private `notify.env`:
@@ -87,10 +129,12 @@ If the host has no scheduler, say so and fall back to on-demand: whenever the us
 
 Never ask the user to paste a bot token or any secret into the conversation, never echo one, and never use the user's bot for anything other than the connection test and their own alerts.
 
-## 6. Boundaries
+## 7. Boundaries
 
-- Strictly **read-only** against Cuebook. The only writes are the local state and ledger files.
-- Describe what happened and how it relates to the position. Do not tell the user to buy, sell, trim, add, or hold, and do not pad alerts with boilerplate caveats.
-- Ground every claim in the poll report or a `cbk` response: `citations` (`sourceId`, `occurredAtUtc`, `sourceUrl`) and `meta.asOf`. If Cuebook shows a price move but no driver, say that no driver is visible yet rather than inventing one.
-- Report gaps honestly: holdings with `NO_ASSET_BRIEF` are covered by filings, insiders, reversals, and price only; `BRIEF_WINDOW_SATURATED` means items may have rotated out between checks and a shorter interval would help.
+- Strictly **read-only** against Cuebook. The only writes are the local state, card, and ledger files.
+- Describe what happened and how it relates to the position and the watchpoints. Do not tell the user to buy, sell, trim, add, or hold, and do not pad alerts with boilerplate caveats.
+- Ground every claim in the dossier, the poll report, or a `cbk` response. If Cuebook shows a price move but no driver, say that no driver is visible yet.
+- One person's post is not a development. Commentator opinion enters only as an aggregate (`commentatorPositioning`, `sentiment_shift`) or when an `official` or `media` item confirms the fact behind it.
+- Event coverage uses `cbk scout cues`, which draws on the account's heavy daily quota. The helper spends at most `--heavy-per-tick` calls per check (default 5, rotating across holdings) and at most `--heavy-daily-budget` per day (default 60); raise them with `init` only when `cbk whoami --json` shows a larger `heavyDailyLimit`. Never call `cbk pack`, `cbk scout web`, or `cbk scout odds` from a recurring check.
+- Report gaps once and plainly: see "Coverage Notes" in the [Alert Playbook](references/alert-playbook.md).
 - For one-off research on a ticker route to `query-cuebook`; for a pre-market sweep of the Cuebook watchlist route to `morning-desk-brief`.
