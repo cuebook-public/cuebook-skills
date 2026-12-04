@@ -13,15 +13,15 @@ What Cuebook produces sets the useful range:
 
 | Cadence | Fits | Note |
 | --- | --- | --- |
-| Every 4 hours (default) | Most holders | Six checks a day; event coverage for up to five holdings per check stays inside the default daily budget |
-| Hourly | Active traders, event days | Lower `--heavy-per-tick` to 2, or raise `--heavy-daily-budget` if the account's heavy limit allows |
+| Every 4 hours (default) | Most holders | Six checks a day; event cards are read only where something moved, well inside the default daily budget |
+| Hourly or every 15 minutes | Active traders, event days | Quiet checks spend no heavy calls; on a busy day the daily budget caps event cards and the watch says so once |
 | Daily | Long-term holders, quiet names | On heavily covered names some digest notes rotate out between checks (`BRIEF_WINDOW_SATURATED`) |
 
 The helper accepts intervals from `15m` up. One check costs four calls per portfolio, five light calls per stock, and three per crypto, commodity, or fund holding (filings, insider trades, holders, financials, and the value chain exist only for operating companies). Calls run four at a time and the helper never starts more than 60 in a minute, half of the per-minute read limit shown by `cbk whoami --json` (`data.quotas.readRpmLimit`), so a check finishes in a few seconds without crowding out the user's own reads; a rate-limit answer is retried once after the server's suggested wait. The cold-start `baseline` and the first `poll` share light reads through a three-minute local cache. Event coverage adds the budgeted heavy calls (`data.quotas.heavyDailyLimit`; the helper stops at `--heavy-daily-budget`, 60 by default, so the user's own research keeps the rest). `CUEBOOK_PORTFOLIO_WATCH_CONCURRENCY` and `CUEBOOK_PORTFOLIO_WATCH_MAX_CALLS_PER_MINUTE` lower these limits when needed.
 
 ## When the Computer Is Off
 
-Checks run only while the host that schedules them is running. That is the user's choice to make, so say it once at setup, politely and without alarm: when the host is closed the watch pauses, and the next check picks up everything since the last one, so nothing is skipped, only delayed. For alerts that have to arrive in real time regardless of the computer, the Cuebook mobile app provides push alerts; suggest turning those on alongside this watch.
+Checks run only while the host that schedules them is running. That is the user's choice to make, so say it once at setup, politely and without alarm: when the host is closed the watch pauses, and the next check picks up everything since the last one, so nothing is skipped, only delayed. If the user needs checks while their computer is off, the route is a host that stays on: OpenClaw or Hermes running on an always-on machine (see the host matrix below), which can also deliver to Telegram or WhatsApp.
 
 ## The Prompt to Schedule
 

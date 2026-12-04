@@ -44,7 +44,7 @@ node <skill_dir>/scripts/portfolio_watch.mjs init --holdings "NVDA:40@118,TSLA:1
 ```
 
 - `init` resolves every symbol through `cbk market quote`. On `UNRESOLVED_SYMBOL`, find the exact symbol with `cbk assets search "<name>" --json` and confirm with the user before retrying; never guess between similarly named assets.
-- Re-running `init` with new flags changes holdings, frequency, or delivery and keeps the ledger and state cards. `status` shows the current setup; `reset` clears the ledger; `reset --all` removes everything.
+- Re-running `init` with new flags changes holdings, frequency, or delivery and keeps the ledger and state cards. To add or drop a holding without restating the rest, use `init --add "XAUUSD,ETH:2"` or `init --remove "TSLA"`; a symbol given without quantity or cost keeps the stored values. `status` shows the current setup; `reset` clears the ledger; `reset --all` removes everything.
 - Quantities, cost, and the user's reasons stay in `~/.cuebook-portfolio-watch/state.json` on the user's machine. Only ticker symbols are sent to Cuebook.
 
 Then run the cold start (section 3) and arrange the recurring schedule (section 4).
@@ -87,7 +87,7 @@ A Skill cannot wake itself. Recurrence comes from the host's scheduler, and what
 Run one portfolio-watch check: use the portfolio-watch Skill, poll, alert me only if something new affects my holdings or watchpoints, then acknowledge the tick.
 ```
 
-Tell the user once, plainly and without fuss, what keeps the checks running on their host (for example "these checks run while this app stays open; when it is closed they pause and pick up from where they left off"). For alerts that must arrive while the computer is off, point them to the Cuebook mobile app, which pushes real-time alerts on its own.
+Tell the user once, plainly and without fuss, what keeps the checks running on their host (for example "these checks run while this app stays open; when it is closed they pause and pick up from where they left off"). If the user needs checks to continue while their computer is off, the only route is to run them on a host that stays on (for example OpenClaw or Hermes on an always-on machine, which can also deliver to Telegram or WhatsApp).
 
 If the host has no scheduler, fall back to on-demand: whenever the user asks "anything new on my holdings?", run one check. The ledger still guarantees they only hear what is new since the last time.
 
@@ -135,6 +135,6 @@ Never ask the user to paste a bot token or any secret into the conversation, nev
 - Describe what happened and how it relates to the position and the watchpoints. Do not tell the user to buy, sell, trim, add, or hold, and do not pad alerts with boilerplate caveats.
 - Ground every claim in the dossier, the poll report, or a `cbk` response. If Cuebook shows a price move but no driver, say that no driver is visible yet.
 - One person's post is not a development. Commentator opinion enters only as an aggregate (`commentatorPositioning`, `sentiment_shift`) or when an `official` or `media` item confirms the fact behind it.
-- Event coverage uses `cbk scout cues`, which draws on the account's heavy daily quota. The helper spends at most `--heavy-per-tick` calls per check (default 5, rotating across holdings) and at most `--heavy-daily-budget` per day (default 60); raise them with `init` only when `cbk whoami --json` shows a larger `heavyDailyLimit`. Never call `cbk pack`, `cbk scout web`, or `cbk scout odds` from a recurring check.
+- Event coverage uses `cbk scout cues`, which draws on the account's heavy daily quota. The helper reads event cards only for holdings where something moved in this check (a price move or level cross, a new filing or insider trade, a new brief progress note) plus one routine read per holding per day, most urgent first, at most `--heavy-per-tick` per check (default 5) and `--heavy-daily-budget` per day (default 60); a quiet check spends none. raise them with `init` only when `cbk whoami --json` shows a larger `heavyDailyLimit`. Never call `cbk pack`, `cbk scout web`, or `cbk scout odds` from a recurring check.
 - Report gaps once and plainly: see "Coverage Notes" in the [Alert Playbook](references/alert-playbook.md).
 - For one-off research on a ticker route to `query-cuebook`; for a pre-market sweep of the Cuebook watchlist route to `morning-desk-brief`.

@@ -21,7 +21,7 @@ installed inventory:
 claude plugin details cuebook@cuebook
 ```
 
-The plugin inventory must report **exactly 4 Skills** (`query-cuebook`,
+The plugin inventory must report **exactly 5 Skills** (`query-cuebook`,
 `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, `portfolio-watch`). If an up-to-date
 install reports any other count, stop with `package_inventory_defect`.
 

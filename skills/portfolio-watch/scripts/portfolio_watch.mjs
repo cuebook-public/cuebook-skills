@@ -449,10 +449,15 @@ export function upcomingCandidates(items, heldSymbols, nowMs) {
   for (const item of items ?? []) {
     const symbol = String(item?.symbol ?? item?.ticker ?? "").toUpperCase();
     if (!heldSymbols.has(symbol)) continue;
-    const when = item.scheduledAt ?? item.startsAt ?? item.eventAt ?? item.date ?? item.scheduledDate ?? null;
+    // Most corporate events carry only a date. Read a bare date as midday UTC
+    // so it is not treated as already past during the US pre-market.
+    const dateOnly = item.scheduledDate ?? item.date ?? null;
+    const when = item.scheduledAt ?? item.startsAt ?? item.eventAt
+      ?? (dateOnly ? `${String(dateOnly).slice(0, 10)}T12:00:00Z` : null);
     const at = toMs(when);
     if (at === null || at < nowMs - DAY_MS) continue;
-    const id = item.id ?? item.eventKey ?? `${symbol}:${item.title ?? item.kind ?? "event"}:${String(when).slice(0, 10)}`;
+    const label = item.title ?? item.eventType ?? item.kind ?? "event";
+    const id = item.id ?? item.eventKey ?? `${symbol}:${label}:${String(when).slice(0, 10)}`;
     const soon = at - nowMs <= UPCOMING_HORIZON_HOURS * HOUR_MS;
     out.push({
       key: `event:${id}:${soon ? "day-before" : "week-ahead"}`,
@@ -461,7 +466,8 @@ export function upcomingCandidates(items, heldSymbols, nowMs) {
       tier: "official",
       symbol,
       at: when,
-      text: clip(item.title ?? item.kind ?? "Scheduled corporate event", 160),
+      text: clip(item.title ?? item.eventType ?? item.kind ?? "Scheduled corporate event", 160),
+      eventType: item.eventType ?? null,
       upcoming: true,
     });
   }
@@ -579,17 +585,17 @@ export function eventCardCandidates(symbol, items) {
 }
 
 // Price crossing a level recorded at baseline time (support, resistance,
-// long moving average, or the user's own cost).
+// long moving average, or the user's own cost). A price exactly on a level
+// counts as above it, so stopping on the level is never a blind spot.
 export function levelCandidates(symbol, levels, previousPrice, price, dayKey) {
   if (previousPrice === null || previousPrice === undefined || price === null) return [];
   const out = [];
   for (const level of levels ?? []) {
     const value = num(level?.price);
     if (value === null) continue;
-    const before = previousPrice - value;
-    const after = price - value;
-    if (before === 0 || after === 0 || Math.sign(before) === Math.sign(after)) continue;
-    const direction = after > 0 ? "above" : "below";
+    const before = previousPrice >= value ? "above" : "below";
+    const direction = price >= value ? "above" : "below";
+    if (before === direction) continue;
     out.push({
       key: `level:${symbol}:${level.name}:${direction}:${dayKey}`,
       source: "market_quote",
@@ -694,8 +700,10 @@ export function compactStructure(structure) {
 
 export function referenceLevels(structure, costBasis) {
   const levels = [];
+  // Support breaks when price falls under the bottom of its zone; resistance
+  // breaks when price clears the top of its zone.
   for (const zone of structure?.supports ?? []) levels.push({ name: `support ${zone.label}`, price: zone.low });
-  for (const zone of structure?.resistances ?? []) levels.push({ name: `resistance ${zone.label}`, price: zone.low });
+  for (const zone of structure?.resistances ?? []) levels.push({ name: `resistance ${zone.label}`, price: zone.high });
   if (structure?.sma200) levels.push({ name: "200-day average", price: structure.sma200 });
   if (structure?.oneYearLow) levels.push({ name: "one-year low", price: structure.oneYearLow });
   if (costBasis) levels.push({ name: "your cost", price: costBasis });
@@ -873,6 +881,36 @@ export function lookbackFloorMs(state, nowMs) {
 
 // --- commands ---------------------------------------------------------------
 
+// Which holdings `init` should end up with. `--holdings` replaces the list,
+// `--add` and `--remove` edit the stored one. A symbol given without a
+// quantity or cost keeps whatever was stored for it.
+export function planHoldings(previousHoldings, flags) {
+  const editing = flags.add !== undefined || flags.remove !== undefined;
+  if (!flags.holdings && !editing) return null;
+  if (editing && !previousHoldings?.length && !flags.holdings) {
+    throw new CliError("Nothing to edit yet. Run `init --holdings ...` first.", 1, "NOT_INITIALIZED");
+  }
+  const stored = new Map((previousHoldings ?? []).map((item) => [item.symbol, item]));
+  let specs = flags.holdings
+    ? parseHoldings(flags.holdings)
+    : (previousHoldings ?? []).map(({ symbol, quantity, costBasis }) => ({ symbol, quantity, costBasis }));
+  if (typeof flags.remove === "string") {
+    const drop = new Set(flags.remove.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean));
+    specs = specs.filter((item) => !drop.has(item.symbol));
+  }
+  if (typeof flags.add === "string") {
+    const bySymbol = new Map(specs.map((item) => [item.symbol, item]));
+    for (const item of parseHoldings(flags.add)) bySymbol.set(item.symbol, item);
+    specs = [...bySymbol.values()];
+  }
+  if (!specs.length) throw new CliError("At least one holding is required.", 1, "USAGE");
+  return specs.map((item) => ({
+    symbol: item.symbol,
+    quantity: item.quantity ?? stored.get(item.symbol)?.quantity ?? null,
+    costBasis: item.costBasis ?? stored.get(item.symbol)?.costBasis ?? null,
+  }));
+}
+
 async function cmdInit(flags, env) {
   const file = statePath(env);
   const previous = existsSync(file) ? JSON.parse(readFileSync(file, "utf-8")) : null;
@@ -882,8 +920,8 @@ async function cmdInit(flags, env) {
   const server = typeof flags.server === "string" ? flags.server : previous?.server ?? null;
   let holdings = previous?.holdings ?? [];
   let unresolved = [];
-  if (flags.holdings) {
-    const parsed = parseHoldings(flags.holdings);
+  const parsed = planHoldings(previous?.holdings, flags);
+  if (parsed) {
     const quotes = await fetchQuotes(makeCbk(env, server), parsed.map((item) => item.symbol));
     unresolved = parsed.filter((item) => !quotes.has(item.symbol)).map((item) => item.symbol);
     if (unresolved.length) {
@@ -950,6 +988,7 @@ async function cmdInit(flags, env) {
     heavyPerTick,
     heavyDailyBudget,
     heavyUsage: previous?.heavyUsage ?? null,
+    cardSweptAt: previous?.cardSweptAt ?? {},
     holdings,
     lastCheckedAt: previous?.lastCheckedAt ?? null,
     ticks: previous?.ticks ?? 0,
@@ -1000,7 +1039,7 @@ const makeSafe = (cbk, errors) => async (label, args) => {
   }
 };
 
-const URGENT_FILING_KINDS = new Set(["earn", "exec", "deal", "ma", "offer", "debt", "restr"]);
+const URGENT_FILING_KINDS = new Set(["earn", "exec", "deal", "ma", "offer", "debt", "restr", "buyback", "holder"]);
 const REBASE_FILING_KINDS = new Set(["earn", "quarter", "annual"]);
 
 export function rebaseReasons(holding, freshItems, nowMs) {
@@ -1015,10 +1054,25 @@ export function rebaseReasons(holding, freshItems, nowMs) {
   return reasons;
 }
 
-// One holding's slice of a check. Its sources are requested together; the
-// limiter in makeCbk bounds how many run at once across the whole portfolio.
-async function pollHolding(context, holding, quoteItem) {
-  const { state, safe, tickId, floorMs, firstRun, nowMs, now, cardSweep, heavyLeftToday } = context;
+// Event cards (`scout cues`) draw on the heavy daily quota, so a check reads
+// them only for holdings where something moved: a price move or level cross,
+// a new filing or insider trade, or a new progress note in the asset brief.
+// A holding nobody has looked at for a day gets one routine read.
+const CARD_SWEEP_EVERY_MS = DAY_MS;
+
+export function cardPriority(fresh, sweptAt, nowMs, firstRun) {
+  if (fresh.some((item) => item.kind === "price_move" || item.kind === "level_cross")) return 0;
+  if (fresh.some((item) => item.tier === "official")) return 1;
+  if (fresh.some((item) => item.kind === "brief_progress")) return 2;
+  const last = toMs(sweptAt);
+  if (firstRun || last === null || nowMs - last >= CARD_SWEEP_EVERY_MS) return 3;
+  return null;
+}
+
+// Light reads for one holding. The limiter in makeCbk bounds how many run at
+// once across the whole portfolio.
+async function gatherHolding(context, holding, quoteItem) {
+  const { state, safe, tickId, now } = context;
   const symbol = holding.symbol;
   const coverage = [];
   const snapshot = positionSnapshot(holding, quoteItem, state.moveThresholdPct, holding.lastPrice);
@@ -1026,14 +1080,12 @@ async function pollHolding(context, holding, quoteItem) {
   const dayKey = String(quoteItem?.quote?.dailyCloses?.latest?.closeAt ?? now.toISOString()).slice(0, 10);
   const reference = holding.reference ?? null;
   const corporate = hasCorporateData(snapshot.assetClass);
-  const sweep = cardSweep.has(symbol);
 
-  const [filings, insiders, flowPayload, stancePayload, cards, profile] = await Promise.all([
+  const [filings, insiders, flowPayload, stancePayload, profile] = await Promise.all([
     corporate ? safe(`filings list ${symbol}`, ["filings", "list", symbol, "--limit", "10"]) : null,
     corporate ? safe(`smart insiders ${symbol}`, ["smart", "insiders", symbol, "--non-plan-only", "--limit", "30"]) : null,
     safe(`market flow ${symbol}`, ["market", "flow", symbol]),
     safe(`kol stances ${symbol}`, ["kol", "stances", symbol, "--limit", "1"]),
-    sweep ? safe(`scout cues ${symbol}`, ["scout", "cues", "--sym", symbol, "--limit", "30"]) : null,
     safe(`assets profile ${symbol}`, ["assets", "profile", symbol]),
   ]);
 
@@ -1059,18 +1111,24 @@ async function pollHolding(context, holding, quoteItem) {
     candidates.push(...sentimentCandidates(symbol, reference.sentiment, sentimentNow, dayKey));
   }
 
-  // 4. Media and synthesized event cards (budgeted heavy call).
-  if (sweep) {
-    if (cards) candidates.push(...eventCardCandidates(symbol, cards.data?.items));
-    else coverage.push({ symbol, issue: "EVENT_CARDS_UNAVAILABLE" });
-  } else {
-    coverage.push({ symbol, issue: heavyLeftToday === 0 ? "EVENT_CARDS_DAILY_BUDGET_SPENT" : "EVENT_CARDS_SKIPPED_THIS_TICK" });
-  }
-
-  // 5. Rolling asset brief (a digest built largely from social and media posts).
+  // 4. Rolling asset brief (a digest built largely from social and media posts).
   const brief = profile?.data?.brief ?? null;
   if (!brief) coverage.push({ symbol, issue: "NO_ASSET_BRIEF" });
   candidates.push(...briefCandidates(symbol, brief));
+
+  return { holding, symbol, snapshot, candidates, brief, flowNow, sentimentNow, coverage };
+}
+
+function finishHolding(context, gathered, cards) {
+  const { state, floorMs, firstRun, nowMs } = context;
+  const { holding, symbol, snapshot, brief, flowNow, sentimentNow, coverage } = gathered;
+  const candidates = [...gathered.candidates];
+  if (cards.status === "read") {
+    if (cards.payload) candidates.push(...eventCardCandidates(symbol, cards.payload.data?.items));
+    else coverage.push({ symbol, issue: "EVENT_CARDS_UNAVAILABLE" });
+  } else if (cards.status === "skipped") {
+    coverage.push({ symbol, issue: cards.reason });
+  }
 
   const fresh = selectFresh(candidates, state.seen, floorMs);
   if (!firstRun && brief) {
@@ -1090,7 +1148,6 @@ async function pollHolding(context, holding, quoteItem) {
     symbol,
     price: snapshot.price,
     coverage,
-    heavyCalls: sweep ? 1 : 0,
     referenceUpdates: Object.keys(updates).length ? updates : null,
     ledgerKeys: fresh.map((item) => item.key),
     out: {
@@ -1139,21 +1196,11 @@ export async function runPoll(state, cbk, now = new Date()) {
     if (quoteItem?.assetId !== undefined) symbolsByAssetId.set(Number(quoteItem.assetId), holding.symbol);
     else if (holding.assetId) symbolsByAssetId.set(Number(holding.assetId), holding.symbol);
   }
+  const context = { state, safe, tickId, floorMs, firstRun, nowMs, now };
 
-  // Event cards use a heavy-quota method. Spend a bounded number per tick and
-  // rotate through the holdings so every one is covered across ticks.
-  // Stay under a daily ceiling so the watch never drains the account's heavy quota.
-  const usageDay = now.toISOString().slice(0, 10);
-  const heavyLeftToday = Math.max(0, (state.heavyDailyBudget ?? DEFAULT_HEAVY_DAILY_BUDGET) - heavyUsedToday(state, usageDay));
-  const heavyBudget = Math.max(0, Math.min(state.heavyPerTick ?? 5, symbols.length, heavyLeftToday));
-  const rotation = symbols.length ? (state.ticks ?? 0) % symbols.length : 0;
-  const cardSweep = new Set(
-    Array.from({ length: heavyBudget }, (_, offset) => symbols[(rotation + offset) % symbols.length]),
-  );
-  const context = { state, safe, tickId, floorMs, firstRun, nowMs, now, cardSweep, heavyLeftToday };
-
-  const [slices, macro, upcoming, hot] = await Promise.all([
-    Promise.all(state.holdings.map((holding) => pollHolding(context, holding, quotes.get(holding.symbol) ?? null))),
+  const heldSet = new Set(symbols);
+  const [gathered, macro, upcoming, hot] = await Promise.all([
+    Promise.all(state.holdings.map((holding) => gatherHolding(context, holding, quotes.get(holding.symbol) ?? null))),
     safe("calendar macro", ["calendar", "macro", "--days", "7", "--limit", "50"]),
     safe(
       "calendar upcoming",
@@ -1162,10 +1209,36 @@ export async function runPoll(state, cbk, now = new Date()) {
     safe("scout hot", ["scout", "hot", "--limit", "30"]),
   ]);
 
+  // Event cards: only where something moved, most urgent first, inside the
+  // per-check and daily heavy-call ceilings.
+  const usageDay = now.toISOString().slice(0, 10);
+  const heavyLeftToday = Math.max(0, (state.heavyDailyBudget ?? DEFAULT_HEAVY_DAILY_BUDGET) - heavyUsedToday(state, usageDay));
+  const heavyBudget = Math.max(0, Math.min(state.heavyPerTick ?? 5, heavyLeftToday));
+  const wanted = gathered
+    .map((entry, index) => ({
+      index,
+      priority: cardPriority(selectFresh(entry.candidates, state.seen, floorMs), state.cardSweptAt?.[entry.symbol], nowMs, firstRun),
+    }))
+    .filter((entry) => entry.priority !== null)
+    .sort((a, b) => a.priority - b.priority || a.index - b.index);
+  const chosen = new Set(wanted.slice(0, heavyBudget).map((entry) => entry.index));
+  const cardResults = await Promise.all(gathered.map(async (entry, index) => {
+    if (chosen.has(index)) {
+      const payload = await safe(`scout cues ${entry.symbol}`, ["scout", "cues", "--sym", entry.symbol, "--limit", "30"]);
+      return { status: "read", payload };
+    }
+    if (wanted.some((item) => item.index === index)) {
+      return { status: "skipped", reason: heavyLeftToday === 0 ? "EVENT_CARDS_DAILY_BUDGET_SPENT" : "EVENT_CARDS_SKIPPED_THIS_TICK" };
+    }
+    return { status: "not_needed" };
+  }));
+  const cardSweptAt = {};
+  for (const index of chosen) cardSweptAt[gathered[index].symbol] = now.toISOString();
+
+  const slices = gathered.map((entry, index) => finishHolding(context, entry, cardResults[index]));
   const holdingsOut = slices.map((slice) => slice.out);
   const coverage = slices.flatMap((slice) => slice.coverage);
   const ledgerKeys = slices.flatMap((slice) => slice.ledgerKeys);
-  const heavyCalls = slices.reduce((sum, slice) => sum + slice.heavyCalls, 0);
   const prices = {};
   const referenceUpdates = {};
   for (const slice of slices) {
@@ -1173,7 +1246,6 @@ export async function runPoll(state, cbk, now = new Date()) {
     if (slice.referenceUpdates) referenceUpdates[slice.symbol] = slice.referenceUpdates;
   }
 
-  const heldSet = new Set(symbols);
   const portfolioItems = selectFresh(
     [
       ...macroCandidates(macro?.data?.items, nowMs),
@@ -1210,7 +1282,8 @@ export async function runPoll(state, cbk, now = new Date()) {
     portfolio: { totalValue: totalValue > 0 ? round(totalValue) : null, items: portfolioItems },
     coverage,
     errors,
-    heavyUsage: { day: usageDay, count: heavyUsedToday(state, usageDay) + heavyCalls },
+    heavyUsage: { day: usageDay, count: heavyUsedToday(state, usageDay) + chosen.size },
+    cardSweptAt,
     pending: { tickId, asOf: now.toISOString(), keys, prices, referenceUpdates },
   };
 }
@@ -1329,12 +1402,15 @@ async function cmdPoll(flags, env) {
   const state = loadState(env);
   const cache = makeResponseCache(env);
   const result = await runPoll(state, makeCbk(env, state.server, { cache }));
-  const { pending, heavyUsage, ...report } = result;
+  const { pending, heavyUsage, cardSweptAt, ...report } = result;
   // Heavy calls are spent whether or not this tick is acknowledged.
   state.heavyUsage = heavyUsage;
+  state.cardSweptAt = { ...(state.cardSweptAt ?? {}), ...cardSweptAt };
   writeJsonAtomic(statePath(env), state);
   writeJsonAtomic(pendingPath(env), pending);
-  cache.flush();
+  // The cache only carries the cold-start reads into the first check; later
+  // checks, including on-demand ones seconds apart, always read fresh.
+  rmSync(cachePath(env), { force: true });
   return report;
 }
 
@@ -1464,6 +1540,7 @@ async function cmdNotify(flags, env) {
 
 const USAGE = `usage: portfolio_watch.mjs <command> [flags]
   init    --holdings NVDA:10@120,TSLA:5,BTC [--interval 4h] [--channel chat|telegram|host]
+          [--add XAUUSD,ETH:2] [--remove TSLA]   (edit the stored list; quantity and cost are kept when omitted)
           [--language <tag>] [--equity-move-pct 4] [--crypto-move-pct 6] [--server <web_origin>]
           [--heavy-per-tick 5] [--heavy-daily-budget 60]
   status

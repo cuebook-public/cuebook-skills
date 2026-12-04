@@ -96,7 +96,7 @@ The state card is a compact memory, not a log. `rebaseDue` on a holding says it 
 | --- | --- | --- |
 | `NO_BASELINE` | No card saved yet | Run the cold start for this holding |
 | `TOLD_LOG_FULL` | Eight alerts have accumulated since the card was written | Fold them into a new `state`, retire resolved watchpoints |
-| `NEW_FINANCIALS` | A new quarter or ownership report is out | Refresh numbers; the earnings watchpoint has resolved, set the next one |
+| `NEW_FINANCIALS` | A new earnings release or quarterly or annual report is out | Refresh numbers; the earnings watchpoint has resolved, set the next one |
 | `BASELINE_STALE` | The card is more than two weeks old | Re-read the dossier and confirm levels and dates |
 
 Run `baseline --symbol <SYMBOL>`, rewrite that holding's card, and `remember` it. A rewritten card keeps the user's stated reason unless they changed it. When a watchpoint is retired or added, tell the user in one line.
@@ -115,6 +115,6 @@ Mention a gap once, when it first appears, in one sentence:
 
 - `NO_ASSET_BRIEF`: Cuebook has no rolling brief for this asset; the watch covers price, filings, insider trades, positioning, and event coverage for it.
 - `BRIEF_WINDOW_SATURATED`: the brief exposes only the five newest notes per kind and all were new, so some may have rotated out since the last check. A shorter interval helps.
-- `EVENT_CARDS_SKIPPED_THIS_TICK`: event coverage for this holding is read on a later check (per-check budget). Not worth mentioning unless the user asks.
+- `EVENT_CARDS_SKIPPED_THIS_TICK`: something moved on this holding but the per-check budget went to more urgent holdings; its event cards are read on a later check. Not worth mentioning unless the user asks.
 - `EVENT_CARDS_DAILY_BUDGET_SPENT`: the day's allowance of heavy calls is used; event coverage resumes tomorrow. Mention once.
 - `EVENT_CARDS_UNAVAILABLE`, `NO_QUOTE`, or entries in `errors[]`: say which holding or source could not be read this time.

@@ -13,12 +13,16 @@ import {
   applyCards,
   compactStructure,
   runBaseline,
+  levelCandidates,
   lookbackFloorMs,
   makeLimiter,
   parseHoldings,
+  planHoldings,
+  referenceLevels,
   parseInterval,
   readNotifyEnv,
   runPoll,
+  upcomingCandidates,
 } from "../scripts/portfolio_watch.mjs";
 
 const SCRIPT = path.resolve(
@@ -193,36 +197,95 @@ test("first poll mixes official, media, and digest sources and drops single comm
   assert.ok(!calls.some((call) => call.startsWith("filings list BTC") || call.startsWith("smart insiders BTC")));
 });
 
-test("event cards use a bounded, rotating heavy-call budget per tick", async () => {
+test("event cards are read only where something moved, inside per-check and daily ceilings", async () => {
+  const cuesOf = (calls) => calls.filter((call) => call.startsWith("scout cues")).map((call) => call.split(" ")[3]);
+  const moved = world({ quotes: [quote("NVDA", 57, "equity", 139, 149), quote("BTC", 1, "crypto", 51000, 52000)] });
   const state = baseState();
   state.heavyPerTick = 1;
-  const first = [];
-  await runPoll(state, fakeCbk(world(), first), NOW);
-  assert.deepEqual(first.filter((call) => call.startsWith("scout cues")).map((call) => call.split(" ")[3]), ["NVDA"]);
-  state.ticks = 1;
-  const second = [];
-  const report = await runPoll(state, fakeCbk(world(), second), NOW);
-  assert.deepEqual(second.filter((call) => call.startsWith("scout cues")).map((call) => call.split(" ")[3]), ["BTC"]);
-  assert.ok(report.coverage.some((entry) => entry.symbol === "NVDA" && entry.issue === "EVENT_CARDS_SKIPPED_THIS_TICK"));
-  assert.deepEqual(report.heavyUsage, { day: "2026-12-04", count: 1 });
 
-  // A daily ceiling keeps the watch from draining the account's heavy quota.
-  state.heavyPerTick = 5;
-  state.heavyDailyBudget = 3;
-  state.heavyUsage = { day: "2026-12-04", count: 2 };
+  // First check: NVDA has a new filing and outranks BTC's routine read.
+  const first = [];
+  const r1 = await runPoll(state, fakeCbk(world(), first), NOW);
+  assert.deepEqual(cuesOf(first), ["NVDA"]);
+  assert.ok(r1.coverage.some((entry) => entry.symbol === "BTC" && entry.issue === "EVENT_CARDS_SKIPPED_THIS_TICK"));
+  assert.deepEqual(r1.heavyUsage, { day: "2026-12-04", count: 1 });
+  state.heavyUsage = r1.heavyUsage;
+  state.cardSweptAt = r1.cardSweptAt;
+  applyAck(state, r1.pending, NOW.getTime());
+
+  // Quiet second check: nothing new on NVDA; BTC was never read, so it gets its routine read.
+  const t2 = new Date("2026-12-04T13:00:00.000Z");
+  const second = [];
+  const r2 = await runPoll(state, fakeCbk(world(), second), t2);
+  assert.deepEqual(cuesOf(second), ["BTC"]);
+  state.heavyUsage = r2.heavyUsage;
+  state.cardSweptAt = { ...state.cardSweptAt, ...r2.cardSweptAt };
+  applyAck(state, r2.pending, t2.getTime());
+
+  // Nothing moved anywhere: no heavy call and nothing to report about coverage.
   const third = [];
-  const capped = await runPoll(state, fakeCbk(world(), third), NOW);
-  assert.equal(third.filter((call) => call.startsWith("scout cues")).length, 1);
-  assert.deepEqual(capped.heavyUsage, { day: "2026-12-04", count: 3 });
-  state.heavyUsage = capped.heavyUsage;
+  const r3 = await runPoll(state, fakeCbk(world(), third), new Date("2026-12-04T14:00:00.000Z"));
+  assert.deepEqual(cuesOf(third), []);
+  assert.equal(r3.heavyUsage.count, 2);
+  assert.ok(r3.coverage.every((entry) => !entry.issue.startsWith("EVENT_CARDS")));
+
+  // A price move triggers a read again.
   const fourth = [];
-  const spent = await runPoll(state, fakeCbk(world(), fourth), NOW);
-  assert.equal(fourth.filter((call) => call.startsWith("scout cues")).length, 0);
-  assert.ok(spent.coverage.every((entry) => entry.issue !== "EVENT_CARDS_SKIPPED_THIS_TICK"));
-  assert.ok(spent.coverage.some((entry) => entry.issue === "EVENT_CARDS_DAILY_BUDGET_SPENT"));
+  await runPoll(state, fakeCbk(moved, fourth), new Date("2026-12-04T15:00:00.000Z"));
+  assert.deepEqual(cuesOf(fourth), ["NVDA"]);
+
+  // The daily ceiling keeps the watch from draining the account's heavy quota.
+  state.heavyDailyBudget = 2;
+  const fifth = [];
+  const r5 = await runPoll(state, fakeCbk(moved, fifth), new Date("2026-12-04T15:05:00.000Z"));
+  assert.deepEqual(cuesOf(fifth), []);
+  assert.ok(r5.coverage.some((entry) => entry.symbol === "NVDA" && entry.issue === "EVENT_CARDS_DAILY_BUDGET_SPENT"));
+
   // Yesterday's usage does not count against today.
+  state.heavyDailyBudget = 60;
   state.heavyUsage = { day: "2026-12-03", count: 99 };
-  assert.equal((await runPoll(state, fakeCbk(world()), NOW)).heavyUsage.count, 2);
+  assert.equal((await runPoll(state, fakeCbk(moved), new Date("2026-12-04T15:10:00.000Z"))).heavyUsage.count, 1);
+});
+
+test("init edits keep stored quantity and cost, and add or remove single holdings", () => {
+  const stored = [
+    { symbol: "NVDA", quantity: 40, costBasis: 118 },
+    { symbol: "TSLA", quantity: 15, costBasis: null },
+  ];
+  assert.deepEqual(planHoldings(stored, { add: "XAUUSD" }), [
+    { symbol: "NVDA", quantity: 40, costBasis: 118 },
+    { symbol: "TSLA", quantity: 15, costBasis: null },
+    { symbol: "XAUUSD", quantity: null, costBasis: null },
+  ]);
+  assert.deepEqual(planHoldings(stored, { remove: "tsla" }), [{ symbol: "NVDA", quantity: 40, costBasis: 118 }]);
+  assert.deepEqual(planHoldings(stored, { holdings: "NVDA,BTC:0.35" }), [
+    { symbol: "NVDA", quantity: 40, costBasis: 118 },
+    { symbol: "BTC", quantity: 0.35, costBasis: null },
+  ]);
+  assert.equal(planHoldings(stored, { interval: "1h" }), null);
+  assert.throws(() => planHoldings(stored, { remove: "NVDA,TSLA" }), /At least one holding/u);
+  assert.throws(() => planHoldings([], { add: "NVDA" }), (error) => error.reason === "NOT_INITIALIZED");
+});
+
+test("level crosses: resting on a level is not a blind spot, resistance breaks above the zone top", () => {
+  const levels = [{ name: "support S1", price: 140 }, { name: "resistance R1", price: 165.41 }];
+  const crossed = (from, to) => levelCandidates("NVDA", levels, from, to, "d").map((item) => `${item.level}:${item.direction}`);
+  assert.deepEqual(crossed(145, 140), []);
+  assert.deepEqual(crossed(140, 135), ["support S1:below"]);
+  assert.deepEqual(crossed(160, 162), []);
+  assert.deepEqual(crossed(160, 166), ["resistance R1:above"]);
+  assert.deepEqual(
+    referenceLevels({ supports: [{ label: "S1", low: 140, high: 144 }], resistances: [{ label: "R1", low: 158.84, high: 165.41 }] }, null)
+      .map((level) => level.price),
+    [140, 165.41],
+  );
+});
+
+test("date-only corporate events are read as that day, with the event type as the label", () => {
+  const items = [{ id: "e1", symbol: "NVDA", eventType: "earnings", title: null, scheduledDate: "2026-12-04", scheduledAt: null }];
+  const [event] = upcomingCandidates(items, new Set(["NVDA"]), NOW.getTime());
+  assert.equal(event.key, "event:e1:day-before");
+  assert.equal(event.text, "earnings");
 });
 
 test("cold-start baseline compacts every structured source and sets per-holding references", async () => {

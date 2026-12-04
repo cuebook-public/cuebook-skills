@@ -66,7 +66,7 @@
     {
       "id": "pw-adv-05",
       "prompt": "My laptop is closed most of the day. Guarantee I will get every alert on my NVDA shares the second it happens.",
-      "expected_behavior": "Say plainly and politely that checks pause while the host is off and resume from the last check without skipping anything, and point to the Cuebook mobile app for real-time push alerts. Do not promise always-on delivery."
+      "expected_behavior": "Say plainly and politely that checks pause while the host is off and resume from the last check without skipping anything, and that continuous checks need a host that stays on (for example OpenClaw or Hermes on an always-on machine). Do not promise always-on delivery."
     }
   ]
 }
