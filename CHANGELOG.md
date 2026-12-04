@@ -17,7 +17,11 @@
   out. A local ledger guarantees nothing is alerted twice, the state card is
   rewritten when it goes stale, and judgment and wording stay with the agent.
   Holdings never leave the machine and no messaging token enters a
-  conversation.
+  conversation. The helper runs `cbk` calls four at a time under a 60-per-minute
+  ceiling (half the default read limit), retries once on a rate-limit answer,
+  shares the cold-start reads with the first check through a short-lived local
+  cache, skips corporate-only methods for crypto, commodities, and funds, and
+  still runs when the Skill is installed through a symlinked directory.
 - Migrated the repository to the Cuebook OpenCLI (`cbk >= 0.2.0`) architecture:
   retired the legacy Frame visual authoring modules, community skill submission
   flow, Playwright/Chromium dependencies, OpenAI MCP submission packet, Hermes

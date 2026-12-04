@@ -81,7 +81,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "5aa58dab292f3952946a86860bbdb3bc9730099eb2b063fefa9f6af93776f4e4",
+      "content_sha256": "d9ec1f1ce6faacfef1c739d6b5b7c38240fe2dfc77d72dd06152b9ed4dc70cb9",
       "vendored_shared_validators": [],
       "valid": true
     }

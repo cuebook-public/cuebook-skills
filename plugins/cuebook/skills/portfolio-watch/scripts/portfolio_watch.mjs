@@ -14,12 +14,13 @@
 // owned by `cbk`. Quantities and cost basis stay in the local state file and
 // are never sent to any server; only ticker symbols reach Cuebook.
 
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import {
   chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -50,6 +51,27 @@ const SENTIMENT_SHIFT_POINTS = 10;
 const SENTIMENT_MIN_SAMPLE = 20;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+// Calls run a few at a time. The per-minute ceiling is half of the default
+// per-token read limit (`readRpmLimit` 120 in `cbk whoami --json`), so a check
+// never crowds out the user's own reads and never trips the server limit.
+const DEFAULT_CONCURRENCY = 4;
+const DEFAULT_MAX_CALLS_PER_MINUTE = 60;
+const RATE_LIMIT_REASONS = new Set(["RATE_LIMITED", "HTTP_429"]);
+// `baseline` and the first `poll` run seconds apart and read the same light
+// methods; a short-lived local cache lets the poll reuse them. Regular checks
+// are minutes apart and never hit it. Quotes are never cached.
+const CACHE_TTL_MS = 180_000;
+const CACHEABLE_METHODS = new Set([
+  "assets profile",
+  "market flow",
+  "kol stances",
+  "filings list",
+  "smart insiders",
+  "calendar macro",
+]);
+// Filings, Form 4 insiders, 13F holders, financials, and the value chain only
+// exist for operating companies; crypto, commodities, and funds skip them.
+const hasCorporateData = (assetClass) => assetClass === "equity";
 
 export class CliError extends Error {
   constructor(message, exitCode = 1, reason = "PORTFOLIO_WATCH_ERROR") {
@@ -67,6 +89,7 @@ export function homeDir(env = process.env) {
 
 const statePath = (env) => path.join(homeDir(env), "state.json");
 const pendingPath = (env) => path.join(homeDir(env), "pending.json");
+const cachePath = (env) => path.join(homeDir(env), "cache.json");
 
 function writeJsonAtomic(file, payload) {
   mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -154,31 +177,158 @@ export function parseInterval(raw) {
 
 // --- cbk bridge -------------------------------------------------------------
 
-export function makeCbk(env = process.env, server = null) {
+const sleep = (ms) => new Promise((resolve) => {
+  setTimeout(resolve, ms);
+});
+
+const positiveInt = (raw, fallback) => {
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+};
+
+// At most `concurrency` tasks at once and at most `perWindow` starts in any
+// `windowMs` window.
+export function makeLimiter(concurrency, perWindow, windowMs = 60_000) {
+  let active = 0;
+  let timer = null;
+  const queue = [];
+  const starts = [];
+  const pump = () => {
+    while (active < concurrency && queue.length) {
+      const now = Date.now();
+      while (starts.length && now - starts[0] >= windowMs) starts.shift();
+      if (starts.length >= perWindow) {
+        if (!timer) {
+          timer = setTimeout(() => {
+            timer = null;
+            pump();
+          }, windowMs - (now - starts[0]) + 5);
+        }
+        return;
+      }
+      starts.push(now);
+      active += 1;
+      const { task, resolve, reject } = queue.shift();
+      Promise.resolve()
+        .then(task)
+        .then(resolve, reject)
+        .finally(() => {
+          active -= 1;
+          pump();
+        });
+    }
+  };
+  return (task) => new Promise((resolve, reject) => {
+    queue.push({ task, resolve, reject });
+    pump();
+  });
+}
+
+function runCbkProcess(bin, args, env) {
+  return new Promise((resolve) => {
+    execFile(bin, args, { env, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
+      if (error && typeof error.code !== "number") resolve({ spawnError: error, stdout: "" });
+      else resolve({ status: error ? error.code : 0, stdout: stdout ?? "" });
+    });
+  });
+}
+
+// Short-lived local cache of light read responses (see CACHE_TTL_MS).
+export function makeResponseCache(env = process.env, nowMs = Date.now()) {
+  let entries = {};
+  try {
+    entries = JSON.parse(readFileSync(cachePath(env), "utf-8")).entries ?? {};
+  } catch {
+    entries = {};
+  }
+  for (const [key, entry] of Object.entries(entries)) {
+    if (!(nowMs - (entry?.at ?? 0) < CACHE_TTL_MS)) delete entries[key];
+  }
+  let dirty = false;
+  return {
+    get: (key) => entries[key]?.payload,
+    set: (key, payload) => {
+      entries[key] = { at: nowMs, payload };
+      dirty = true;
+    },
+    flush: () => {
+      if (dirty) writeJsonAtomic(cachePath(env), { entries });
+    },
+  };
+}
+
+// Async bridge to `cbk`: bounded concurrency, a per-minute ceiling, identical
+// calls shared within one run, one retry after a rate-limit answer.
+export function makeCbk(env = process.env, server = null, options = {}) {
   const bin = env.CBK_BIN || "cbk";
   const childEnv = { ...env, PATH: `${path.join(os.homedir(), ".local", "bin")}${path.delimiter}${env.PATH ?? ""}` };
-  return function cbk(args) {
+  const limit = makeLimiter(
+    options.concurrency ?? positiveInt(env.CUEBOOK_PORTFOLIO_WATCH_CONCURRENCY, DEFAULT_CONCURRENCY),
+    options.perMinute ?? positiveInt(env.CUEBOOK_PORTFOLIO_WATCH_MAX_CALLS_PER_MINUTE, DEFAULT_MAX_CALLS_PER_MINUTE),
+  );
+  const cache = options.cache ?? null;
+  const memo = new Map();
+  const stats = { calls: 0, cached: 0, shared: 0, retries: 0 };
+
+  const invoke = async (args) => {
     const fullArgs = [...args, "--json", ...(server ? ["--server", server] : [])];
-    const run = spawnSync(bin, fullArgs, { env: childEnv, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
-    if (run.error) {
-      throw new CliError(
-        "Cuebook CLI (cbk) is not runnable. Follow the Skill readiness gate before polling.",
-        2,
-        "CBK_NOT_FOUND",
-      );
+    for (let attempt = 1; ; attempt += 1) {
+      const run = await limit(() => {
+        stats.calls += 1;
+        return runCbkProcess(bin, fullArgs, childEnv);
+      });
+      if (run.spawnError) {
+        const missing = ["ENOENT", "EACCES"].includes(run.spawnError.code);
+        throw new CliError(
+          missing
+            ? "Cuebook CLI (cbk) is not runnable. Follow the Skill readiness gate before polling."
+            : `cbk ${args.slice(0, 2).join(" ")} could not run (${run.spawnError.code ?? "spawn error"}).`,
+          missing ? 2 : 1,
+          missing ? "CBK_NOT_FOUND" : "CBK_CALL_FAILED",
+        );
+      }
+      let payload = null;
+      try {
+        payload = JSON.parse(run.stdout);
+      } catch {
+        payload = null;
+      }
+      if (run.status === 0 && payload?.ok !== false) return payload ?? {};
+      const reason = payload?.error?.reason ?? payload?.error?.code ?? payload?.reason ?? "CBK_CALL_FAILED";
+      if (attempt === 1 && RATE_LIMIT_REASONS.has(reason)) {
+        stats.retries += 1;
+        await sleep(Math.min(Math.max(Number(payload?.error?.retryAfterSeconds) || 5, 1), 15) * 1000);
+        continue;
+      }
+      const error = new CliError(`cbk ${args.slice(0, 2).join(" ")} failed (${reason}).`, run.status === 2 ? 2 : 1, reason);
+      error.cbkExit = run.status;
+      throw error;
     }
-    let payload = null;
-    try {
-      payload = JSON.parse(run.stdout);
-    } catch {
-      payload = null;
-    }
-    if (run.status === 0 && payload?.ok !== false) return payload ?? {};
-    const reason = payload?.error?.reason ?? payload?.error?.code ?? payload?.reason ?? "CBK_CALL_FAILED";
-    const error = new CliError(`cbk ${args.slice(0, 2).join(" ")} failed (${reason}).`, run.status === 2 ? 2 : 1, reason);
-    error.cbkExit = run.status;
-    throw error;
   };
+
+  const cbk = (args) => {
+    const key = [server ?? "", ...args].join("\u0000");
+    if (memo.has(key)) {
+      stats.shared += 1;
+      return memo.get(key);
+    }
+    const cacheable = cache && CACHEABLE_METHODS.has(args.slice(0, 2).join(" "));
+    const hit = cacheable ? cache.get(key) : undefined;
+    let pending;
+    if (hit !== undefined) {
+      stats.cached += 1;
+      pending = Promise.resolve(hit);
+    } else {
+      pending = invoke(args).then((payload) => {
+        if (cacheable) cache.set(key, payload);
+        return payload;
+      });
+    }
+    memo.set(key, pending);
+    return pending;
+  };
+  cbk.stats = stats;
+  return cbk;
 }
 
 const chunk = (items, size) => {
@@ -203,10 +353,10 @@ const clip = (text, max) => {
 };
 const pct = (part, whole) => (part !== null && whole ? round(((part - whole) / Math.abs(whole)) * 100, 1) : null);
 
-function fetchQuotes(cbk, symbols) {
+async function fetchQuotes(cbk, symbols) {
   const bySymbol = new Map();
-  for (const group of chunk(symbols, 20)) {
-    const payload = cbk(["market", "quote", ...group]);
+  const payloads = await Promise.all(chunk(symbols, 20).map((group) => cbk(["market", "quote", ...group])));
+  for (const payload of payloads) {
     for (const item of payload?.data?.items ?? []) {
       if (item?.symbol) bySymbol.set(String(item.symbol).toUpperCase(), item);
     }
@@ -601,15 +751,38 @@ export function compactInsiders(items, nowMs) {
 }
 
 // One compact, multi-source picture of a holding for the cold start.
-export function buildDossier(holding, quoteItem, cbk, safe, nowMs, thresholds) {
+export async function buildDossier(holding, quoteItem, cbk, safe, nowMs, thresholds) {
   const symbol = holding.symbol;
-  const isCrypto = (quoteItem?.assetClass ?? holding.assetClass) === "crypto";
-  const profile = safe(`assets profile ${symbol}`, ["assets", "profile", symbol])?.data ?? null;
+  const corporate = hasCorporateData(quoteItem?.assetClass ?? holding.assetClass);
+  const skip = null;
+  // Every source for this holding is requested at once; the limiter in
+  // makeCbk decides how many actually run in parallel.
+  const [
+    profilePayload,
+    technicalsPayload,
+    flowPayload,
+    stancePayload,
+    financialsPayload,
+    holdersPayload,
+    insidersPayload,
+    filingsPayload,
+    chainPayload,
+  ] = await Promise.all([
+    safe(`assets profile ${symbol}`, ["assets", "profile", symbol]),
+    safe(`market technicals ${symbol}`, ["market", "technicals", symbol]),
+    safe(`market flow ${symbol}`, ["market", "flow", symbol]),
+    safe(`kol stances ${symbol}`, ["kol", "stances", symbol, "--limit", "1"]),
+    corporate ? safe(`assets financials ${symbol}`, ["assets", "financials", symbol, "--limit", "5"]) : skip,
+    corporate ? safe(`smart holders ${symbol}`, ["smart", "holders", symbol, "--limit", "5"]) : skip,
+    corporate ? safe(`smart insiders ${symbol}`, ["smart", "insiders", symbol, "--non-plan-only", "--limit", "30"]) : skip,
+    corporate ? safe(`filings list ${symbol}`, ["filings", "list", symbol, "--limit", "10"]) : skip,
+    corporate ? safe(`assets chain ${symbol}`, ["assets", "chain", symbol, "--limit", "8"]) : skip,
+  ]);
+  const profile = profilePayload?.data ?? null;
   const business = profile?.businessProfile ?? null;
-  const technicals = safe(`market technicals ${symbol}`, ["market", "technicals", symbol])?.data?.structure ?? null;
-  const structure = compactStructure(technicals);
-  const flow = readFlow(safe(`market flow ${symbol}`, ["market", "flow", symbol]));
-  const sentiment = readSentiment(safe(`kol stances ${symbol}`, ["kol", "stances", symbol, "--limit", "1"]));
+  const structure = compactStructure(technicalsPayload?.data?.structure ?? null);
+  const flow = readFlow(flowPayload);
+  const sentiment = readSentiment(stancePayload);
   const dossier = {
     symbol,
     name: quoteItem?.displayName ?? holding.displayName ?? null,
@@ -635,11 +808,9 @@ export function buildDossier(holding, quoteItem, cbk, safe, nowMs, thresholds) {
     valueChain: [],
     digestHeadline: profile?.brief?.headline ? clip(profile.brief.headline, 140) : null,
   };
-  if (!isCrypto) {
-    dossier.financials = compactFinancials(
-      safe(`assets financials ${symbol}`, ["assets", "financials", symbol, "--limit", "5"])?.data,
-    );
-    const holders = safe(`smart holders ${symbol}`, ["smart", "holders", symbol, "--limit", "5"])?.data?.shareholders;
+  if (corporate) {
+    dossier.financials = compactFinancials(financialsPayload?.data);
+    const holders = holdersPayload?.data?.shareholders;
     if (holders?.institutional) {
       dossier.ownership = {
         reportQuarter: holders.institutional.latestReportQuarter ?? null,
@@ -648,16 +819,13 @@ export function buildDossier(holding, quoteItem, cbk, safe, nowMs, thresholds) {
           .map((item) => ({ name: clip(item.displayName, 40), ownershipPct: round(num(item.ownershipPct), 2) })),
       };
     }
-    dossier.insiderActivity = compactInsiders(
-      safe(`smart insiders ${symbol}`, ["smart", "insiders", symbol, "--non-plan-only", "--limit", "30"])?.data?.items,
-      nowMs,
-    );
-    const filings = safe(`filings list ${symbol}`, ["filings", "list", symbol, "--limit", "10"])?.data?.items ?? [];
+    dossier.insiderActivity = compactInsiders(insidersPayload?.data?.items, nowMs);
+    const filings = filingsPayload?.data?.items ?? [];
     dossier.recentFilings = filings
       .filter((item) => (toMs(item.publishedAt) ?? 0) >= nowMs - 60 * DAY_MS)
       .slice(0, 6)
       .map((item) => ({ date: String(item.publishedAt ?? "").slice(0, 10), form: item.formType ?? item.sourceType ?? null, category: item.kind ?? null, title: clip(item.title, 120) }));
-    const chain = safe(`assets chain ${symbol}`, ["assets", "chain", symbol, "--limit", "8"])?.data?.relationships ?? [];
+    const chain = chainPayload?.data?.relationships ?? [];
     const peers = new Map();
     for (const edge of chain) {
       if (edge?.peerSymbol && !peers.has(edge.peerSymbol)) peers.set(edge.peerSymbol, edge.relationKind ?? null);
@@ -705,7 +873,7 @@ export function lookbackFloorMs(state, nowMs) {
 
 // --- commands ---------------------------------------------------------------
 
-function cmdInit(flags, env) {
+async function cmdInit(flags, env) {
   const file = statePath(env);
   const previous = existsSync(file) ? JSON.parse(readFileSync(file, "utf-8")) : null;
   if (!flags.holdings && !previous) {
@@ -716,7 +884,7 @@ function cmdInit(flags, env) {
   let unresolved = [];
   if (flags.holdings) {
     const parsed = parseHoldings(flags.holdings);
-    const quotes = fetchQuotes(makeCbk(env, server), parsed.map((item) => item.symbol));
+    const quotes = await fetchQuotes(makeCbk(env, server), parsed.map((item) => item.symbol));
     unresolved = parsed.filter((item) => !quotes.has(item.symbol)).map((item) => item.symbol);
     if (unresolved.length) {
       throw new CliError(
@@ -822,9 +990,9 @@ function publicStatus(state, env) {
   };
 }
 
-const makeSafe = (cbk, errors) => (label, args) => {
+const makeSafe = (cbk, errors) => async (label, args) => {
   try {
-    return cbk(args);
+    return await cbk(args);
   } catch (error) {
     if (error.exitCode === 2) throw error;
     errors.push({ call: label, reason: error.reason ?? "CBK_CALL_FAILED" });
@@ -847,103 +1015,85 @@ export function rebaseReasons(holding, freshItems, nowMs) {
   return reasons;
 }
 
-export function runPoll(state, cbk, now = new Date()) {
-  const nowMs = now.getTime();
-  const tickId = `t${now.toISOString().replace(/[-:.]/gu, "").slice(0, 15)}`;
-  const floorMs = lookbackFloorMs(state, nowMs);
-  const firstRun = !state.lastCheckedAt;
-  const errors = [];
+// One holding's slice of a check. Its sources are requested together; the
+// limiter in makeCbk bounds how many run at once across the whole portfolio.
+async function pollHolding(context, holding, quoteItem) {
+  const { state, safe, tickId, floorMs, firstRun, nowMs, now, cardSweep, heavyLeftToday } = context;
+  const symbol = holding.symbol;
   const coverage = [];
-  const safe = makeSafe(cbk, errors);
+  const snapshot = positionSnapshot(holding, quoteItem, state.moveThresholdPct, holding.lastPrice);
+  if (snapshot.price === null) coverage.push({ symbol, issue: "NO_QUOTE" });
+  const dayKey = String(quoteItem?.quote?.dailyCloses?.latest?.closeAt ?? now.toISOString()).slice(0, 10);
+  const reference = holding.reference ?? null;
+  const corporate = hasCorporateData(snapshot.assetClass);
+  const sweep = cardSweep.has(symbol);
 
-  const symbols = state.holdings.map((holding) => holding.symbol);
-  const quotes = fetchQuotes(cbk, symbols);
-  const symbolsByAssetId = new Map();
-  const holdingsOut = [];
-  const ledgerKeys = [];
-  const prices = {};
-  const referenceUpdates = {};
+  const [filings, insiders, flowPayload, stancePayload, cards, profile] = await Promise.all([
+    corporate ? safe(`filings list ${symbol}`, ["filings", "list", symbol, "--limit", "10"]) : null,
+    corporate ? safe(`smart insiders ${symbol}`, ["smart", "insiders", symbol, "--non-plan-only", "--limit", "30"]) : null,
+    safe(`market flow ${symbol}`, ["market", "flow", symbol]),
+    safe(`kol stances ${symbol}`, ["kol", "stances", symbol, "--limit", "1"]),
+    sweep ? safe(`scout cues ${symbol}`, ["scout", "cues", "--sym", symbol, "--limit", "30"]) : null,
+    safe(`assets profile ${symbol}`, ["assets", "profile", symbol]),
+  ]);
 
-  // Event cards use a heavy-quota method. Spend a bounded number per tick and
-  // rotate through the holdings so every one is covered across ticks.
-  // Stay under a daily ceiling so the watch never drains the account's heavy quota.
-  const usageDay = now.toISOString().slice(0, 10);
-  const heavyLeftToday = Math.max(0, (state.heavyDailyBudget ?? DEFAULT_HEAVY_DAILY_BUDGET) - heavyUsedToday(state, usageDay));
-  const heavyBudget = Math.max(0, Math.min(state.heavyPerTick ?? 5, symbols.length, heavyLeftToday));
-  let heavyCalls = 0;
-  const rotation = symbols.length ? (state.ticks ?? 0) % symbols.length : 0;
-  const cardSweep = new Set(
-    Array.from({ length: heavyBudget }, (_, offset) => symbols[(rotation + offset) % symbols.length]),
-  );
+  // 1. Market facts: today's move and levels recorded at baseline.
+  const candidates = moveCandidates(snapshot, quoteItem, tickId).map((item) => ({ ...item, urgent: true }));
+  const previousPrice = holding.lastPrice ?? num(quoteItem?.quote?.prevClose);
+  candidates.push(...levelCandidates(symbol, reference?.levels, previousPrice, snapshot.price, dayKey));
 
-  for (const holding of state.holdings) {
-    const symbol = holding.symbol;
-    const quoteItem = quotes.get(symbol) ?? null;
-    if (quoteItem?.assetId !== undefined) symbolsByAssetId.set(Number(quoteItem.assetId), symbol);
-    else if (holding.assetId) symbolsByAssetId.set(Number(holding.assetId), symbol);
-    const snapshot = positionSnapshot(holding, quoteItem, state.moveThresholdPct, holding.lastPrice);
-    if (snapshot.price !== null) prices[symbol] = snapshot.price;
-    else coverage.push({ symbol, issue: "NO_QUOTE" });
-    const dayKey = String(quoteItem?.quote?.dailyCloses?.latest?.closeAt ?? now.toISOString()).slice(0, 10);
-    const reference = holding.reference ?? null;
+  // 2. Official disclosures.
+  if (corporate) {
+    candidates.push(...filingCandidates(symbol, filings?.data?.items).map((item) => ({
+      ...item,
+      urgent: URGENT_FILING_KINDS.has(item.category),
+    })));
+    candidates.push(...insiderCandidates(symbol, insiders?.data?.items));
+  }
 
-    // 1. Market facts: today's move and levels recorded at baseline.
-    const candidates = moveCandidates(snapshot, quoteItem, tickId).map((item) => ({ ...item, urgent: true }));
-    const previousPrice = holding.lastPrice ?? num(quoteItem?.quote?.prevClose);
-    candidates.push(...levelCandidates(symbol, reference?.levels, previousPrice, snapshot.price, dayKey));
+  // 3. Positioning: derivatives flow and aggregate commentator stance counts.
+  const flowNow = readFlow(flowPayload);
+  const sentimentNow = readSentiment(stancePayload);
+  if (reference) {
+    candidates.push(...flowCandidates(symbol, reference.flow, flowNow, dayKey));
+    candidates.push(...sentimentCandidates(symbol, reference.sentiment, sentimentNow, dayKey));
+  }
 
-    // 2. Official disclosures.
-    if (snapshot.assetClass !== "crypto") {
-      const filings = safe(`filings list ${symbol}`, ["filings", "list", symbol, "--limit", "10"]);
-      candidates.push(...filingCandidates(symbol, filings?.data?.items).map((item) => ({
-        ...item,
-        urgent: URGENT_FILING_KINDS.has(item.category),
-      })));
-      const insiders = safe(`smart insiders ${symbol}`, ["smart", "insiders", symbol, "--non-plan-only", "--limit", "15"]);
-      candidates.push(...insiderCandidates(symbol, insiders?.data?.items));
-    }
+  // 4. Media and synthesized event cards (budgeted heavy call).
+  if (sweep) {
+    if (cards) candidates.push(...eventCardCandidates(symbol, cards.data?.items));
+    else coverage.push({ symbol, issue: "EVENT_CARDS_UNAVAILABLE" });
+  } else {
+    coverage.push({ symbol, issue: heavyLeftToday === 0 ? "EVENT_CARDS_DAILY_BUDGET_SPENT" : "EVENT_CARDS_SKIPPED_THIS_TICK" });
+  }
 
-    // 3. Positioning: derivatives flow and aggregate commentator stance counts.
-    const flowNow = readFlow(safe(`market flow ${symbol}`, ["market", "flow", symbol]));
-    const sentimentNow = readSentiment(safe(`kol stances ${symbol}`, ["kol", "stances", symbol, "--limit", "1"]));
-    if (reference) {
-      candidates.push(...flowCandidates(symbol, reference.flow, flowNow, dayKey));
-      candidates.push(...sentimentCandidates(symbol, reference.sentiment, sentimentNow, dayKey));
-    }
+  // 5. Rolling asset brief (a digest built largely from social and media posts).
+  const brief = profile?.data?.brief ?? null;
+  if (!brief) coverage.push({ symbol, issue: "NO_ASSET_BRIEF" });
+  candidates.push(...briefCandidates(symbol, brief));
 
-    // 4. Media and synthesized event cards (budgeted heavy call).
-    if (cardSweep.has(symbol)) {
-      heavyCalls += 1;
-      const cards = safe(`scout cues ${symbol}`, ["scout", "cues", "--sym", symbol, "--limit", "30"]);
-      if (cards) candidates.push(...eventCardCandidates(symbol, cards.data?.items));
-      else coverage.push({ symbol, issue: "EVENT_CARDS_UNAVAILABLE" });
-    } else {
-      coverage.push({ symbol, issue: heavyLeftToday === 0 ? "EVENT_CARDS_DAILY_BUDGET_SPENT" : "EVENT_CARDS_SKIPPED_THIS_TICK" });
-    }
-
-    // 5. Rolling asset brief (a digest built largely from social and media posts).
-    const profile = safe(`assets profile ${symbol}`, ["assets", "profile", symbol]);
-    const brief = profile?.data?.brief ?? null;
-    if (!brief) coverage.push({ symbol, issue: "NO_ASSET_BRIEF" });
-    candidates.push(...briefCandidates(symbol, brief));
-
-    const fresh = selectFresh(candidates, state.seen, floorMs);
-    if (!firstRun && brief) {
-      for (const kind of ["progress", "bullish", "bearish"]) {
-        const shown = (brief[kind] ?? []).length;
-        const newOfKind = fresh.filter((item) => item.kind === `brief_${kind}`).length;
-        if (shown >= BRIEF_NOTE_LIMIT_PER_KIND && newOfKind >= shown) {
-          coverage.push({ symbol, issue: "BRIEF_WINDOW_SATURATED", kind });
-        }
+  const fresh = selectFresh(candidates, state.seen, floorMs);
+  if (!firstRun && brief) {
+    for (const kind of ["progress", "bullish", "bearish"]) {
+      const shown = (brief[kind] ?? []).length;
+      const newOfKind = fresh.filter((item) => item.kind === `brief_${kind}`).length;
+      if (shown >= BRIEF_NOTE_LIMIT_PER_KIND && newOfKind >= shown) {
+        coverage.push({ symbol, issue: "BRIEF_WINDOW_SATURATED", kind });
       }
     }
-    const updates = {};
-    if (fresh.some((item) => item.updatesReference === "sentiment")) updates.sentiment = sentimentNow;
-    if (fresh.some((item) => item.updatesReference === "flow")) updates.flow = flowNow;
-    if (Object.keys(updates).length) referenceUpdates[symbol] = updates;
-    ledgerKeys.push(...fresh.map((item) => item.key));
+  }
+  const updates = {};
+  if (fresh.some((item) => item.updatesReference === "sentiment")) updates.sentiment = sentimentNow;
+  if (fresh.some((item) => item.updatesReference === "flow")) updates.flow = flowNow;
 
-    holdingsOut.push({
+  return {
+    symbol,
+    price: snapshot.price,
+    coverage,
+    heavyCalls: sweep ? 1 : 0,
+    referenceUpdates: Object.keys(updates).length ? updates : null,
+    ledgerKeys: fresh.map((item) => item.key),
+    out: {
       ...snapshot,
       baseline: holding.card
         ? {
@@ -969,16 +1119,61 @@ export function runPoll(state, cbk, now = new Date()) {
         },
         fresh.map(({ alwaysFresh, updatesReference, ...item }) => item),
       ),
-    });
+    },
+  };
+}
+
+export async function runPoll(state, cbk, now = new Date()) {
+  const nowMs = now.getTime();
+  const tickId = `t${now.toISOString().replace(/[-:.]/gu, "").slice(0, 15)}`;
+  const floorMs = lookbackFloorMs(state, nowMs);
+  const firstRun = !state.lastCheckedAt;
+  const errors = [];
+  const safe = makeSafe(cbk, errors);
+
+  const symbols = state.holdings.map((holding) => holding.symbol);
+  const quotes = await fetchQuotes(cbk, symbols);
+  const symbolsByAssetId = new Map();
+  for (const holding of state.holdings) {
+    const quoteItem = quotes.get(holding.symbol);
+    if (quoteItem?.assetId !== undefined) symbolsByAssetId.set(Number(quoteItem.assetId), holding.symbol);
+    else if (holding.assetId) symbolsByAssetId.set(Number(holding.assetId), holding.symbol);
+  }
+
+  // Event cards use a heavy-quota method. Spend a bounded number per tick and
+  // rotate through the holdings so every one is covered across ticks.
+  // Stay under a daily ceiling so the watch never drains the account's heavy quota.
+  const usageDay = now.toISOString().slice(0, 10);
+  const heavyLeftToday = Math.max(0, (state.heavyDailyBudget ?? DEFAULT_HEAVY_DAILY_BUDGET) - heavyUsedToday(state, usageDay));
+  const heavyBudget = Math.max(0, Math.min(state.heavyPerTick ?? 5, symbols.length, heavyLeftToday));
+  const rotation = symbols.length ? (state.ticks ?? 0) % symbols.length : 0;
+  const cardSweep = new Set(
+    Array.from({ length: heavyBudget }, (_, offset) => symbols[(rotation + offset) % symbols.length]),
+  );
+  const context = { state, safe, tickId, floorMs, firstRun, nowMs, now, cardSweep, heavyLeftToday };
+
+  const [slices, macro, upcoming, hot] = await Promise.all([
+    Promise.all(state.holdings.map((holding) => pollHolding(context, holding, quotes.get(holding.symbol) ?? null))),
+    safe("calendar macro", ["calendar", "macro", "--days", "7", "--limit", "50"]),
+    safe(
+      "calendar upcoming",
+      ["calendar", "upcoming", "--tickers", symbols.join(","), "--days", String(EARNINGS_HORIZON_DAYS), "--limit", "50"],
+    ),
+    safe("scout hot", ["scout", "hot", "--limit", "30"]),
+  ]);
+
+  const holdingsOut = slices.map((slice) => slice.out);
+  const coverage = slices.flatMap((slice) => slice.coverage);
+  const ledgerKeys = slices.flatMap((slice) => slice.ledgerKeys);
+  const heavyCalls = slices.reduce((sum, slice) => sum + slice.heavyCalls, 0);
+  const prices = {};
+  const referenceUpdates = {};
+  for (const slice of slices) {
+    if (slice.price !== null) prices[slice.symbol] = slice.price;
+    if (slice.referenceUpdates) referenceUpdates[slice.symbol] = slice.referenceUpdates;
   }
 
   const heldSet = new Set(symbols);
-  const macro = safe("calendar macro", ["calendar", "macro", "--days", "3", "--limit", "50"]);
-  const upcoming = safe(
-    "calendar upcoming",
-    ["calendar", "upcoming", "--tickers", symbols.join(","), "--days", String(EARNINGS_HORIZON_DAYS), "--limit", "50"],
-  );
-  const hot = safe("scout hot", ["scout", "hot", "--limit", "30"]);
   const portfolioItems = selectFresh(
     [
       ...macroCandidates(macro?.data?.items, nowMs),
@@ -1021,22 +1216,34 @@ export function runPoll(state, cbk, now = new Date()) {
 }
 
 // Cold start: build one compact dossier per holding from every structured source.
-export function runBaseline(state, cbk, now = new Date(), onlySymbol = null) {
+export async function runBaseline(state, cbk, now = new Date(), onlySymbol = null) {
   const nowMs = now.getTime();
   const errors = [];
   const safe = makeSafe(cbk, errors);
   const targets = state.holdings.filter((holding) => !onlySymbol || holding.symbol === onlySymbol);
   if (!targets.length) throw new CliError(`${onlySymbol} is not one of the holdings.`, 1, "UNKNOWN_HOLDING");
-  const quotes = fetchQuotes(cbk, state.holdings.map((holding) => holding.symbol));
+  const quotes = await fetchQuotes(cbk, state.holdings.map((holding) => holding.symbol));
+  const held = new Set(state.holdings.map((holding) => holding.symbol));
+  const [built, macroPayload, upcomingPayload] = await Promise.all([
+    Promise.all(targets.map((holding) => buildDossier(
+      holding,
+      quotes.get(holding.symbol) ?? null,
+      cbk,
+      safe,
+      nowMs,
+      state.moveThresholdPct,
+    ))),
+    safe("calendar macro", ["calendar", "macro", "--days", "7", "--limit", "50"]),
+    safe("calendar upcoming", ["calendar", "upcoming", "--tickers", [...held].join(","), "--days", "30", "--limit", "50"]),
+  ]);
   const dossiers = [];
-  for (const holding of targets) {
+  targets.forEach((holding, index) => {
     const quoteItem = quotes.get(holding.symbol) ?? null;
-    const built = buildDossier(holding, quoteItem, cbk, safe, nowMs, state.moveThresholdPct);
-    holding.reference = built.reference;
-    holding.moveThresholdPct = built.moveThresholdPct;
+    holding.reference = built[index].reference;
+    holding.moveThresholdPct = built[index].moveThresholdPct;
     const position = positionSnapshot(holding, quoteItem, state.moveThresholdPct, holding.lastPrice);
-    dossiers.push({ ...built.dossier, position, alreadyTold: holding.told ?? [], previousCard: holding.card ?? null });
-  }
+    dossiers.push({ ...built[index].dossier, position, alreadyTold: holding.told ?? [], previousCard: holding.card ?? null });
+  });
   const total = state.holdings.reduce((sum, holding) => {
     const price = num(quotes.get(holding.symbol)?.quote?.price);
     return sum + (holding.quantity && price !== null ? holding.quantity * price : 0);
@@ -1046,18 +1253,14 @@ export function runBaseline(state, cbk, now = new Date(), onlySymbol = null) {
       ? round((dossier.position.positionValue / total) * 100, 1)
       : null;
   }
-  const held = new Set(state.holdings.map((holding) => holding.symbol));
   const themeOwners = new Map();
   for (const dossier of dossiers) {
     for (const theme of dossier.business?.themes ?? []) {
       themeOwners.set(theme.theme, [...(themeOwners.get(theme.theme) ?? []), dossier.symbol]);
     }
   }
-  const macro = safe("calendar macro", ["calendar", "macro", "--days", "7", "--limit", "50"])?.data?.items ?? [];
-  const upcoming = safe(
-    "calendar upcoming",
-    ["calendar", "upcoming", "--tickers", [...held].join(","), "--days", "30", "--limit", "50"],
-  )?.data?.items ?? [];
+  const macro = macroPayload?.data?.items ?? [];
+  const upcoming = upcomingPayload?.data?.items ?? [];
   return {
     ok: true,
     asOf: now.toISOString(),
@@ -1104,11 +1307,13 @@ export function applyCards(state, cards, now = new Date()) {
   return saved;
 }
 
-function cmdBaseline(flags, env) {
+async function cmdBaseline(flags, env) {
   const state = loadState(env);
   const only = typeof flags.symbol === "string" ? flags.symbol.toUpperCase() : null;
-  const report = runBaseline(state, makeCbk(env, state.server), new Date(), only);
+  const cache = makeResponseCache(env);
+  const report = await runBaseline(state, makeCbk(env, state.server, { cache }), new Date(), only);
   writeJsonAtomic(statePath(env), state);
+  cache.flush();
   return report;
 }
 
@@ -1120,14 +1325,16 @@ function cmdRemember(flags, env) {
   return { ok: true, saved };
 }
 
-function cmdPoll(flags, env) {
+async function cmdPoll(flags, env) {
   const state = loadState(env);
-  const result = runPoll(state, makeCbk(env, state.server));
+  const cache = makeResponseCache(env);
+  const result = await runPoll(state, makeCbk(env, state.server, { cache }));
   const { pending, heavyUsage, ...report } = result;
   // Heavy calls are spent whether or not this tick is acknowledged.
   state.heavyUsage = heavyUsage;
   writeJsonAtomic(statePath(env), state);
   writeJsonAtomic(pendingPath(env), pending);
+  cache.flush();
   return report;
 }
 
@@ -1178,6 +1385,7 @@ function cmdReset(flags, env) {
   if (flags.all === true) {
     rmSync(statePath(env), { force: true });
     rmSync(pendingPath(env), { force: true });
+    rmSync(cachePath(env), { force: true });
     return { ok: true, removed: "holdings, schedule preferences, and seen ledger" };
   }
   const state = loadState(env);
@@ -1185,6 +1393,7 @@ function cmdReset(flags, env) {
   state.lastCheckedAt = null;
   writeJsonAtomic(statePath(env), state);
   rmSync(pendingPath(env), { force: true });
+  rmSync(cachePath(env), { force: true });
   return { ok: true, removed: "seen ledger" };
 }
 
@@ -1280,8 +1489,18 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
 }
 
-const invokedDirectly = process.argv[1]
-  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// Compare real paths: hosts often install Skills through a symlink (for
+// example ~/.claude/skills -> ~/.agents/skills), and Node resolves the main
+// module's symlink while process.argv[1] keeps the link path.
+const realPathOf = (file) => {
+  try {
+    return realpathSync(file);
+  } catch {
+    return path.resolve(file);
+  }
+};
+const invokedDirectly = Boolean(process.argv[1])
+  && realPathOf(process.argv[1]) === realPathOf(fileURLToPath(import.meta.url));
 if (invokedDirectly) {
   main().then(
     (result) => {

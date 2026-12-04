@@ -14,6 +14,7 @@ import {
   compactStructure,
   runBaseline,
   lookbackFloorMs,
+  makeLimiter,
   parseHoldings,
   parseInterval,
   readNotifyEnv,
@@ -147,7 +148,7 @@ const kinds = (report) => [
   ...report.portfolio.items.map((item) => item.kind),
 ].sort();
 
-test("parses holdings with optional quantity and cost basis", () => {
+test("parses holdings with optional quantity and cost basis", async () => {
   assert.deepEqual(parseHoldings("nvda:10@120.5, TSLA:5,BTC"), [
     { symbol: "NVDA", quantity: 10, costBasis: 120.5 },
     { symbol: "TSLA", quantity: 5, costBasis: null },
@@ -157,7 +158,7 @@ test("parses holdings with optional quantity and cost basis", () => {
   assert.throws(() => parseHoldings("NV DA"), /Cannot read holding/u);
 });
 
-test("parses polling intervals and rejects sub-15-minute cadences", () => {
+test("parses polling intervals and rejects sub-15-minute cadences", async () => {
   assert.equal(parseInterval("4h"), 240);
   assert.equal(parseInterval("daily"), 1440);
   assert.equal(parseInterval("30m"), 30);
@@ -165,9 +166,9 @@ test("parses polling intervals and rejects sub-15-minute cadences", () => {
   assert.throws(() => parseInterval("soon"), /must look like/u);
 });
 
-test("first poll mixes official, media, and digest sources and drops single commentator posts", () => {
+test("first poll mixes official, media, and digest sources and drops single commentator posts", async () => {
   const calls = [];
-  const report = runPoll(baseState(), fakeCbk(world(), calls), NOW);
+  const report = await runPoll(baseState(), fakeCbk(world(), calls), NOW);
   assert.equal(report.firstRun, true);
   assert.equal(report.since, "2026-12-03T12:00:00.000Z");
   assert.deepEqual(kinds(report), [
@@ -192,15 +193,15 @@ test("first poll mixes official, media, and digest sources and drops single comm
   assert.ok(!calls.some((call) => call.startsWith("filings list BTC") || call.startsWith("smart insiders BTC")));
 });
 
-test("event cards use a bounded, rotating heavy-call budget per tick", () => {
+test("event cards use a bounded, rotating heavy-call budget per tick", async () => {
   const state = baseState();
   state.heavyPerTick = 1;
   const first = [];
-  runPoll(state, fakeCbk(world(), first), NOW);
+  await runPoll(state, fakeCbk(world(), first), NOW);
   assert.deepEqual(first.filter((call) => call.startsWith("scout cues")).map((call) => call.split(" ")[3]), ["NVDA"]);
   state.ticks = 1;
   const second = [];
-  const report = runPoll(state, fakeCbk(world(), second), NOW);
+  const report = await runPoll(state, fakeCbk(world(), second), NOW);
   assert.deepEqual(second.filter((call) => call.startsWith("scout cues")).map((call) => call.split(" ")[3]), ["BTC"]);
   assert.ok(report.coverage.some((entry) => entry.symbol === "NVDA" && entry.issue === "EVENT_CARDS_SKIPPED_THIS_TICK"));
   assert.deepEqual(report.heavyUsage, { day: "2026-12-04", count: 1 });
@@ -210,23 +211,23 @@ test("event cards use a bounded, rotating heavy-call budget per tick", () => {
   state.heavyDailyBudget = 3;
   state.heavyUsage = { day: "2026-12-04", count: 2 };
   const third = [];
-  const capped = runPoll(state, fakeCbk(world(), third), NOW);
+  const capped = await runPoll(state, fakeCbk(world(), third), NOW);
   assert.equal(third.filter((call) => call.startsWith("scout cues")).length, 1);
   assert.deepEqual(capped.heavyUsage, { day: "2026-12-04", count: 3 });
   state.heavyUsage = capped.heavyUsage;
   const fourth = [];
-  const spent = runPoll(state, fakeCbk(world(), fourth), NOW);
+  const spent = await runPoll(state, fakeCbk(world(), fourth), NOW);
   assert.equal(fourth.filter((call) => call.startsWith("scout cues")).length, 0);
   assert.ok(spent.coverage.every((entry) => entry.issue !== "EVENT_CARDS_SKIPPED_THIS_TICK"));
   assert.ok(spent.coverage.some((entry) => entry.issue === "EVENT_CARDS_DAILY_BUDGET_SPENT"));
   // Yesterday's usage does not count against today.
   state.heavyUsage = { day: "2026-12-03", count: 99 };
-  assert.equal(runPoll(state, fakeCbk(world()), NOW).heavyUsage.count, 2);
+  assert.equal((await runPoll(state, fakeCbk(world()), NOW)).heavyUsage.count, 2);
 });
 
-test("cold-start baseline compacts every structured source and sets per-holding references", () => {
+test("cold-start baseline compacts every structured source and sets per-holding references", async () => {
   const state = baseState();
-  const report = runBaseline(state, fakeCbk(world()), NOW);
+  const report = await runBaseline(state, fakeCbk(world()), NOW);
   const nvda = report.holdings.find((holding) => holding.symbol === "NVDA");
   assert.equal(nvda.priceStructure.oneYearHigh, 240);
   assert.equal(nvda.priceStructure.pctBelowOneYearHigh, 37.9);
@@ -244,13 +245,13 @@ test("cold-start baseline compacts every structured source and sets per-holding 
   assert.equal(compactStructure(null), null);
 });
 
-test("increments are judged against the baseline: level crosses, positioning shifts, and told-log compaction", () => {
+test("increments are judged against the baseline: level crosses, positioning shifts, and told-log compaction", async () => {
   const state = baseState();
-  runBaseline(state, fakeCbk(world()), NOW);
+  await runBaseline(state, fakeCbk(world()), NOW);
   applyCards(state, {
     NVDA: { state: "Down 37% from the high after the hearing.", watchpoints: ["Loses support S1 at 140", "10-Q filed on time"], thesis: "AI capex", related: ["CRWV"] },
   }, NOW);
-  const first = runPoll(state, fakeCbk(world()), NOW);
+  const first = await runPoll(state, fakeCbk(world()), NOW);
   assert.deepEqual(first.holdings[0].baseline.watchpoints, ["Loses support S1 at 140", "10-Q filed on time"]);
   assert.deepEqual(first.holdings[0].rebaseDue, []);
   applyAck(state, first.pending, NOW.getTime(), { NVDA: "Told: hearing fallout and the 8-K." });
@@ -262,7 +263,7 @@ test("increments are judged against the baseline: level crosses, positioning shi
     stances: { NVDA: { bullishCount: 45, bearishCount: 55 }, BTC: { bullishCount: 70, bearishCount: 30 } },
     flow: { NVDA: { putCallOiRatio: 1.2 }, BTC: { fundingAnnualPct: -3 } },
   });
-  const second = runPoll(state, fakeCbk(moved), later);
+  const second = await runPoll(state, fakeCbk(moved), later);
   const nvdaKinds = second.holdings[0].items.map((item) => item.kind).sort();
   assert.deepEqual(nvdaKinds, ["flow_shift", "level_cross", "price_move", "sentiment_shift"]);
   assert.equal(second.holdings[0].items.find((item) => item.kind === "level_cross").level, "support S1");
@@ -270,26 +271,26 @@ test("increments are judged against the baseline: level crosses, positioning shi
   assert.deepEqual(second.holdings[0].alreadyTold.map((entry) => entry.text), ["Told: hearing fallout and the 8-K."]);
   applyAck(state, second.pending, later.getTime());
   assert.deepEqual(state.holdings[0].reference.sentiment, { bull: 45, bear: 55 });
-  const third = runPoll(state, fakeCbk(moved), new Date("2026-12-04T17:00:00.000Z"));
+  const third = await runPoll(state, fakeCbk(moved), new Date("2026-12-04T17:00:00.000Z"));
   assert.equal(third.candidateCount, 0);
 
   state.holdings[0].told = new Array(8).fill({ at: NOW.toISOString(), text: "x" });
-  assert.deepEqual(runPoll(state, fakeCbk(moved), later).holdings[0].rebaseDue, ["TOLD_LOG_FULL"]);
+  assert.deepEqual((await runPoll(state, fakeCbk(moved), later)).holdings[0].rebaseDue, ["TOLD_LOG_FULL"]);
   applyCards(state, { NVDA: { state: "Rewritten.", watchpoints: [] } }, later);
   assert.equal(state.holdings[0].told.length, 0);
   assert.equal(state.holdings[0].card.thesis, "AI capex");
   assert.throws(() => applyCards(state, { NVDA: { watchpoints: [] } }), (error) => error.reason === "CARD_INVALID");
 });
 
-test("acknowledged items never come back, and only genuinely new items surface next tick", () => {
+test("acknowledged items never come back, and only genuinely new items surface next tick", async () => {
   const state = baseState();
-  const first = runPoll(state, fakeCbk(world()), NOW);
+  const first = await runPoll(state, fakeCbk(world()), NOW);
   applyAck(state, first.pending, NOW.getTime());
   assert.equal(state.lastCheckedAt, NOW.toISOString());
   assert.equal(state.holdings[0].lastPrice, 150);
 
   const later = new Date("2026-12-04T16:00:00.000Z");
-  const quiet = runPoll(state, fakeCbk(world()), later);
+  const quiet = await runPoll(state, fakeCbk(world()), later);
   assert.equal(quiet.candidateCount, 0);
   assert.deepEqual(kinds(quiet), []);
 
@@ -302,53 +303,53 @@ test("acknowledged items never come back, and only genuinely new items surface n
   });
   // A reinforced, already-seen note must stay silent.
   next.briefs.NVDA.bearish[0].lastReinforcedAt = "2026-12-04T15:45:00Z";
-  const fresh = runPoll(state, fakeCbk(next), later);
+  const fresh = await runPoll(state, fakeCbk(next), later);
   assert.deepEqual(kinds(fresh), ["NVDA:brief_progress"]);
   assert.equal(fresh.holdings[0].items[0].key, "brief:n-3");
 });
 
-test("an unacknowledged poll is repeated instead of being lost", () => {
+test("an unacknowledged poll is repeated instead of being lost", async () => {
   const state = baseState();
-  const first = runPoll(state, fakeCbk(world()), NOW);
-  const retry = runPoll(state, fakeCbk(world()), new Date("2026-12-04T12:05:00.000Z"));
+  const first = await runPoll(state, fakeCbk(world()), NOW);
+  const retry = await runPoll(state, fakeCbk(world()), new Date("2026-12-04T12:05:00.000Z"));
   assert.deepEqual(kinds(retry), kinds(first));
 });
 
-test("price moves alert once per threshold bucket per day", () => {
+test("price moves alert once per threshold bucket per day", async () => {
   const state = baseState();
   const dropped = world({ quotes: [quote("NVDA", 57, "equity", 142, 149), quote("BTC", 1, "crypto", 51000, 52000)] });
-  const first = runPoll(state, fakeCbk(dropped), NOW);
+  const first = await runPoll(state, fakeCbk(dropped), NOW);
   const move = first.holdings[0].items.find((item) => item.kind === "price_move");
   assert.equal(move.key, "move:NVDA:2026-12-04:-1");
   applyAck(state, first.pending, NOW.getTime());
 
-  const same = runPoll(state, fakeCbk(dropped), new Date("2026-12-04T13:00:00.000Z"));
+  const same = await runPoll(state, fakeCbk(dropped), new Date("2026-12-04T13:00:00.000Z"));
   assert.ok(!same.holdings[0].items.some((item) => item.kind === "price_move"));
 
   const deeper = world({ quotes: [quote("NVDA", 57, "equity", 135, 149), quote("BTC", 1, "crypto", 51000, 52000)] });
-  const second = runPoll(state, fakeCbk(deeper), new Date("2026-12-04T14:00:00.000Z"));
+  const second = await runPoll(state, fakeCbk(deeper), new Date("2026-12-04T14:00:00.000Z"));
   assert.equal(
     second.holdings[0].items.find((item) => item.kind === "price_move").key,
     "move:NVDA:2026-12-04:-2",
   );
 });
 
-test("authentication failures abort the poll with exit code 2; other failures are reported", () => {
+test("authentication failures abort the poll with exit code 2; other failures are reported", async () => {
   const denied = () => {
     throw new CliError("cbk market quote failed (CLI_AUTH_REQUIRED).", 2, "CLI_AUTH_REQUIRED");
   };
-  assert.throws(() => runPoll(baseState(), denied, NOW), (error) => error.exitCode === 2);
+  await assert.rejects(runPoll(baseState(), denied, NOW), (error) => error.exitCode === 2);
 
   const flaky = (args) => {
     if (args[0] === "kol") throw new CliError("cbk kol stances failed (UPSTREAM).", 1, "UPSTREAM");
     return fakeCbk(world())(args);
   };
-  const report = runPoll(baseState(), flaky, NOW);
+  const report = await runPoll(baseState(), flaky, NOW);
   assert.equal(report.errors.length, 2);
   assert.ok(report.errors.every((entry) => entry.reason === "UPSTREAM"));
 });
 
-test("later ticks look back to the last check with a two-hour overlap, capped at seven days", () => {
+test("later ticks look back to the last check with a two-hour overlap, capped at seven days", async () => {
   const state = baseState();
   state.lastCheckedAt = "2026-12-04T08:00:00.000Z";
   assert.equal(new Date(lookbackFloorMs(state, NOW.getTime())).toISOString(), "2026-12-04T06:00:00.000Z");
@@ -356,7 +357,90 @@ test("later ticks look back to the last check with a two-hour overlap, capped at
   assert.equal(new Date(lookbackFloorMs(state, NOW.getTime())).toISOString(), "2026-11-27T12:00:00.000Z");
 });
 
-test("the CLI refuses to poll before init and never sends Telegram without user-owned credentials", () => {
+test("the limiter bounds concurrency and starts per window", async () => {
+  let active = 0;
+  let peak = 0;
+  const starts = [];
+  const limit = makeLimiter(2, 3, 300);
+  const task = () => limit(async () => {
+    starts.push(Date.now());
+    active += 1;
+    peak = Math.max(peak, active);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    active -= 1;
+  });
+  await Promise.all([task(), task(), task(), task()]);
+  assert.equal(peak, 2);
+  // The fourth start waits for the 300 ms window opened by the first.
+  assert.ok(starts[3] - starts[0] >= 290);
+});
+
+test("commodities and crypto skip filings, insiders, holders, financials, and the value chain", async () => {
+  const state = baseState();
+  state.holdings.push({ symbol: "XAUUSD", quantity: null, costBasis: null, assetId: 191, assetClass: "commodity", lastPrice: null });
+  const data = world({
+    quotes: [...world().quotes, quote("XAUUSD", 191, "commodity", 3630, 3720)],
+  });
+  data.stances.XAUUSD = { bullishCount: 10, bearishCount: 5 };
+  data.flow.XAUUSD = {};
+  const calls = [];
+  await runBaseline(state, fakeCbk(data, calls), NOW);
+  await runPoll(state, fakeCbk(data, calls), NOW);
+  const corporate = /^(?:filings list|smart insiders|smart holders|assets financials|assets chain) (?:XAUUSD|BTC)\b/u;
+  assert.deepEqual(calls.filter((call) => corporate.test(call)), []);
+  assert.ok(calls.some((call) => call.startsWith("filings list NVDA")));
+});
+
+test("through a symlinked install the CLI still runs, reuses cold-start reads, and retries once on a rate limit", { skip: process.platform === "win32" }, () => {
+  const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-watch-cli-"));
+  try {
+    const log = path.join(sandbox, "calls.log");
+    const fakeBin = path.join(sandbox, "cbk");
+    fs.writeFileSync(fakeBin, `#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2).filter((arg) => arg !== "--json");
+fs.appendFileSync(${JSON.stringify(log)}, args.join(" ") + "\\n");
+const [domain, action, target] = args;
+const out = (data) => { process.stdout.write(JSON.stringify({ ok: true, data })); };
+if (domain === "scout" && action === "hot") {
+  const marker = ${JSON.stringify(path.join(sandbox, "limited"))};
+  if (!fs.existsSync(marker)) {
+    fs.writeFileSync(marker, "1");
+    process.stdout.write(JSON.stringify({ ok: false, error: { code: "RATE_LIMITED", retryAfterSeconds: 1 } }));
+    process.exit(1);
+  }
+  out({ items: [] });
+} else if (domain === "market" && action === "quote") {
+  out({ items: args.slice(2).filter((s) => !s.startsWith("--")).map((symbol, i) => ({ symbol, assetId: i + 1, assetClass: symbol === "BTC" ? "crypto" : "equity", displayName: symbol, quote: { price: "100", prevClose: "99", changePct: 1, observedAt: new Date().toISOString() } })) });
+} else {
+  out({ items: [], brief: null, structure: null, relationships: [], shareholders: null });
+}
+`, { mode: 0o755 });
+    const linkedSkill = path.join(sandbox, "linked-skill");
+    fs.symlinkSync(path.dirname(path.dirname(SCRIPT)), linkedSkill);
+    const linkedScript = path.join(linkedSkill, "scripts", "portfolio_watch.mjs");
+    const env = { ...process.env, CUEBOOK_PORTFOLIO_WATCH_HOME: path.join(sandbox, "home"), CBK_BIN: fakeBin };
+    const run = (...args) => {
+      const result = spawnSync(process.execPath, [linkedScript, ...args], { env, encoding: "utf8" });
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      assert.ok(result.stdout.trim().length > 0, `no output from ${args[0]}`);
+      return JSON.parse(result.stdout);
+    };
+    run("init", "--holdings", "NVDA,BTC");
+    run("baseline");
+    const tick = run("poll");
+    assert.equal(tick.ok, true);
+    const calls = fs.readFileSync(log, "utf8").trim().split("\n");
+    assert.equal(calls.filter((call) => call === "assets profile NVDA").length, 1);
+    assert.equal(calls.filter((call) => call === "kol stances NVDA --limit 1").length, 1);
+    assert.equal(calls.filter((call) => call.startsWith("scout hot")).length, 2);
+    assert.equal(calls.filter((call) => call.startsWith("filings list BTC")).length, 0);
+  } finally {
+    fs.rmSync(sandbox, { recursive: true, force: true });
+  }
+});
+
+test("the CLI refuses to poll before init and never sends Telegram without user-owned credentials", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-watch-"));
   const env = { ...process.env, CUEBOOK_PORTFOLIO_WATCH_HOME: home };
   delete env.TELEGRAM_BOT_TOKEN;

@@ -17,7 +17,7 @@ What Cuebook produces sets the useful range:
 | Hourly | Active traders, event days | Lower `--heavy-per-tick` to 2, or raise `--heavy-daily-budget` if the account's heavy limit allows |
 | Daily | Long-term holders, quiet names | On heavily covered names some digest notes rotate out between checks (`BRIEF_WINDOW_SATURATED`) |
 
-The helper accepts intervals from `15m` up. One check costs about four calls per portfolio plus five light calls per holding, far inside the per-minute read limit shown by `cbk whoami --json` (`data.quotas.readRpmLimit`), plus the budgeted heavy calls for event coverage (`data.quotas.heavyDailyLimit`; the helper stops at `--heavy-daily-budget`, 60 by default, so the user's own research keeps the rest).
+The helper accepts intervals from `15m` up. One check costs four calls per portfolio, five light calls per stock, and three per crypto, commodity, or fund holding (filings, insider trades, holders, financials, and the value chain exist only for operating companies). Calls run four at a time and the helper never starts more than 60 in a minute, half of the per-minute read limit shown by `cbk whoami --json` (`data.quotas.readRpmLimit`), so a check finishes in a few seconds without crowding out the user's own reads; a rate-limit answer is retried once after the server's suggested wait. The cold-start `baseline` and the first `poll` share light reads through a three-minute local cache. Event coverage adds the budgeted heavy calls (`data.quotas.heavyDailyLimit`; the helper stops at `--heavy-daily-budget`, 60 by default, so the user's own research keeps the rest). `CUEBOOK_PORTFOLIO_WATCH_CONCURRENCY` and `CUEBOOK_PORTFOLIO_WATCH_MAX_CALLS_PER_MINUTE` lower these limits when needed.
 
 ## When the Computer Is Off
 
