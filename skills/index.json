@@ -13,7 +13,7 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "0ac8b2f0b003e068251799ba8e0b02b1712f9b96e09fffd27d3b75e387e16fb8"
+      "content_sha256": "b99c489a2a66203a0ed2be1ae328e6df4de5f5aa9ff904c3aec4b5cd02589298"
     },
     {
       "name": "variant-hunter",
