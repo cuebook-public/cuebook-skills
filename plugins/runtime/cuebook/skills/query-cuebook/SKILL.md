@@ -97,15 +97,15 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
 - **13F institutions, Form 4 insiders, Congress, person wealth (`smart:read`)**:
   `cbk smart holders NVDA --json`, `cbk smart insiders NVDA [--non-plan-only] --json` (returns all Form 4 transactions including linked dual-class shares by default; pass `--non-plan-only` to filter out 10b5-1 scheduled plans), `cbk smart congress --sym NVDA --json`, `cbk smart person "Jensen Huang" --json`.
 - **KOL bull/bear stances, reversals, settled win rates (`kol:read`)**:
-  `cbk kol stances NVDA --json`, `cbk kol shifts --sym NVDA --json`, `cbk kol profile <handle> --json`.
+  `cbk kol stances NVDA --json`, `cbk kol shifts --sym NVDA --json`, `cbk kol profile <handle|subjectKey> --json`.
 - **Hot events, Cue cards, web viewpoints, Polymarket odds (`scout:read`)**:
   `cbk scout hot --json`, `cbk scout cues --sym NVDA --json`, `cbk scout web "Fed rate path" --domains federalreserve.gov,wsj.com --json`, `cbk scout odds "Fed cut" --json`.
 - **Upcoming catalysts & macro prints (`calendar:read`)**:
   `cbk calendar upcoming --tickers NVDA,TSM --days 14 --json`, `cbk calendar macro --days 14 --json`.
 - **One-shot research packs (`pack:read`)**:
   `cbk pack +ticker NVDA --json`, `cbk pack +story "HBM3E supply" --json`, `cbk pack +variant "<thesis>" --tickers NVDA,MU --json`.
-- **Personal watchlist & saved Cues (`me:read`)**:
-  `cbk me watchlist --limit 50 --json`, `cbk me cues --limit 20 --json`.
+- **Personal following, watchlist, & saved Cues (`me:read`)**:
+  `cbk me following [--type all|assets|kols] [--limit 50] --json` (compatible with `cbk me watchlist`; use `--type assets` to query followed assets only or `--type kols` to query followed KOLs only, and pass any returned `kols[].subjectKey` (`person:<uuid>` or `channel:<uuid>`) directly to `cbk kol profile <subjectKey> --json` to drill into that KOL's profile and recent viewpoints), `cbk me watchlist --limit 50 --json`, `cbk me cues --limit 20 --json`.
 
 For specialized institutional workflows, route to sibling Skills when appropriate: `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, or `portfolio-watch` (recurring checks on the user's own holdings).
 

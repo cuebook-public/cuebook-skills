@@ -14,7 +14,7 @@ Canonical quick reference for `query-cuebook` and sibling Cuebook Skills. Runtim
 | Scout | `scout` | `scout:read` | Hot event clusters, Cue stream, external web search, Polymarket odds |
 | Calendar | `calendar` | `calendar:read` | Upcoming earnings/corporate catalysts, macro releases & surprises |
 | Pack | `pack` | `pack:read` | Composite `+ticker` dossier, `+story` timeline, `+variant` collision pack |
-| Personal | `me` | `me:read` | Personal watchlist (`me watchlist`) and saved Cues (`me cues`) |
+| Personal | `me` | `me:read` | Personal following (`me following`), watchlist (`me watchlist`), and saved Cues (`me cues`) |
 
 Ordered 9-scope array:
 `["market:read", "assets:read", "filings:read", "smart:read", "kol:read", "scout:read", "calendar:read", "pack:read", "me:read"]`
@@ -26,6 +26,7 @@ Ordered 9-scope array:
 - **`market candles --venue` & session transparency**: `--venue primary|off_session|auto`. Daily (`1d`) and weekly (`1w`) intervals default to primary-exchange regular-session spot candles, and responses explicitly return `provider` and `pricingPurpose`.
 - **`filings list --kind` vs `formType`**: `--kind` filters only the 13 closed business tags (`earn | exec | deal | ma | debt | offer | holder | vote | annual | quarter | buyback | restr | other`). SEC form types such as `"8-K"`, `"10-K"`, and `"10-Q"` live in the response item's `formType` field—never pass `"8-K"` to `--kind` (which returns an empty set).
 - **`smart insiders` default vs `--non-plan-only`**: Returns all Form 4 transactions (including linked dual-class shares) by default; pass `--non-plan-only` explicitly to filter out 10b5-1 scheduled plan trades.
+- **`me following` vs `me watchlist` (`me:read`)**: `cbk me following [--type all|assets|kols] [--limit 50] --json` remains compatible with `cbk me watchlist`; prefer `--type assets` to query followed assets only and `--type kols` to query followed KOLs only. Returned `kols[].subjectKey` (`person:<uuid>` or `channel:<uuid>`) can be passed directly to `cbk kol profile <subjectKey> --json` to drill into that KOL's profile and recent viewpoints.
 
 1. `market.quotes.get`: `cbk market quote <tickers...> --json` (`market:read`)
 2. `market.candles.get`: `cbk market candles <ticker> [--interval 1d] [--venue primary|off_session|auto] [--limit 60] --json` (`market:read`)
@@ -43,7 +44,7 @@ Ordered 9-scope array:
 14. `smart.person.get`: `cbk smart person <query> --json` (`smart:read`)
 15. `kol.stances.get`: `cbk kol stances <ticker> [--limit 10] --json` (`kol:read`)
 16. `kol.shifts.list`: `cbk kol shifts [--sym <ticker>] [--limit 10] --json` (`kol:read`)
-17. `kol.profile.get`: `cbk kol profile <handle> --json` (`kol:read`)
+17. `kol.profile.get`: `cbk kol profile <handle|subjectKey> --json` (`kol:read`)
 18. `scout.events.hot`: `cbk scout hot [--limit 10] --json` (`scout:read`)
 19. `scout.cues.list`: `cbk scout cues [--sym <ticker>] [--q <query>] [--limit 10] --json` (`scout:read`)
 20. `scout.web.search`: `cbk scout web <topic> [--domains <d1,d2>] --json` (`scout:read`)
