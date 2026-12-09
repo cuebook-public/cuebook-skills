@@ -2,7 +2,7 @@
 name: chain-dispersion
 description: SEC 10-K value-chain transmission and second-order laggard screening workflow via Cuebook OpenCLI (cbk). Expands verified customer, supplier, and competitor graphs via cbk assets chain, verifies peer theme purity (pure/meaningful) and revenueSharePct via cbk assets profile, and cross-checks real-time quotes, institutional flow, and 13F holders to surface high-linkage laggards.
 license: MIT. See LICENSE in the repository root.
-compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.2.0). Strictly read-only workflow; never installs cbk or approves auth without explicit user confirmation.
+compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.3.0). Strictly read-only workflow; never installs cbk or approves auth without explicit user confirmation.
 ---
 
 # Chain Dispersion (10-K Supply-Chain & Second-Order Laggards)
@@ -14,7 +14,7 @@ Identify high-conviction second-order opportunities when a first-order anchor as
 Read `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-compatibility-v1.json` before invoking `cbk`:
 
 1. **Channel bucket**: When `channel === "development"`, export `CUEBOOK_SERVER_URL="<web_origin>"` or append `--server <web_origin>` to **every** `cbk` call (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain calls). Prefix all invocations with `PATH="$HOME/.local/bin:$PATH"`.
-2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is missing or `< 0.2.0`, **never auto-install silently**—show `curl -fsSL <install_script_url> | sh` from `assets/plugin/distribution-channel-v1.json` and ask for one explicit user confirmation before installing.
+2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is missing or `< 0.3.0`, **never auto-install silently**—show `curl -fsSL <install_script_url> | sh` from `assets/plugin/distribution-channel-v1.json` and ask for one explicit user confirmation before installing.
 3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server <web_origin>]`.
    - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`)**: Run zero-secret Split-Flow login with identical server flags on both steps:
      ```bash
@@ -63,4 +63,4 @@ Follow [Dispersion Screening Guide](references/dispersion-screening-guide.md) to
 2. **Ranked Second-Order Dispersion Table**: Columns for Peer Ticker, 10-K `relationKind` & `evidenceText` (`cbk assets chain`), Theme Purity (`pure` / `meaningful` & `revenueSharePct` from `cbk assets profile`), Return Gap vs Anchor (`cbk market quote`), Capital Flow Signal (`cbk market flow`), 13F Sponsorship (`cbk smart holders`), and `citations`.
 3. **Fundamental Lag vs Catch-Up Filter**: Distinguish genuine catch-up candidates (verified 10-K linkage + `pure`/`meaningful` profile purity + constructive flow/13F + temporary attention lag) from justified laggards (share loss, customer insourcing, or balance-sheet stress).
 
-Chain Dispersion is strictly **read-only** across Cuebook's 9 read-only OpenCLI domains.
+Chain Dispersion is strictly **read-only** (`:read` scopes only).

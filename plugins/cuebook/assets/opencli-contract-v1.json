@@ -2,7 +2,7 @@
   "schema_version": "cuebook-opencli-contract-v1",
   "catalog_version": "2.0.0",
   "binary": "cbk",
-  "minimum_cli_version": "0.2.0",
+  "minimum_cli_version": "0.3.0",
   "scopes": [
     "market:read",
     "assets:read",
@@ -12,7 +12,9 @@
     "scout:read",
     "calendar:read",
     "pack:read",
-    "me:read"
+    "me:read",
+    "watch:read",
+    "watch:write"
   ],
   "domains": {
     "market": ["market:read"],
@@ -23,7 +25,8 @@
     "scout": ["scout:read"],
     "calendar": ["calendar:read"],
     "pack": ["pack:read"],
-    "me": ["me:read"]
+    "me": ["me:read"],
+    "watch": ["watch:read", "watch:write"]
   },
   "exit_codes": {
     "0": "success",
@@ -54,6 +57,8 @@
     { "id": "assets.profile.get", "domain": "assets", "action": "profile", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
     { "id": "assets.financials.get", "domain": "assets", "action": "financials", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
     { "id": "assets.chain.get", "domain": "assets", "action": "chain", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
+    { "id": "assets.discussion.get", "domain": "assets", "action": "discussion", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
+    { "id": "assets.lockup.get", "domain": "assets", "action": "lockup", "shortcut": false, "risk": "read", "requiredScopes": ["assets:read"] },
     { "id": "filings.announcements.list", "domain": "filings", "action": "list", "shortcut": false, "risk": "read", "requiredScopes": ["filings:read"] },
     { "id": "smart.holders.list", "domain": "smart", "action": "holders", "shortcut": false, "risk": "read", "requiredScopes": ["smart:read"] },
     { "id": "smart.insiders.list", "domain": "smart", "action": "insiders", "shortcut": false, "risk": "read", "requiredScopes": ["smart:read"] },
@@ -70,8 +75,14 @@
     { "id": "pack.story.build", "domain": "pack", "action": "story", "shortcut": true, "risk": "read", "requiredScopes": ["pack:read"] },
     { "id": "pack.variant.analyze", "domain": "pack", "action": "variant", "shortcut": true, "risk": "read", "requiredScopes": ["pack:read"] },
     { "id": "calendar.events.upcoming", "domain": "calendar", "action": "upcoming", "shortcut": false, "risk": "read", "requiredScopes": ["calendar:read"] },
+    { "id": "calendar.ipo.list", "domain": "calendar", "action": "ipo", "shortcut": false, "risk": "read", "requiredScopes": ["calendar:read"] },
     { "id": "calendar.macro.list", "domain": "calendar", "action": "macro", "shortcut": false, "risk": "read", "requiredScopes": ["calendar:read"] },
+    { "id": "me.following.get", "domain": "me", "action": "following", "shortcut": false, "risk": "read", "requiredScopes": ["me:read"] },
     { "id": "me.watchlist.get", "domain": "me", "action": "watchlist", "shortcut": false, "risk": "read", "requiredScopes": ["me:read"] },
-    { "id": "me.cues.list", "domain": "me", "action": "cues", "shortcut": false, "risk": "read", "requiredScopes": ["me:read"] }
+    { "id": "me.cues.list", "domain": "me", "action": "cues", "shortcut": false, "risk": "read", "requiredScopes": ["me:read"] },
+    { "id": "watch.plan.compile", "domain": "watch", "action": "compile", "shortcut": false, "risk": "read", "requiredScopes": ["watch:read"] },
+    { "id": "watch.items.create", "domain": "watch", "action": "create", "shortcut": false, "risk": "write", "requiredScopes": ["watch:write"] },
+    { "id": "watch.items.list", "domain": "watch", "action": "list", "shortcut": false, "risk": "read", "requiredScopes": ["watch:read"] },
+    { "id": "watch.items.stop", "domain": "watch", "action": "stop", "shortcut": false, "risk": "write", "requiredScopes": ["watch:write"] }
   ]
 }

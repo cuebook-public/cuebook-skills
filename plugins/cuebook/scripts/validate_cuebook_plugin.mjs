@@ -35,6 +35,8 @@ export const EXPECTED_CLI_SCOPES = Object.freeze([
   "calendar:read",
   "pack:read",
   "me:read",
+  "watch:read",
+  "watch:write",
 ]);
 
 export const EXPECTED_DOMAIN_SCOPES = Object.freeze({
@@ -47,9 +49,15 @@ export const EXPECTED_DOMAIN_SCOPES = Object.freeze({
   calendar: ["calendar:read"],
   pack: ["pack:read"],
   me: ["me:read"],
+  watch: ["watch:read", "watch:write"],
 });
 
-const RETIRED_CLI_COMMAND_PATTERN = /\b(?:cbk\s+filings\s+scan|cbk\s+filings\s+risk-diff|cbk\s+watch\s|watch:read|watch:write)\b/u;
+export const EXPECTED_WRITE_METHOD_IDS = Object.freeze([
+  "watch.items.create",
+  "watch.items.stop",
+]);
+
+const RETIRED_CLI_COMMAND_PATTERN = /\b(?:cbk\s+filings\s+scan|cbk\s+filings\s+risk-diff|filings\.edgar\.scan|filings\.risks\.diff|watch\.records\.list|watch\.item\.create|watch\.item\.stop)\b/u;
 
 export const PLATFORM_GUIDES = new Set([
   "claude-code.md",
@@ -370,34 +378,41 @@ export function validate(pluginRoot, options = {}) {
 
   // 4. OpenCLI wire contract alignment.
   check(
+    opencliContract.minimum_cli_version === "0.3.0",
+    "OPENCLI_MIN_VERSION",
+    "opencli-contract-v1.json.minimum_cli_version",
+    "OpenCLI contract must require cbk >= 0.3.0.",
+  );
+  check(
     deepEqualPy(opencliContract.scopes, EXPECTED_CLI_SCOPES),
     "OPENCLI_SCOPES",
     "opencli-contract-v1.json.scopes",
-    "OpenCLI contract must expose the exact ordered 9 read-only CLI_SCOPES.",
+    "OpenCLI contract must expose the exact ordered 11 CLI_SCOPES.",
   );
   check(
     deepEqualPy(opencliContract.domains, EXPECTED_DOMAIN_SCOPES),
     "OPENCLI_DOMAINS",
     "opencli-contract-v1.json.domains",
-    "OpenCLI contract must map the 9 domains to the exact 9 read-only CLI_SCOPES.",
+    "OpenCLI contract must map the 10 domains to the exact 11 CLI_SCOPES.",
   );
   const methods = Array.isArray(opencliContract.methods) ? opencliContract.methods : [];
   const methodIds = methods.map((item) => item?.id);
   check(
-    methods.length === 28 && new Set(methodIds).size === 28,
+    methods.length === 36 && new Set(methodIds).size === 36,
     "OPENCLI_METHOD_COUNT",
     "opencli-contract-v1.json.methods",
-    "OpenCLI contract must enumerate all 28 unique catalog methods.",
+    "OpenCLI contract must enumerate all 36 unique catalog methods.",
   );
-  const writeMethodIds = methods
-    .filter((item) => item?.risk !== "read")
-    .map((item) => item?.id)
-    .sort();
+  const writeMethods = methods.filter((item) => item?.risk !== "read");
+  const writeMethodIds = writeMethods.map((item) => item?.id).sort();
   check(
-    deepEqualPy(writeMethodIds, []),
+    deepEqualPy(writeMethodIds, EXPECTED_WRITE_METHOD_IDS)
+      && writeMethods.every(
+        (item) => item?.risk === "write" && deepEqualPy(item?.requiredScopes, ["watch:write"]),
+      ),
     "OPENCLI_WRITE_SURFACE",
     "opencli-contract-v1.json.methods",
-    "All 28 OpenCLI v1.2 catalog methods must be strictly read-only.",
+    "OpenCLI catalog must expose 34 read-only methods and exactly 2 confirmation-gated watch:write methods (watch.items.create, watch.items.stop).",
   );
 
   // 5. Public Skills inventory, bundled assets, and behavioral contracts.
@@ -487,16 +502,16 @@ export function validate(pluginRoot, options = {}) {
         "SEC form types (8-K/10-K/10-Q) live on formType; never pass them to --kind.",
       );
       check(
-        !/--(?:forms|tickers|domains)\s+(?!-)[^\s,\n`"]+\s+(?!--|[|>`"\n])[A-Za-z0-9<]/u.test(mdText),
+        !/--(?:forms|tickers|domains|types|status)\s+(?!-)[^\s,\n`"]+\s+(?!--|[|>`"\n])[A-Za-z0-9<]/u.test(mdText),
         "SPACE_SEPARATED_STRING_ARRAY",
         `skills/${skillId}/${rel}`,
-        "Named string_array flags (--forms, --tickers, --domains) must use comma-separated values with no spaces.",
+        "Named string_array flags (--forms, --tickers, --domains, --types, --status) must use comma-separated values with no spaces.",
       );
       check(
         !RETIRED_CLI_COMMAND_PATTERN.test(mdText),
         "RETIRED_CLI_COMMAND",
         `skills/${skillId}/${rel}`,
-        "Retired OpenCLI commands (cbk filings scan, cbk filings risk-diff, cbk watch *, watch:read/write) must not appear.",
+        "Retired or fabricated OpenCLI commands (cbk filings scan, cbk filings risk-diff) must not appear.",
       );
     }
 
@@ -535,7 +550,7 @@ export function validate(pluginRoot, options = {}) {
       !RETIRED_CLI_COMMAND_PATTERN.test(docText),
       "RETIRED_CLI_COMMAND",
       docRel,
-      "Retired OpenCLI commands (cbk filings scan, cbk filings risk-diff, cbk watch *, watch:read/write) must not appear.",
+      "Retired or fabricated OpenCLI commands (cbk filings scan, cbk filings risk-diff) must not appear.",
     );
   }
 
@@ -544,10 +559,14 @@ export function validate(pluginRoot, options = {}) {
     queryBody.includes("cbk schema")
       && queryBody.includes("> /tmp/")
       && queryBody.includes("cbk filings list")
+      && queryBody.includes("cbk assets lockup")
+      && queryBody.includes("cbk calendar ipo")
+      && queryBody.includes("cbk watch compile")
+      && queryBody.includes("exit 10")
       && queryBody.includes("read-only"),
     "QUERY_CUEBOOK_CONTRACT",
     "skills/query-cuebook/SKILL.md",
-    "query-cuebook must cover dynamic cbk schema lookup, /tmp JSON redirection, cbk filings list, and strictly read-only execution.",
+    "query-cuebook must cover dynamic cbk schema lookup, /tmp JSON redirection, cbk filings list, cbk assets lockup, cbk calendar ipo, cbk watch compile, read-only defaults, and exit-10 write gating.",
   );
 
   const variantBody = readFileSync(path.join(skillsRoot, "variant-hunter", "SKILL.md"), "utf-8");
@@ -556,15 +575,17 @@ export function validate(pluginRoot, options = {}) {
       && variantBody.includes("cbk scout web")
       && variantBody.includes("cbk kol stances")
       && variantBody.includes("cbk assets financials")
+      && variantBody.includes("cbk assets lockup")
       && variantBody.includes("cbk filings list")
       && variantBody.includes("cbk smart insiders")
       && variantBody.includes("--non-plan-only")
       && variantBody.includes("cbk market flow")
       && variantBody.includes("cbk scout odds")
+      && variantBody.includes("cbk watch compile")
       && variantBody.includes("citations"),
     "VARIANT_HUNTER_CONTRACT",
     "skills/variant-hunter/SKILL.md",
-    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (assets financials, filings list, non-plan smart insiders, market flow, scout odds) with citations.",
+    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (assets financials, assets lockup, filings list, non-plan smart insiders, market flow, scout odds) and compile watch sentinels via cbk watch compile with citations.",
   );
 
   const chainBody = readFileSync(path.join(skillsRoot, "chain-dispersion", "SKILL.md"), "utf-8");
@@ -594,11 +615,14 @@ export function validate(pluginRoot, options = {}) {
       && morningBody.includes("--non-plan-only")
       && morningBody.includes("cbk kol shifts")
       && morningBody.includes("cbk calendar upcoming")
+      && morningBody.includes("ipo_lockup")
+      && morningBody.includes("token_unlock")
+      && morningBody.includes("cbk assets lockup")
       && morningBody.includes("cbk calendar macro")
       && morningBody.includes("citations"),
     "MORNING_DESK_BRIEF_CONTRACT",
     "skills/morning-desk-brief/SKILL.md",
-    "morning-desk-brief must sweep me watchlist, overnight filings list filtered by formType == 8-K, non-plan smart insiders, kol shifts, calendar upcoming, and calendar macro.",
+    "morning-desk-brief must sweep me watchlist, overnight filings list filtered by formType == 8-K, non-plan smart insiders, kol shifts, calendar upcoming (including ipo_lockup/token_unlock), assets lockup supply checks, and calendar macro.",
   );
 
   const portfolioBody = readFileSync(path.join(skillsRoot, "portfolio-watch", "SKILL.md"), "utf-8");
@@ -764,13 +788,13 @@ export function validate(pluginRoot, options = {}) {
   );
   check(
     runtimeCompatibility.cli?.binary === "cbk"
-      && runtimeCompatibility.cli?.minimum_cli_version === "0.2.0"
+      && runtimeCompatibility.cli?.minimum_cli_version === "0.3.0"
       && runtimeCompatibility.cli?.install_confirmation_required === true
       && runtimeCompatibility.cli?.split_flow_auth === true
       && runtimeCompatibility.cli?.write_confirmation_exit_code === 10,
     "RUNTIME_CLI_POLICY",
     "runtime-compatibility-v1.json.cli",
-    "Runtime compatibility CLI policy must require cbk >= 0.2.0, install confirmation, Split-Flow auth, and exit-10 write gating.",
+    "Runtime compatibility CLI policy must require cbk >= 0.3.0, install confirmation, Split-Flow auth, and exit-10 write gating.",
   );
   check(
     runtimeCompatibility.updates?.actor === "host"

@@ -10,7 +10,7 @@
   },
   "cli": {
     "binary": "cbk",
-    "minimum_cli_version": "0.2.0",
+    "minimum_cli_version": "0.3.0",
     "install_confirmation_required": true,
     "split_flow_auth": true,
     "write_confirmation_exit_code": 10

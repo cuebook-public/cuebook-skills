@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Upgraded the minimum Cuebook OpenCLI (`cbk`) requirement to `>= 0.3.0` across
+  all public Skills, `runtime-compatibility-v1.json`, and `opencli-contract-v1.json`:
+  - Expanded the verified OpenCLI wire contract to 10 domains, 11 `CLI_SCOPES`
+    (adding `watch:read` and `watch:write`), and 36 catalog methods (documenting
+    `assets.discussion.get`, `me.following.get`, `calendar.ipo.list`,
+    `assets.lockup.get`, `watch.plan.compile`, `watch.items.create`,
+    `watch.items.list`, and `watch.items.stop`, alongside upgraded
+    `calendar.events.upcoming --types` and `pack.ticker.dossier` `lockupOverview`,
+    with `exit 10` confirmation gating on the 2 `watch:write` methods).
+  - Updated `morning-desk-brief` (`--domain ...,assets`) to scan 7-day
+    `ipo_lockup` and `token_unlock` windows via `cbk calendar upcoming --types`,
+    distinguish `nominalUnlockDateEt` from `effectiveTradeDateEt`, and inspect
+    rollover shares, `Form 144` notices, and `8-K` underwriter waivers via
+    `cbk assets lockup`.
+  - Updated `variant-hunter` (`--domain ...,assets,...,watch`) to collide
+    cross-asset unlock/float ratios (`pctOfCirculatingOrFloat`), conditional
+    `priceGate` walls, and `Form 144` / non-plan `Form 4` selling conversion via
+    `cbk assets lockup` + `cbk filings list`, and compile read-only falsification
+    or price-gate watch sentinel drafts via `cbk watch compile`.
+
 - Added a fifth public Agent Skill, `portfolio-watch`: the user states the
   positions they hold, a check cadence, and a delivery channel (chat, their own
   Telegram bot, or a host-native Telegram/WhatsApp channel). A bundled

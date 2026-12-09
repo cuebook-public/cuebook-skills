@@ -64,8 +64,8 @@ hermes skills list --source hub
 
 No `mcp_servers` entry or Dashboard OAuth bridge is needed. Instead:
 
-1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
-2. If `cbk` is missing or `< 0.2.0`, present the official installer command and obtain **one explicit user confirmation** before running it:
+1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
+2. If `cbk` is missing or `< 0.3.0`, present the official installer command and obtain **one explicit user confirmation** before running it:
    ```bash
    curl -fsSL https://cuebook.app/cli/install.sh | sh
    ```

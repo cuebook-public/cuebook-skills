@@ -1,13 +1,13 @@
 ---
 name: query-cuebook
-description: Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.
+description: Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, IPO/token lockup schedules, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, personal watchlists, and watch rule compilation via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection across 10 domains.
 license: MIT. See LICENSE in the repository root.
-compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.2.0). Strictly read-only across all 28 catalog methods; never installs cbk or approves browser auth without explicit user confirmation.
+compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.3.0). Covers 36 catalog methods across 10 domains (34 read-only methods plus 2 confirmation-gated watch:write methods protected by exit 10); never installs cbk, approves browser auth, or passes --yes without explicit user confirmation.
 ---
 
 # Query Cuebook (OpenCLI Core Entrypoint)
 
-Provide structured, citation-backed financial intelligence through the thin dynamic Cuebook CLI (`cbk`). Keep CLI mechanics concise in user-facing prose while strictly enforcing installation consent, zero-secret authentication, and channel bucket alignment across Cuebook's 9 read-only research domains.
+Provide structured, citation-backed financial intelligence through the thin dynamic Cuebook CLI (`cbk`). Keep CLI mechanics concise in user-facing prose while strictly enforcing installation consent, zero-secret authentication, `exit 10` write confirmation, and channel bucket alignment across Cuebook's 10 OpenCLI domains.
 
 ## 1. Channel & Server Bucket Contract
 
@@ -22,11 +22,11 @@ Before running any command, read `assets/plugin/distribution-channel-v1.json` an
 
 Run this sequence before executing domain queries in a new session:
 
-1. **Version check (`>= 0.2.0`)**:
+1. **Version check (`>= 0.3.0`)**:
    ```bash
    PATH="$HOME/.local/bin:$PATH" cbk --version
    ```
-   - If `cbk` is missing or its version is `< 0.2.0`, **STOP and NEVER auto-install silently**.
+   - If `cbk` is missing or its version is `< 0.3.0`, **STOP and NEVER auto-install silently**.
    - Show the user the exact official install command from `assets/plugin/distribution-channel-v1.json`:
      ```bash
      curl -fsSL <install_script_url> | sh
@@ -70,16 +70,17 @@ Run this sequence before executing domain queries in a new session:
 
 ## 3. Dynamic Schema Discovery, Array Syntax & Context Discipline
 
-See [OpenCLI Command Reference](references/opencli-command-reference.md) for all 9 read-only domains, 9 `CLI_SCOPES`, and 28 catalog methods.
+See [OpenCLI Command Reference](references/opencli-command-reference.md) for all 10 domains, 11 `CLI_SCOPES`, and 36 catalog methods.
 
 - **Inspect live parameter schemas on demand**:
   ```bash
   PATH="$HOME/.local/bin:$PATH" cbk schema --json [--server <web_origin>]
   PATH="$HOME/.local/bin:$PATH" cbk schema filings --json [--server <web_origin>]
+  PATH="$HOME/.local/bin:$PATH" cbk schema watch --json [--server <web_origin>]
   ```
 - **Positional variadic vs named `string_array` syntax**:
   - Positional variadic arguments use spaces: `cbk market quote NVDA BTC --json`.
-  - Named `string_array` flags (`--tickers`, `--domains`) **always use comma-separated values with no spaces**: `--tickers NVDA,TSM`, `--domains sec.gov,reuters.com`.
+  - Named `string_array` flags (`--tickers`, `--domains`, `--types`, `--status`) **always use comma-separated values with no spaces**: `--tickers NVDA,TSM`, `--domains sec.gov,reuters.com`, `--types earnings,stock_split,ipo_listing,ipo_lockup,token_unlock`, `--status upcoming,priced`.
 - **Redirect large JSON outputs to `/tmp/*.json`**:
   ```bash
   PATH="$HOME/.local/bin:$PATH" cbk pack +ticker NVDA --json [--server <web_origin>] > /tmp/cbk-nvda-pack.json
@@ -90,8 +91,8 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
 
 - **Quotes, candles, technicals, capital flow, market pulse (`market:read`)**:
   `cbk market quote NVDA BTC --json`, `cbk market candles NVDA --interval 1d --venue primary --limit 60 --json` (`--venue primary|off_session|auto`; daily/weekly intervals default to primary-exchange regular-session candles and return explicit `provider` and `pricingPurpose` fields), `cbk market technicals NVDA --json`, `cbk market flow NVDA --json`, `cbk market overview --json`.
-- **Asset resolution, theme purity, SEC XBRL financials, 10-K value chains (`assets:read`)**:
-  `cbk assets search "<query>" --json` (bind exact symbols only), `cbk assets profile NVDA --json` (includes fundamentals, `themes[].purity`, and `revenueSharePct`), `cbk assets financials NVDA --limit 8 --json` (standardized SEC XBRL quarterly/annual/TTM revenue, operating income/OPM, net income, R&D, OCF/CapEx/FCF, cash & debt, market cap/trailing P/E, and recent earnings consensus comparisons), `cbk assets chain NVDA --limit 20 --json` (10-K `peerSymbol`, `relationKind`, `confidence`, `evidenceText`).
+- **Asset resolution, theme purity, SEC XBRL financials, 10-K value chains, cross-platform discussion, & lockup/unlock schedules (`assets:read`)**:
+  `cbk assets search "<query>" --json` (bind exact symbols only), `cbk assets profile NVDA --json` (includes fundamentals, `themes[].purity`, and `revenueSharePct`), `cbk assets financials NVDA --limit 8 --json` (standardized SEC XBRL quarterly/annual/TTM revenue, operating income/OPM, net income, R&D, OCF/CapEx/FCF, cash & debt, market cap/trailing P/E, and recent earnings consensus comparisons), `cbk assets chain NVDA --limit 20 --json` (10-K `peerSymbol`, `relationKind`, `confidence`, `evidenceText`), `cbk assets discussion NVDA --days 30 --locale en --json` (hourly mention counts plus top X, YouTube, podcast, and newsletter cards), `cbk assets lockup <TICKER> --json` (US IPO/secondary lockup & major Crypto vesting schedules, split-adjusted tranches with `nominalUnlockDateEt` vs `effectiveTradeDateEt`, `rolledInUnits` / `waivedOutUnits`, `pctOfCirculatingOrFloat`, conditional `priceGate` / `earningsGate`, `revisionEvents` such as `8-K` underwriter waivers and `Form 144` notices, and `realizedSellSignals`).
 - **Company announcements & SEC filing metadata (`filings:read`)**:
   `cbk filings list NVDA --limit 10 --json` (filter SEC Form `8-K`, `10-K`, or `10-Q` via response `formType`, e.g. `select(.formType == "8-K")`; `--kind` filters only the 13 business categories `earn|exec|deal|ma|debt|offer|holder|vote|annual|quarter|buyback|restr|other`).
 - **13F institutions, Form 4 insiders, Congress, person wealth (`smart:read`)**:
@@ -100,18 +101,22 @@ See [OpenCLI Command Reference](references/opencli-command-reference.md) for all
   `cbk kol stances NVDA --json`, `cbk kol shifts --sym NVDA --json`, `cbk kol profile <handle|subjectKey> --json`.
 - **Hot events, Cue cards, web viewpoints, Polymarket odds (`scout:read`)**:
   `cbk scout hot --json`, `cbk scout cues --sym NVDA --json`, `cbk scout web "Fed rate path" --domains federalreserve.gov,wsj.com --json`, `cbk scout odds "Fed cut" --json`.
-- **Upcoming catalysts & macro prints (`calendar:read`)**:
-  `cbk calendar upcoming --tickers NVDA,TSM --days 14 --json`, `cbk calendar macro --days 14 --json`.
+- **Upcoming catalysts, IPO calendar, & macro prints (`calendar:read`)**:
+  `cbk calendar upcoming [--tickers NVDA,TSM] [--types earnings,stock_split,ipo_listing,ipo_lockup,token_unlock] [--days 14] --json` (`--types` is a comma-separated `string_array` with no spaces; unlock items sort by actionable `effectiveTradeDateEt` and surface both `nominalUnlockDateEt` and `effectiveTradeDateEt`, `unlockTiming`, and `pctOfCirculatingOrFloat`), `cbk calendar ipo [--status upcoming,priced,listed] [--days 30] [--limit 30] --json`, `cbk calendar macro --days 14 --json`.
 - **One-shot research packs (`pack:read`)**:
-  `cbk pack +ticker NVDA --json`, `cbk pack +story "HBM3E supply" --json`, `cbk pack +variant "<thesis>" --tickers NVDA,MU --json`.
+  `cbk pack +ticker NVDA --json` (automatically attaches `lockupOverview` with `nextUnlock` dual dates, `pctOfCirculatingOrFloat`, and `activePriceGates`), `cbk pack +story "HBM3E supply" --json`, `cbk pack +variant "<thesis>" --tickers NVDA,MU --json`.
 - **Personal following, watchlist, & saved Cues (`me:read`)**:
   `cbk me following [--type all|assets|kols] [--limit 50] --json` (compatible with `cbk me watchlist`; use `--type assets` to query followed assets only or `--type kols` to query followed KOLs only, and pass any returned `kols[].subjectKey` (`person:<uuid>` or `channel:<uuid>`) directly to `cbk kol profile <subjectKey> --json` to drill into that KOL's profile and recent viewpoints), `cbk me watchlist --limit 50 --json`, `cbk me cues --limit 20 --json`.
+- **Watch rule compiler & confirmation-gated sentinels (`watch:read`, `watch:write`)**:
+  `cbk watch compile "<rule>" --sym <TICKER> [--tickers T1,T2] [--locale en] [--tz America/New_York] --json` (`watch:read`, zero-write compiler returning `compiledLegs`, `createPayloads[]`, `coverageGaps`, and `planWarnings`), `cbk watch list [--bucket watching|triggered|ended|all] [--sym <TICKER>] [--limit 20] [--locale en] --json` (`watch:read`), `cbk watch create --sym <TICKER> [--text "<rule>"] [--label "<label>"] [--capability <cap>] [--event-date YYYY-MM-DD] [--price-level <num> --price-op gte|lte] ... --yes --json` (`watch:write`), `cbk watch stop <TODO_ID> --yes --json` (`watch:write`).
 
 For specialized institutional workflows, route to sibling Skills when appropriate: `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, or `portfolio-watch` (recurring checks on the user's own holdings).
 
-## 5. Strictly Read-Only Surface
+## 5. Read-Only Default & `exit 10` Write Confirmation Boundary
 
-- All 28 OpenCLI catalog methods across the 9 domains are strictly **read-only** (`risk: "read"`, `:read` scopes only).
+- **34 of the 36** OpenCLI catalog methods are strictly **read-only** (`risk: "read"`, `:read` scopes only).
+- Only **2 methods**—`watch.items.create` (`cbk watch create`) and `watch.items.stop` (`cbk watch stop`)—carry `risk: "write"` (`watch:write`). Both are enforced by a server-side confirmation gate (`412 CONFIRMATION_REQUIRED` / CLI **`exit 10`** when invoked without `--yes`).
+- Always compile or preview watch rules in read-only mode (`cbk watch compile`) or allow the `exit 10` preview first, present the exact `createPayloads[]` parameters or `<TODO_ID>` to the user, and pass `--yes` **only after explicit user confirmation**.
 - Do not fabricate or invoke retired commands. Always verify live commands via `cbk schema [domain] --json` when in doubt.
 
 ## 6. Evidence & Citation Standards
