@@ -16,10 +16,12 @@ Formatting guide for `morning-desk-brief` outputs. Optimize for rapid pre-open s
 ### 3. KOL Stance Reversals (`cbk kol shifts`)
 - Bullet only genuine stance flips (`prior -> current`), noting channel track record where available.
 
-### 4. Today's Corporate & Macro Calendar (`cbk calendar upcoming --tickers <T1,T2>` & `cbk calendar macro`)
-- Chronological checklist of today's macro releases (with consensus/prior figures) and upcoming 48h-7d watchlist earnings or product events.
+### 4. Today's Catalyst, Supply-Unlock & Macro Calendar (`cbk calendar upcoming`, `cbk assets lockup` & `cbk calendar macro`)
+- Chronological checklist of today's macro releases (with consensus/prior figures) and upcoming 48h-7d watchlist earnings, stock splits, or IPO listings.
+- **7-Day Supply-Side Unlock Radar (`--types earnings,stock_split,ipo_listing,ipo_lockup,token_unlock` + `cbk assets lockup <TICKER>`)**: Flag any US IPO lockup expiry or major Crypto cliff unlock on tracked symbols. Always report both literal/post-close expiry (`nominalUnlockDateEt`, `unlockTiming`) and first full tradable impact session (`effectiveTradeDateEt`), `pctOfCirculatingOrFloat`, rolled-in share overhang (`rolledInUnits`), and any fresh SEC `Form 144` (`rule144_notice`) or `8-K` underwriter waiver (`underwriter_waiver`).
 
 ## Signal Hygiene
 - Never mix scheduled 10b5-1 plan sales into discretionary insider highlights.
+- Never conflate a post-market lockup expiry date (`nominalUnlockDateEt`) with the first actionable open (`effectiveTradeDateEt`).
 - Always distinguish pre-market, regular-session, and post-market quote timestamps from `cbk` envelopes.
 - Never fabricate consensus estimates or calendar times absent from `cbk` output.

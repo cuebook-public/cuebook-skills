@@ -39,8 +39,8 @@ openclaw gateway restart
 
 OpenClaw does not need `openclaw mcp set cuebook`. All five Skills execute `cbk` directly:
 
-1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
-2. If absent or `< 0.2.0`, present the official channel installer and wait for **one explicit user confirmation** before executing:
+1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
+2. If absent or `< 0.3.0`, present the official channel installer and wait for **one explicit user confirmation** before executing:
    ```bash
    curl -fsSL https://cuebook.app/cli/install.sh | sh
    ```

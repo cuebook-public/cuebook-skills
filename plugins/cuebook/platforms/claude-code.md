@@ -33,7 +33,7 @@ from `distribution-channel-v1.json` and require `--server <web_origin>` on every
 
 ## CLI readiness and Split-Flow login
 
-1. Verify `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
+1. Verify `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
 2. When missing or outdated, show `curl -fsSL https://cuebook.app/cli/install.sh | sh`
    (or the bundled `install_script_url` in `assets/plugin/distribution-channel-v1.json`)
    and obtain **one explicit user confirmation** before executing.
@@ -60,10 +60,13 @@ claude plugin details cuebook@cuebook
 Run `/reload-plugins` or restart Claude Code after updating. Stored `cbk`
 credentials in `~/.config/cuebook/` persist across plugin updates.
 
-## Read-only surface
+## Read-only default and `exit 10` write gate
 
-All 28 OpenCLI catalog methods across the 9 domains are strictly read-only
-(`:read` scopes only). Do not invoke retired watch or EDGAR scan commands.
+34 of the 36 OpenCLI catalog methods across the 10 domains are strictly
+read-only (`:read` scopes only), while the 2 `watch:write` methods
+(`cbk watch create`, `cbk watch stop`) abort with `exit 10`
+(`CONFIRMATION_REQUIRED`) unless `--yes` is passed after explicit user
+confirmation. Do not invoke fabricated EDGAR scan commands.
 
 ## Maintainer smoke test
 

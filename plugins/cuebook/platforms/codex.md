@@ -36,8 +36,8 @@ loads cleanly.
 
 Cuebook Skills execute through `cbk` rather than a remote MCP connector:
 
-1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
-2. If `cbk` is absent or `< 0.2.0`, present the official installer command
+1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
+2. If `cbk` is absent or `< 0.3.0`, present the official installer command
    (`curl -fsSL https://cuebook.app/cli/install.sh | sh` on production, or the
    channel's `install_script_url`) and wait for **one explicit user
    confirmation** before running it. Never auto-install silently.
@@ -67,10 +67,13 @@ that checkout with Git and run `codex plugin add cuebook@cuebook` directly.
 Existing `cbk` OAuth refresh sessions (30-day rolling refresh with automatic 2h
 access-token rotation) remain stored in `~/.config/cuebook/`.
 
-## Read-only surface
+## Read-only default and `exit 10` write gate
 
-All 28 OpenCLI catalog methods across the 9 domains are strictly read-only
-(`:read` scopes only). Do not invoke retired watch or EDGAR scan commands.
+34 of the 36 OpenCLI catalog methods across the 10 domains are strictly
+read-only (`:read` scopes only), while the 2 `watch:write` methods
+(`cbk watch create`, `cbk watch stop`) abort with `exit 10`
+(`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after explicit user
+confirmation. Do not invoke fabricated EDGAR scan commands.
 
 ## Maintainer smoke test
 

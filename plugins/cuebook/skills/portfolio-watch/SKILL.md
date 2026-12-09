@@ -2,7 +2,7 @@
 name: portfolio-watch
 description: Holdings companion workflow via Cuebook OpenCLI (cbk). The user states the stocks and crypto they hold (quantity and cost optional), picks a check frequency and a delivery channel (this chat, their own Telegram bot, or a host-native Telegram/WhatsApp channel). The Skill first explains where each position stands from filings, financials, price structure, ownership, insider activity, positioning, and event coverage, agrees on what to watch, then checks Cuebook on that cadence and alerts only when something new touches a position or one of those watchpoints, never repeating an item.
 license: MIT. See LICENSE in the repository root.
-compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.2.0). Read-only against Cuebook; keeps holdings, a compact state card per holding, and a seen-item ledger in a local file. Recurring checks need a host scheduler (falls back to on-demand checks). Never installs cbk, approves auth, or handles messaging tokens without explicit user action.
+compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.3.0). Read-only against Cuebook; keeps holdings, a compact state card per holding, and a seen-item ledger in a local file. Recurring checks need a host scheduler (falls back to on-demand checks). Never installs cbk, approves auth, or handles messaging tokens without explicit user action.
 ---
 
 # Portfolio Watch (Holdings Companion)
@@ -16,7 +16,7 @@ The pain this solves: an investor cannot read everything about everything they o
 Read `../../distribution-channel-v1.json` and `../../assets/runtime-compatibility-v1.json` first:
 
 1. **Channel bucket**: When `channel === "development"`, export `CUEBOOK_SERVER_URL="<web_origin>"` or append `--server <web_origin>` to **every** `cbk` command, and pass `--server <web_origin>` to the helper's `init`. Always invoke via `PATH="$HOME/.local/bin:$PATH" cbk ...`.
-2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is not installed or `< 0.2.0`, **never auto-install silently**: present `curl -fsSL <install_script_url> | sh` from `../../distribution-channel-v1.json`, wait for one explicit user confirmation, and then run it.
+2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is not installed or `< 0.3.0`, **never auto-install silently**: present `curl -fsSL <install_script_url> | sh` from `../../distribution-channel-v1.json`, wait for one explicit user confirmation, and then run it.
 3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server <web_origin>]`.
    - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`)**: Run zero-secret Split-Flow login with matching server flags on both steps:
      ```bash

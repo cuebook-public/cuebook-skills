@@ -5,7 +5,7 @@
   "skills": [
     {
       "name": "query-cuebook",
-      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, and personal watchlists via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection for large payloads across 9 read-only domains.",
+      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, IPO/token lockup schedules, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, personal watchlists, and watch rule compilation via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection across 10 domains.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -13,11 +13,11 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "b99c489a2a66203a0ed2be1ae328e6df4de5f5aa9ff904c3aec4b5cd02589298"
+      "content_sha256": "7d33abe962c79aa5f02e643f08eb8b5037e66fdd6cb1f34f713d422aab30d3da"
     },
     {
       "name": "variant-hunter",
-      "description": "Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, then collides it against company filing announcements, non-plan Form 4 insider prints, institutional capital flow, and Polymarket odds to deliver a citation-backed Variant View Desk Note with manual falsification checkpoints.",
+      "description": "Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, collides it against SEC XBRL financials, IPO/token lockup & supply overhang (cbk assets lockup), company filing announcements, non-plan Form 4 prints, institutional flow, and Polymarket odds, and compiles read-only watch kill-switch sentinels (cbk watch compile) for a citation-backed Variant View Desk Note.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -25,7 +25,7 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "04d14feec85662ca80758ecdb402f0d224458d41eae9fc1fad78940d8098672e"
+      "content_sha256": "afd6daa860dd5b6888c2b2f0b63836198f4ff28c1b55156e796a031fd6c3bedf"
     },
     {
       "name": "chain-dispersion",
@@ -37,11 +37,11 @@
         "evals/trigger_cases.json",
         "references/dispersion-screening-guide.md"
       ],
-      "content_sha256": "e286442dec7a0cd26bdca2e79c3bd1a71e93d7ca7de114e88597180a2a9dc044"
+      "content_sha256": "1e3acf528a7c7eee50f2a01cc29687de34339c68e47db3e04552136bed826d6a"
     },
     {
       "name": "morning-desk-brief",
-      "description": "Pre-market smart-money and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, overnight 8-K disclosures (filtered by formType from cbk filings list), non-plan Form 4 insider transactions, high-conviction KOL stance reversals, and today's earnings and macro calendar into a concise citation-backed morning brief.",
+      "description": "Pre-market smart-money, supply-unlock, and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, overnight 8-K disclosures (filtered by formType from cbk filings list), non-plan Form 4 insider transactions, high-conviction KOL stance reversals, upcoming IPO lockup and Crypto cliff token unlocks (cbk calendar upcoming + cbk assets lockup), and today's earnings and macro calendar into a concise citation-backed morning brief.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -49,7 +49,7 @@
         "evals/trigger_cases.json",
         "references/morning-brief-template.md"
       ],
-      "content_sha256": "e912398e46ce5b63e636520d9a34a7424fd2b6905619a63293b76ccbe9378919"
+      "content_sha256": "8386bb2aa719d1d4bff5f7752966f37cc3e739745cd615a0ea79845d53f7a5f9"
     },
     {
       "name": "portfolio-watch",
@@ -63,7 +63,7 @@
         "references/scheduling-and-delivery.md",
         "scripts/portfolio_watch.mjs"
       ],
-      "content_sha256": "1a2c40c54216a49c0d1a36bd5d67f4fc44d3261adcf6acca6042b995f932257c"
+      "content_sha256": "fd48582562767a8d52fede36ba029f02ec5d86b7c792c00f1de85b4dbfdd835a"
     }
   ]
 }

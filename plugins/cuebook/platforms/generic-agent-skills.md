@@ -16,9 +16,9 @@ node plugins/cuebook/scripts/build_release_skills.mjs plugins/cuebook <output-di
 
 Each generated Skill directory (`query-cuebook`, `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, `portfolio-watch`) contains exactly one root `SKILL.md` plus `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-compatibility-v1.json`. Copy those five directories into the host's `.agents/skills/` path. No remote MCP configuration is used.
 
-## CLI installation, auth, and read-only scope
+## CLI installation, auth, and `exit 10` write boundary
 
-1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
+1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
 2. If missing or outdated, display the official channel installer and wait for explicit user confirmation before executing:
    ```bash
    curl -fsSL https://cuebook.app/cli/install.sh | sh
@@ -29,6 +29,6 @@ Each generated Skill directory (`query-cuebook`, `variant-hunter`, `chain-disper
    PATH="$HOME/.local/bin:$PATH" cbk whoami --server https://cuebook.app --json
    ```
 4. On `exit 2` (`CLI_AUTH_REQUIRED`), run Split-Flow device login against the same server origin (`cbk auth login --no-wait --server https://cuebook.app --json` -> user approves `userCode` at `https://cuebook.app/cli/auth` -> `cbk auth login --complete --server https://cuebook.app --json`). If `whoami` already succeeded with `data.accessTier === "none"` (`SUBSCRIPTION_REQUIRED`), skip `auth login` and direct the user to `https://cuebook.app/cli/auth` to subscribe with USDC/USDT stablecoins.
-5. All 28 OpenCLI catalog methods across the 9 domains are strictly read-only (`:read` scopes only).
+5. 34 of the 36 OpenCLI catalog methods across the 10 domains are strictly read-only (`:read` scopes only), while the 2 `watch:write` methods (`cbk watch create`, `cbk watch stop`) require `exit 10` explicit user confirmation (`--yes`).
 
 For named host guides, see the [platform matrix](README.md). Maintainers qualify new hosts through the shared [live verification gate](../INSTALL.md#live-verification-gate).

@@ -1,24 +1,24 @@
 ---
 name: morning-desk-brief
-description: Pre-market smart-money and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, overnight 8-K disclosures (filtered by formType from cbk filings list), non-plan Form 4 insider transactions, high-conviction KOL stance reversals, and today's earnings and macro calendar into a concise citation-backed morning brief.
+description: Pre-market smart-money, supply-unlock, and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, overnight 8-K disclosures (filtered by formType from cbk filings list), non-plan Form 4 insider transactions, high-conviction KOL stance reversals, upcoming IPO lockup and Crypto cliff token unlocks (cbk calendar upcoming + cbk assets lockup), and today's earnings and macro calendar into a concise citation-backed morning brief.
 license: MIT. See LICENSE in the repository root.
-compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.2.0). Read-only workflow; never installs cbk or approves auth without explicit user confirmation.
+compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.3.0). Read-only workflow; never installs cbk or approves auth without explicit user confirmation.
 ---
 
-# Morning Desk Brief (Pre-Market Smart-Money & Catalyst Sweep)
+# Morning Desk Brief (Pre-Market Smart-Money, Supply-Unlock & Catalyst Sweep)
 
-Deliver a high-signal, three-minute pre-market desk brief anchored to the user's Cuebook watchlist, overnight regulatory disclosures, discretionary insider trades, commentator reversals, and scheduled macro/corporate catalysts.
+Deliver a high-signal, three-minute pre-market desk brief anchored to the user's Cuebook watchlist, overnight regulatory disclosures, discretionary insider trades, commentator reversals, imminent IPO/token supply unlocks, and scheduled macro/corporate catalysts.
 
 ## 1. Channel & Readiness Gate
 
 Read `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-compatibility-v1.json` first:
 
 1. **Channel bucket**: When `channel === "development"`, export `CUEBOOK_SERVER_URL="<web_origin>"` or append `--server <web_origin>` to **every** `cbk` command (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain calls). Always invoke via `PATH="$HOME/.local/bin:$PATH" cbk ...`.
-2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is not installed or `< 0.2.0`, **never auto-install silently**—present `curl -fsSL <install_script_url> | sh` from `assets/plugin/distribution-channel-v1.json`, wait for one explicit user confirmation, and then run it.
+2. **CLI version check**: Run `PATH="$HOME/.local/bin:$PATH" cbk --version`. If `cbk` is not installed or `< 0.3.0`, **never auto-install silently**—present `curl -fsSL <install_script_url> | sh` from `assets/plugin/distribution-channel-v1.json`, wait for one explicit user confirmation, and then run it.
 3. **Auth vs subscription check**: Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json [--server <web_origin>]`.
    - **Not logged in (`exit 2`: `CLI_AUTH_REQUIRED` / `ACCESS_TOKEN_EXPIRED` / `REFRESH_TOKEN_REUSED`)**: Run zero-secret Split-Flow login with matching server flags on both steps:
      ```bash
-     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain me,market,filings,smart,kol,calendar,scout [--server <web_origin>]
+     PATH="$HOME/.local/bin:$PATH" cbk auth login --no-wait --json --domain me,market,assets,filings,smart,kol,calendar,scout [--server <web_origin>]
      # Display ONLY verificationUrl and userCode; once user confirms browser approval:
      PATH="$HOME/.local/bin:$PATH" cbk auth login --complete --json [--server <web_origin>]
      ```
@@ -56,12 +56,18 @@ PATH="$HOME/.local/bin:$PATH" cbk kol shifts --limit 10 --json [--server <web_or
 ```
 When a shift hits a core watchlist ticker, optionally check `cbk kol profile <handle> --json` to weight the reversal by settled track record.
 
-### Sweep 4: Today's Earnings, Corporate Catalysts & Macro Calendar
-Fetch upcoming corporate catalysts (**comma-separated `--tickers <T1,T2>` with no spaces**, unlike positional `market quote <T1> <T2>`) alongside scheduled macro prints and consensus expectations:
+### Sweep 4: Today's Earnings, Supply Unlocks, Corporate Catalysts & Macro Calendar
+Fetch upcoming corporate catalysts and supply unlock hazards (**comma-separated `--tickers` and `--types` with no spaces**, unlike positional `market quote <T1> <T2>`) alongside scheduled macro prints and consensus expectations:
 ```bash
-PATH="$HOME/.local/bin:$PATH" cbk calendar upcoming --tickers <T1,T2,T3> --days 7 --limit 20 --json [--server <web_origin>] > /tmp/cbk-morning-upcoming.json
+PATH="$HOME/.local/bin:$PATH" cbk calendar upcoming --tickers <T1,T2,T3> --types earnings,stock_split,ipo_listing,ipo_lockup,token_unlock --days 7 --limit 20 --json [--server <web_origin>] > /tmp/cbk-morning-upcoming.json
 PATH="$HOME/.local/bin:$PATH" cbk calendar macro --days 7 --limit 20 --json [--server <web_origin>] > /tmp/cbk-morning-macro.json
 ```
+- **Distinguish unlock dual dates**: Always separate the literal / post-close expiry date (`nominalUnlockDateEt`, e.g. when `unlockTiming == "after_market_close"`) from the first full actionable trading session (`effectiveTradeDateEt`, which `calendar upcoming` sorts by).
+- **Drill into imminent unlock names**: For any watchlist symbol or pre-market mover hitting an upcoming 7-day `ipo_lockup` or Crypto `cliff` `token_unlock` window, run:
+  ```bash
+  PATH="$HOME/.local/bin:$PATH" cbk assets lockup <TICKER> --json [--server <web_origin>] > /tmp/cbk-morning-lockup-<ticker>.json
+  ```
+  Verify split-adjusted tranche size (`effectiveMaxUnits`, `pctOfCirculatingOrFloat`), rolled-over shares from unreached earlier tiers (`rolledInUnits`), and fresh `revisionEvents` such as overnight SEC `Form 144` notices (`rule144_notice`) or `8-K` early underwriter waivers (`underwriter_waiver`).
 
 ## 3. Synthesis & Formatting
 
@@ -69,6 +75,6 @@ Follow [Morning Brief Template](references/morning-brief-template.md) to deliver
 1. **Regime & Watchlist Tape**: Cross-asset pulse + top pre-market gainers/losers on the watchlist with session timestamps.
 2. **Overnight 8-Ks & Non-Plan Insiders**: Only material `formType == "8-K"` (or high-impact `deal`/`exec`/`earn`) disclosures and discretionary Form 4 buys/sells (explicitly state "None overnight" rather than padding with stale items).
 3. **Notable KOL Stance Reversals**: Who flipped, on which symbol, from what prior stance, and why.
-4. **Today's Catalyst & Macro Docket**: Exact UTC/ET release times, consensus vs prior values, and watchlist earnings windows.
+4. **Today's Catalyst, Supply-Unlock & Macro Docket**: Exact UTC/ET macro release times (consensus vs prior), watchlist earnings/splits/IPO listings, and 7-day IPO lockup / Crypto cliff unlock hazards (`nominalUnlockDateEt` vs `effectiveTradeDateEt`, `pctOfCirculatingOrFloat`, rolled-in tranches, and overnight `Form 144` / `8-K` waiver alerts).
 
 Attach `citations` (`sourceId`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`) to every print. Morning Desk Brief is strictly **read-only**.

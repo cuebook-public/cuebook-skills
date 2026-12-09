@@ -22,7 +22,7 @@ Place those five directories into `.agents/skills/` (project or user level) and 
 
 ## Install and authenticate `cbk`
 
-Each Skill bundle carries `assets/plugin/distribution-channel-v1.json`. When `cbk` (`>= 0.2.0`) is not yet installed, ask the user for one explicit confirmation before running this channel's official installer:
+Each Skill bundle carries `assets/plugin/distribution-channel-v1.json`. When `cbk` (`>= 0.3.0`) is not yet installed, ask the user for one explicit confirmation before running this channel's official installer:
 
 ```bash
 curl -fsSL https://cuebook.app/cli/install.sh | sh
