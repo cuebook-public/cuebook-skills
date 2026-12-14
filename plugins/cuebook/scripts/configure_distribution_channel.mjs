@@ -1,27 +1,36 @@
 #!/usr/bin/env node
 
 // Keep the checked-in Cuebook OpenCLI distribution aligned with its Git branch.
-// Skill workflows and CLI wire contracts are shared; only channel-bound origins,
-// install script URLs, server flags, and well-known Skill base URLs change
-// between production (main -> cuebook.app) and development (dev -> cuebook.xyz).
+// Skill workflows, CLI wire contracts, and the GitHub Releases CLI installer
+// are shared; only channel-bound origins, server flags, and well-known Skill
+// base URLs change between production (main -> cuebook.app) and development
+// (dev -> cuebook.xyz).
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+export const GITHUB_RELEASE_INSTALL_SCRIPT_URL =
+  "https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh";
+
+export const RETIRED_WEB_INSTALL_SCRIPT_URLS = Object.freeze([
+  "https://cuebook.app/cli/install.sh",
+  "https://cuebook.xyz/cli/install.sh",
+]);
 
 export const DISTRIBUTION_CHANNELS = Object.freeze({
   development: Object.freeze({
     schema_version: "cuebook-distribution-channel-v1",
     channel: "development",
     web_origin: "https://cuebook.xyz",
-    install_script_url: "https://cuebook.xyz/cli/install.sh",
+    install_script_url: GITHUB_RELEASE_INSTALL_SCRIPT_URL,
     skills_base_url: "https://cuebook.xyz/.well-known/skills",
   }),
   production: Object.freeze({
     schema_version: "cuebook-distribution-channel-v1",
     channel: "production",
     web_origin: "https://cuebook.app",
-    install_script_url: "https://cuebook.app/cli/install.sh",
+    install_script_url: GITHUB_RELEASE_INSTALL_SCRIPT_URL,
     skills_base_url: "https://cuebook.app/.well-known/skills",
   }),
 });
@@ -124,6 +133,9 @@ export function distributionWrites(rootArg, channelName) {
     const absolutePath = path.join(root, relativePath);
     if (!fs.existsSync(absolutePath)) continue;
     let text = fs.readFileSync(absolutePath, "utf8");
+    for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+      text = text.replaceAll(retiredUrl, channel.install_script_url);
+    }
     for (const candidate of Object.values(DISTRIBUTION_CHANNELS)) {
       text = text.replaceAll(candidate.install_script_url, channel.install_script_url);
       text = text.replaceAll(candidate.skills_base_url, channel.skills_base_url);
@@ -216,6 +228,11 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
     if (!text.includes(selected.install_script_url)) {
       add(relativePath, `Platform guide must use ${selected.install_script_url}.`);
     }
+    for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+      if (text.includes(retiredUrl)) {
+        add(relativePath, `Platform guide must not retain retired CLI install script ${retiredUrl}.`);
+      }
+    }
     if (
       !text.includes(`--server ${selected.web_origin}`)
       && !text.includes(`CUEBOOK_SERVER_URL="${selected.web_origin}"`)
@@ -255,6 +272,23 @@ export function collectDistributionIssues(rootArg, expectedChannel) {
             relativePath,
             `Hermes checkout must not retain the ${candidate.ref} distribution branch.`,
           );
+        }
+      }
+    }
+  }
+
+  const platformsDir = path.join(root, "plugins", "cuebook", "platforms");
+  if (fs.existsSync(platformsDir)) {
+    const channelBoundSet = new Set(CHANNEL_BOUND_PLATFORM_GUIDES);
+    for (const entry of fs.readdirSync(platformsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".md") || channelBoundSet.has(entry.name)) {
+        continue;
+      }
+      const relativePath = `plugins/cuebook/platforms/${entry.name}`;
+      const text = fs.readFileSync(path.join(platformsDir, entry.name), "utf8");
+      for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+        if (text.includes(retiredUrl)) {
+          add(relativePath, `Platform guide must not retain retired CLI install script ${retiredUrl}.`);
         }
       }
     }

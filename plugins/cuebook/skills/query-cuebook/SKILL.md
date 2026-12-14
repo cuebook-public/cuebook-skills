@@ -14,7 +14,7 @@ Provide structured, citation-backed financial intelligence through the thin dyna
 Before running any command, read `../../distribution-channel-v1.json` and `../../assets/runtime-compatibility-v1.json`:
 
 - `channel`: `"production"` (`https://cuebook.app`) or `"development"` (`<web_origin>`).
-- `install_script_url`: official `install.sh` endpoint for the active channel (`https://cuebook.app/cli/install.sh` or `<web_origin>/cli/install.sh`).
+- `install_script_url`: official `install.sh` endpoint (`https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh`).
 - **PATH prefix**: Always invoke `cbk` as `PATH="$HOME/.local/bin:$PATH" cbk ...` so default `~/.local/bin/cbk` installations resolve reliably in non-login agent shells.
 - **Development server bucket (`--server` / `CUEBOOK_SERVER_URL`)**: `cbk` buckets both `pending-auth.json` and `credentials.json` by `serverOrigin`. Whenever `channel === "development"`, export `CUEBOOK_SERVER_URL="<web_origin>"` or append `--server <web_origin>` to **every** `cbk` command (`whoami`, `auth login --no-wait`, `auth login --complete`, `schema`, and all domain commands). Never mix `cuebook.app` and `<web_origin>` across `--no-wait` and `--complete` (which would hit the wrong bucket and fail with `NO_PENDING_AUTH`).
 

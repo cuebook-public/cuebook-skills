@@ -134,7 +134,11 @@ test("installation entrypoint and platform matrix govern the six supported Agent
   assert.match(install, /package_inventory_defect/u);
   assert.match(install, /Live verification gate \(maintainers only\)/u);
   assert.match(matrix, /exactly five self-contained Agent Skills/u);
-  assert.match(matrix, /https:\/\/cuebook\.app\/cli\/install\.sh/u);
+  assert.match(
+    matrix,
+    /https:\/\/github\.com\/cuebook-public\/cuebook-cli\/releases\/latest\/download\/install\.sh/u,
+  );
+  assert.doesNotMatch(matrix, /https:\/\/cuebook\.(?:app|xyz)\/cli\/install\.sh/u);
   assert.match(matrix, /distribution-channel-v1\.json/u);
   assert.doesNotMatch(matrix, /cuebook\.xyz/u);
 });

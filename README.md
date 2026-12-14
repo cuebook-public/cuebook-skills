@@ -90,7 +90,7 @@ For a reproducible frozen install, add `--ref v0.9.23` to the marketplace comman
 ### CLI Readiness & Zero-Secret Split-Flow Login
 
 1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
-2. If `cbk` is missing or `< 0.3.0`, the agent never installs silently—it presents the official channel installer (`curl -fsSL https://cuebook.app/cli/install.sh | sh`) and waits for one explicit user confirmation.
+2. If `cbk` is missing or `< 0.3.0`, the agent never installs silently—it presents the official installer (`curl -fsSL https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh | sh`) and waits for one explicit user confirmation.
 3. On `exit 2` (`CLI_AUTH_REQUIRED`), the agent runs `cbk auth login --no-wait --json`, displays **only** `verificationUrl` and `userCode` for the user to approve in their browser at `/cli/auth` (where Pro monthly/quarterly/annual subscriptions can also be activated with USDC/USDT stablecoins), and finalizes with `cbk auth login --complete --json` once confirmed.
 4. 34 of the 36 catalog methods across the 10 domains are strictly read-only (`:read` scopes only), while the 2 `watch:write` methods (`cbk watch create`, `cbk watch stop`) abort with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after explicit user confirmation.
 
