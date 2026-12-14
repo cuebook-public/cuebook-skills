@@ -1,6 +1,6 @@
 # Cuebook on Codex and Codex CLI
 
-**Surface:** Cuebook Plugin with four Agent Skills powered by the thin dynamic Cuebook CLI (`cbk`).
+**Surface:** Cuebook Plugin with five Agent Skills powered by the thin dynamic Cuebook CLI (`cbk`).
 
 **Package status:** Validated locally (`plugins/runtime/cuebook` with zero legacy MCP descriptors).
 
@@ -14,15 +14,16 @@ codex plugin add cuebook@cuebook
 ```
 
 Skills are discovered from `plugins/runtime/cuebook/skills/`. Codex loads
-exactly four `SKILL.md` entrypoints at startup:
+exactly five `SKILL.md` entrypoints at startup:
 
 - `query-cuebook`
 - `variant-hunter`
 - `chain-dispersion`
 - `morning-desk-brief`
+- `portfolio-watch`
 
 The default marketplace tracks stable releases on `main` (`https://cuebook.app`,
-installer `https://cuebook.app/cli/install.sh`). Non-production checkouts read
+installer `https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh`). Non-production checkouts read
 `web_origin` and `install_script_url` from `distribution-channel-v1.json` and
 pass `--server <web_origin>` on every `cbk` call. Add `--ref v0.9.23` only
 when you intentionally want a tag-pinned install.
@@ -35,10 +36,10 @@ loads cleanly.
 
 Cuebook Skills execute through `cbk` rather than a remote MCP connector:
 
-1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
-2. If `cbk` is absent or `< 0.2.0`, present the official installer command
-   (`curl -fsSL https://cuebook.app/cli/install.sh | sh` on production, or the
-   channel's `install_script_url`) and wait for **one explicit user
+1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
+2. If `cbk` is absent or `< 0.3.0`, present the official installer command
+   (`curl -fsSL https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh | sh`,
+   matching `install_script_url` in `distribution-channel-v1.json`) and wait for **one explicit user
    confirmation** before running it. Never auto-install silently.
 3. Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json` (adding
    `--server <web_origin>` when `channel === "development"`).
@@ -66,10 +67,13 @@ that checkout with Git and run `codex plugin add cuebook@cuebook` directly.
 Existing `cbk` OAuth refresh sessions (30-day rolling refresh with automatic 2h
 access-token rotation) remain stored in `~/.config/cuebook/`.
 
-## Read-only surface
+## Read-only default and `exit 10` write gate
 
-All 28 OpenCLI catalog methods across the 9 domains are strictly read-only
-(`:read` scopes only). Do not invoke retired watch or EDGAR scan commands.
+34 of the 36 OpenCLI catalog methods across the 10 domains are strictly
+read-only (`:read` scopes only), while the 2 `watch:write` methods
+(`cbk watch create`, `cbk watch stop`) abort with `exit 10`
+(`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after explicit user
+confirmation. Do not invoke fabricated EDGAR scan commands.
 
 ## Maintainer smoke test
 

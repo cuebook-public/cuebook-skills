@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  GITHUB_RELEASE_INSTALL_SCRIPT_URL,
   collectDistributionIssues,
   configureDistributionChannel,
 } from "../scripts/configure_distribution_channel.mjs";
@@ -14,6 +15,9 @@ import {
   collectReleaseIssues,
   prepareRelease,
 } from "../scripts/prepare_release.mjs";
+
+const INSTALL_SCRIPT_URL =
+  "https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh";
 
 function json(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -45,7 +49,7 @@ function fixture(root, { unreleased = "- Added one release feature." } = {}) {
     schema_version: "cuebook-distribution-channel-v1",
     channel: "development",
     web_origin: "https://cuebook.xyz",
-    install_script_url: "https://cuebook.xyz/cli/install.sh",
+    install_script_url: INSTALL_SCRIPT_URL,
     skills_base_url: "https://cuebook.xyz/.well-known/skills",
   });
   json(path.join(root, "plugins/cuebook/assets/example-v1.schema.json"), {
@@ -67,15 +71,15 @@ function fixture(root, { unreleased = "- Added one release feature." } = {}) {
   });
   text(
     path.join(root, "plugins/cuebook/platforms/cursor.md"),
-    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh`, `cbk whoami --server https://cuebook.xyz --json`, and approve at https://cuebook.xyz/cli/auth.\n',
+    `export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun \`curl -fsSL ${INSTALL_SCRIPT_URL} | sh\`, \`cbk whoami --server https://cuebook.xyz --json\`, and approve at https://cuebook.xyz/cli/auth.\n`,
   );
   text(
     path.join(root, "plugins/cuebook/platforms/generic-agent-skills.md"),
-    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and `cbk whoami --server https://cuebook.xyz --json`.\n',
+    `export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun \`curl -fsSL ${INSTALL_SCRIPT_URL} | sh\` and \`cbk whoami --server https://cuebook.xyz --json\`.\n`,
   );
   text(
     path.join(root, "plugins/cuebook/platforms/openclaw.md"),
-    'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and `cbk whoami --server https://cuebook.xyz --json`.\n',
+    `export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun \`curl -fsSL ${INSTALL_SCRIPT_URL} | sh\` and \`cbk whoami --server https://cuebook.xyz --json\`.\n`,
   );
   text(
     path.join(root, "plugins/cuebook/platforms/hermes.md"),
@@ -85,7 +89,7 @@ function fixture(root, { unreleased = "- Added one release feature." } = {}) {
       'git pull --ff-only origin "${cuebook_skills_branch}"',
       'git rev-parse "origin/${cuebook_skills_branch}"',
       "Index: https://cuebook.xyz/.well-known/skills",
-      "Install: https://cuebook.xyz/cli/install.sh",
+      `Install: ${INSTALL_SCRIPT_URL}`,
       'export CUEBOOK_SERVER_URL="https://cuebook.xyz"',
       "cbk whoami --server https://cuebook.xyz --json",
       "",
@@ -154,7 +158,8 @@ test("prepares every public version surface and promotes distribution channel to
     );
     assert.equal(distribution.channel, "production");
     assert.equal(distribution.web_origin, "https://cuebook.app");
-    assert.equal(distribution.install_script_url, "https://cuebook.app/cli/install.sh");
+    assert.equal(distribution.install_script_url, GITHUB_RELEASE_INSTALL_SCRIPT_URL);
+    assert.equal(distribution.install_script_url, INSTALL_SCRIPT_URL);
     assert.equal(distribution.skills_base_url, "https://cuebook.app/.well-known/skills");
     assert.equal(distribution.mcp_url, undefined);
 
@@ -229,5 +234,39 @@ test("release consistency detects pinned documentation and generated bundle drif
     assert.ok(issues.some((issue) => issue.file === "plugins/cuebook/README.md"));
     assert.ok(issues.some((issue) => issue.file === "skills/release-manifest.json"));
     assert.ok(issues.some((issue) => issue.file === ".claude-plugin/marketplace.json"));
+  });
+});
+
+test("rejects retired Web CLI install endpoints and rewrites legacy channel-bound URLs to GitHub Releases", () => {
+  withFixture({}, (root) => {
+    text(
+      path.join(root, "plugins/cuebook/platforms/cursor.md"),
+      'export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun `curl -fsSL https://cuebook.xyz/cli/install.sh | sh` and `cbk whoami --server https://cuebook.xyz --json`.\n',
+    );
+    text(
+      path.join(root, "plugins/cuebook/platforms/openclaw.md"),
+      `export CUEBOOK_SERVER_URL="https://cuebook.xyz"\nRun \`curl -fsSL ${INSTALL_SCRIPT_URL} | sh\` (retired: https://cuebook.app/cli/install.sh) and \`cbk whoami --server https://cuebook.xyz --json\`.\n`,
+    );
+    text(
+      path.join(root, "plugins/cuebook/platforms/codex.md"),
+      "Pin `--ref v0.6.0` and avoid retired https://cuebook.app/cli/install.sh.\n",
+    );
+
+    const beforeIssues = collectDistributionIssues(root, "development");
+    assert.ok(beforeIssues.some((issue) => issue.file === "plugins/cuebook/platforms/cursor.md"));
+    assert.ok(beforeIssues.some((issue) => issue.file === "plugins/cuebook/platforms/openclaw.md"));
+    assert.ok(beforeIssues.some((issue) => issue.file === "plugins/cuebook/platforms/codex.md"));
+
+    text(path.join(root, "plugins/cuebook/platforms/codex.md"), "Pin `--ref v0.6.0`.\n");
+    configureDistributionChannel(root, "development");
+    assert.deepEqual(collectDistributionIssues(root, "development"), []);
+    assert.match(
+      fs.readFileSync(path.join(root, "plugins/cuebook/platforms/cursor.md"), "utf8"),
+      new RegExp(INSTALL_SCRIPT_URL.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u"),
+    );
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(root, "plugins/cuebook/platforms/openclaw.md"), "utf8"),
+      /cuebook\.(?:app|xyz)\/cli\/install\.sh/u,
+    );
   });
 });

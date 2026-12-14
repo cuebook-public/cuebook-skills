@@ -2,13 +2,14 @@
   "schema_version": "cuebook-plugin-index-v2",
   "plugin_version": "0.9.23",
   "catalog_version": "2.0.0",
-  "skill_count": 4,
+  "skill_count": 5,
   "default_entrypoint": "query-cuebook",
   "public_entrypoints": [
     "query-cuebook",
     "variant-hunter",
     "chain-dispersion",
-    "morning-desk-brief"
+    "morning-desk-brief",
+    "portfolio-watch"
   ],
   "opencli_contract_ref": "./opencli-contract-v1.json",
   "opencli_contract_schema_ref": "./opencli-contract-v1.schema.json",

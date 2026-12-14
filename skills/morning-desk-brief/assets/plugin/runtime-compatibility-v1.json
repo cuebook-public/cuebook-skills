@@ -3,14 +3,14 @@
   "plugin_version": "0.9.23",
   "catalog_version": "2.0.0",
   "public_skills": {
-    "count": 4,
+    "count": 5,
     "version_source": "plugin_bundle",
     "active_session": "pinned",
     "updated_package": "next_host_reload"
   },
   "cli": {
     "binary": "cbk",
-    "minimum_cli_version": "0.2.0",
+    "minimum_cli_version": "0.3.0",
     "install_confirmation_required": true,
     "split_flow_auth": true,
     "write_confirmation_exit_code": 10

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Validate Cuebook OpenCLI packaging, channel isolation, wire-contract parity,
-// and the four public Agent Skills bundles.
+// and the five public Agent Skills bundles.
 
 import { readFileSync, readdirSync, existsSync, realpathSync } from "node:fs";
 import path from "node:path";
@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   CHANNEL_BOUND_PLATFORM_GUIDES,
   DISTRIBUTION_CHANNELS,
+  RETIRED_WEB_INSTALL_SCRIPT_URLS,
 } from "./configure_distribution_channel.mjs";
 import { validateInstance } from "./validate_json_schema.mjs";
 
@@ -22,6 +23,7 @@ export const EXPECTED_PUBLIC_ENTRYPOINT_ORDER = Object.freeze([
   "variant-hunter",
   "chain-dispersion",
   "morning-desk-brief",
+  "portfolio-watch",
 ]);
 
 export const EXPECTED_CLI_SCOPES = Object.freeze([
@@ -34,6 +36,8 @@ export const EXPECTED_CLI_SCOPES = Object.freeze([
   "calendar:read",
   "pack:read",
   "me:read",
+  "watch:read",
+  "watch:write",
 ]);
 
 export const EXPECTED_DOMAIN_SCOPES = Object.freeze({
@@ -46,9 +50,15 @@ export const EXPECTED_DOMAIN_SCOPES = Object.freeze({
   calendar: ["calendar:read"],
   pack: ["pack:read"],
   me: ["me:read"],
+  watch: ["watch:read", "watch:write"],
 });
 
-const RETIRED_CLI_COMMAND_PATTERN = /\b(?:cbk\s+filings\s+scan|cbk\s+filings\s+risk-diff|cbk\s+watch\s|watch:read|watch:write)\b/u;
+export const EXPECTED_WRITE_METHOD_IDS = Object.freeze([
+  "watch.items.create",
+  "watch.items.stop",
+]);
+
+const RETIRED_CLI_COMMAND_PATTERN = /\b(?:cbk\s+filings\s+scan|cbk\s+filings\s+risk-diff|filings\.edgar\.scan|filings\.risks\.diff|watch\.records\.list|watch\.item\.create|watch\.item\.stop)\b/u;
 
 export const PLATFORM_GUIDES = new Set([
   "claude-code.md",
@@ -243,6 +253,14 @@ export function validate(pluginRoot, options = {}) {
     "platforms/README.md",
     "The platform matrix must document the production Cuebook CLI install script and channel manifest.",
   );
+  for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+    check(
+      !platformIndex.includes(retiredUrl),
+      "PLATFORM_CLI_INSTALL_ENDPOINT",
+      "platforms/README.md",
+      `The platform matrix must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+    );
+  }
   check(
     !/[\u3400-\u9fff]/u.test(platformIndex),
     "PLATFORM_DOC_LANGUAGE",
@@ -269,11 +287,21 @@ export function validate(pluginRoot, options = {}) {
       const otherInstallUrl = distribution.channel === "production"
         ? DEVELOPMENT_INSTALL_URL
         : PRODUCTION_INSTALL_URL;
+      if (otherInstallUrl !== expectedInstallUrl) {
+        check(
+          !guide.includes(otherInstallUrl),
+          "PLATFORM_CLI_INSTALL_ENDPOINT",
+          `platforms/${guideName}`,
+          `The channel-bound host guide must not retain ${otherInstallUrl}.`,
+        );
+      }
+    }
+    for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
       check(
-        !guide.includes(otherInstallUrl),
+        !guide.includes(retiredUrl),
         "PLATFORM_CLI_INSTALL_ENDPOINT",
         `platforms/${guideName}`,
-        `The channel-bound host guide must not retain ${otherInstallUrl}.`,
+        `The host guide must not retain retired Web CLI install endpoint ${retiredUrl}.`,
       );
     }
     check(
@@ -337,7 +365,7 @@ export function validate(pluginRoot, options = {}) {
       claudeManifest.skills === "./skills/",
       "CLAUDE_PLUGIN_PUBLIC_SKILL_ROOT",
       ".claude-plugin/plugin.json.skills",
-      "Claude Code must discover only the four generated public Skills.",
+      "Claude Code must discover only the five generated public Skills.",
     );
     check(
       claudeManifest.mcpServers === undefined,
@@ -369,34 +397,41 @@ export function validate(pluginRoot, options = {}) {
 
   // 4. OpenCLI wire contract alignment.
   check(
+    opencliContract.minimum_cli_version === "0.3.0",
+    "OPENCLI_MIN_VERSION",
+    "opencli-contract-v1.json.minimum_cli_version",
+    "OpenCLI contract must require cbk >= 0.3.0.",
+  );
+  check(
     deepEqualPy(opencliContract.scopes, EXPECTED_CLI_SCOPES),
     "OPENCLI_SCOPES",
     "opencli-contract-v1.json.scopes",
-    "OpenCLI contract must expose the exact ordered 9 read-only CLI_SCOPES.",
+    "OpenCLI contract must expose the exact ordered 11 CLI_SCOPES.",
   );
   check(
     deepEqualPy(opencliContract.domains, EXPECTED_DOMAIN_SCOPES),
     "OPENCLI_DOMAINS",
     "opencli-contract-v1.json.domains",
-    "OpenCLI contract must map the 9 domains to the exact 9 read-only CLI_SCOPES.",
+    "OpenCLI contract must map the 10 domains to the exact 11 CLI_SCOPES.",
   );
   const methods = Array.isArray(opencliContract.methods) ? opencliContract.methods : [];
   const methodIds = methods.map((item) => item?.id);
   check(
-    methods.length === 28 && new Set(methodIds).size === 28,
+    methods.length === 36 && new Set(methodIds).size === 36,
     "OPENCLI_METHOD_COUNT",
     "opencli-contract-v1.json.methods",
-    "OpenCLI contract must enumerate all 28 unique catalog methods.",
+    "OpenCLI contract must enumerate all 36 unique catalog methods.",
   );
-  const writeMethodIds = methods
-    .filter((item) => item?.risk !== "read")
-    .map((item) => item?.id)
-    .sort();
+  const writeMethods = methods.filter((item) => item?.risk !== "read");
+  const writeMethodIds = writeMethods.map((item) => item?.id).sort();
   check(
-    deepEqualPy(writeMethodIds, []),
+    deepEqualPy(writeMethodIds, EXPECTED_WRITE_METHOD_IDS)
+      && writeMethods.every(
+        (item) => item?.risk === "write" && deepEqualPy(item?.requiredScopes, ["watch:write"]),
+      ),
     "OPENCLI_WRITE_SURFACE",
     "opencli-contract-v1.json.methods",
-    "All 28 OpenCLI v1.2 catalog methods must be strictly read-only.",
+    "OpenCLI catalog must expose 34 read-only methods and exactly 2 confirmation-gated watch:write methods (watch.items.create, watch.items.stop).",
   );
 
   // 5. Public Skills inventory, bundled assets, and behavioral contracts.
@@ -421,7 +456,7 @@ export function validate(pluginRoot, options = {}) {
     deepEqualPy(index.public_entrypoints, EXPECTED_PUBLIC_ENTRYPOINT_ORDER),
     "PUBLIC_ENTRYPOINT_SET",
     "plugin-index-v1.json.public_entrypoints",
-    "Public entrypoints must equal query-cuebook, variant-hunter, chain-dispersion, and morning-desk-brief.",
+    "Public entrypoints must equal query-cuebook, variant-hunter, chain-dispersion, morning-desk-brief, and portfolio-watch.",
   );
   check(
     index.default_entrypoint === "query-cuebook",
@@ -430,22 +465,22 @@ export function validate(pluginRoot, options = {}) {
     "query-cuebook must remain the default entrypoint.",
   );
   check(
-    index.skill_count === 4 && skillDirs.size === 4,
+    index.skill_count === 5 && skillDirs.size === 5,
     "SKILL_COUNT",
     "plugin-index-v1.json.skill_count",
-    "Packaged source Skills count must equal 4.",
+    "Packaged source Skills count must equal 5.",
   );
   check(
     setEq(skillDirs, new Set(EXPECTED_PUBLIC_ENTRYPOINT_ORDER)),
     "SOURCE_SKILL_SET",
     "plugins/cuebook/skills",
-    "Source skills directory must contain exactly the four OpenCLI public Skills.",
+    "Source skills directory must contain exactly the five OpenCLI public Skills.",
   );
   check(
-    publicSkillDocs.length === 4 && setEq(publicSkillIds, new Set(EXPECTED_PUBLIC_ENTRYPOINT_ORDER)),
+    publicSkillDocs.length === 5 && setEq(publicSkillIds, new Set(EXPECTED_PUBLIC_ENTRYPOINT_ORDER)),
     "PLUGIN_PUBLIC_SKILL_SET",
     "public-skills",
-    "Runtime bundle must expose exactly the four public SKILL.md files.",
+    "Runtime bundle must expose exactly the five public SKILL.md files.",
   );
   check(
     publicSkillDocs.every((skillDoc) => (
@@ -486,17 +521,25 @@ export function validate(pluginRoot, options = {}) {
         "SEC form types (8-K/10-K/10-Q) live on formType; never pass them to --kind.",
       );
       check(
-        !/--(?:forms|tickers|domains)\s+(?!-)[^\s,\n`"]+\s+(?!--|[|>`"\n])[A-Za-z0-9<]/u.test(mdText),
+        !/--(?:forms|tickers|domains|types|status)\s+(?!-)[^\s,\n`"]+\s+(?!--|[|>`"\n])[A-Za-z0-9<]/u.test(mdText),
         "SPACE_SEPARATED_STRING_ARRAY",
         `skills/${skillId}/${rel}`,
-        "Named string_array flags (--forms, --tickers, --domains) must use comma-separated values with no spaces.",
+        "Named string_array flags (--forms, --tickers, --domains, --types, --status) must use comma-separated values with no spaces.",
       );
       check(
         !RETIRED_CLI_COMMAND_PATTERN.test(mdText),
         "RETIRED_CLI_COMMAND",
         `skills/${skillId}/${rel}`,
-        "Retired OpenCLI commands (cbk filings scan, cbk filings risk-diff, cbk watch *, watch:read/write) must not appear.",
+        "Retired or fabricated OpenCLI commands (cbk filings scan, cbk filings risk-diff) must not appear.",
       );
+      for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+        check(
+          !mdText.includes(retiredUrl),
+          "PLATFORM_CLI_INSTALL_ENDPOINT",
+          `skills/${skillId}/${rel}`,
+          `Skill documentation must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+        );
+      }
     }
 
     const evalPath = path.join(skillsRoot, skillId, "evals", "trigger_cases.json");
@@ -534,8 +577,32 @@ export function validate(pluginRoot, options = {}) {
       !RETIRED_CLI_COMMAND_PATTERN.test(docText),
       "RETIRED_CLI_COMMAND",
       docRel,
-      "Retired OpenCLI commands (cbk filings scan, cbk filings risk-diff, cbk watch *, watch:read/write) must not appear.",
+      "Retired or fabricated OpenCLI commands (cbk filings scan, cbk filings risk-diff) must not appear.",
     );
+    if (!docRel.startsWith("platforms/")) {
+      for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+        check(
+          !docText.includes(retiredUrl),
+          "PLATFORM_CLI_INSTALL_ENDPOINT",
+          docRel,
+          `Plugin documentation must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+        );
+      }
+    }
+  }
+
+  for (const rootReadme of ["README.md", "README.zh-CN.md"]) {
+    const readmePath = path.join(repositoryRoot, rootReadme);
+    if (!existsSync(readmePath)) continue;
+    const readmeText = readFileSync(readmePath, "utf-8");
+    for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+      check(
+        !readmeText.includes(retiredUrl),
+        "PLATFORM_CLI_INSTALL_ENDPOINT",
+        rootReadme,
+        `Repository README must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+      );
+    }
   }
 
   const queryBody = readFileSync(path.join(skillsRoot, "query-cuebook", "SKILL.md"), "utf-8");
@@ -543,10 +610,14 @@ export function validate(pluginRoot, options = {}) {
     queryBody.includes("cbk schema")
       && queryBody.includes("> /tmp/")
       && queryBody.includes("cbk filings list")
+      && queryBody.includes("cbk assets lockup")
+      && queryBody.includes("cbk calendar ipo")
+      && queryBody.includes("cbk watch compile")
+      && queryBody.includes("exit 10")
       && queryBody.includes("read-only"),
     "QUERY_CUEBOOK_CONTRACT",
     "skills/query-cuebook/SKILL.md",
-    "query-cuebook must cover dynamic cbk schema lookup, /tmp JSON redirection, cbk filings list, and strictly read-only execution.",
+    "query-cuebook must cover dynamic cbk schema lookup, /tmp JSON redirection, cbk filings list, cbk assets lockup, cbk calendar ipo, cbk watch compile, read-only defaults, and exit-10 write gating.",
   );
 
   const variantBody = readFileSync(path.join(skillsRoot, "variant-hunter", "SKILL.md"), "utf-8");
@@ -555,15 +626,17 @@ export function validate(pluginRoot, options = {}) {
       && variantBody.includes("cbk scout web")
       && variantBody.includes("cbk kol stances")
       && variantBody.includes("cbk assets financials")
+      && variantBody.includes("cbk assets lockup")
       && variantBody.includes("cbk filings list")
       && variantBody.includes("cbk smart insiders")
       && variantBody.includes("--non-plan-only")
       && variantBody.includes("cbk market flow")
       && variantBody.includes("cbk scout odds")
+      && variantBody.includes("cbk watch compile")
       && variantBody.includes("citations"),
     "VARIANT_HUNTER_CONTRACT",
     "skills/variant-hunter/SKILL.md",
-    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (assets financials, filings list, non-plan smart insiders, market flow, scout odds) with citations.",
+    "variant-hunter must collide consensus (pack +variant, scout web, kol stances) against primary facts (assets financials, assets lockup, filings list, non-plan smart insiders, market flow, scout odds) and compile watch sentinels via cbk watch compile with citations.",
   );
 
   const chainBody = readFileSync(path.join(skillsRoot, "chain-dispersion", "SKILL.md"), "utf-8");
@@ -593,11 +666,56 @@ export function validate(pluginRoot, options = {}) {
       && morningBody.includes("--non-plan-only")
       && morningBody.includes("cbk kol shifts")
       && morningBody.includes("cbk calendar upcoming")
+      && morningBody.includes("ipo_lockup")
+      && morningBody.includes("token_unlock")
+      && morningBody.includes("cbk assets lockup")
       && morningBody.includes("cbk calendar macro")
       && morningBody.includes("citations"),
     "MORNING_DESK_BRIEF_CONTRACT",
     "skills/morning-desk-brief/SKILL.md",
-    "morning-desk-brief must sweep me watchlist, overnight filings list filtered by formType == 8-K, non-plan smart insiders, kol shifts, calendar upcoming, and calendar macro.",
+    "morning-desk-brief must sweep me watchlist, overnight filings list filtered by formType == 8-K, non-plan smart insiders, kol shifts, calendar upcoming (including ipo_lockup/token_unlock), assets lockup supply checks, and calendar macro.",
+  );
+
+  const portfolioBody = readFileSync(path.join(skillsRoot, "portfolio-watch", "SKILL.md"), "utf-8");
+  const portfolioScript = path.join(skillsRoot, "portfolio-watch", "scripts", "portfolio_watch.mjs");
+  const portfolioScriptBody = existsSync(portfolioScript) ? readFileSync(portfolioScript, "utf-8") : "";
+  check(
+    portfolioBody.includes("scripts/portfolio_watch.mjs init")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs baseline")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs remember")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs poll")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs ack")
+      && portfolioBody.includes("scripts/portfolio_watch.mjs notify --channel telegram")
+      && portfolioBody.includes("cbk assets profile")
+      && portfolioBody.includes("cbk filings list")
+      && portfolioBody.includes("cbk smart insiders")
+      && portfolioBody.includes("--non-plan-only")
+      && portfolioBody.includes("cbk kol stances")
+      && portfolioBody.includes("cbk calendar macro")
+      && portfolioBody.includes("cbk market quote")
+      && portfolioBody.includes("cbk market technicals")
+      && portfolioBody.includes("cbk assets financials")
+      && portfolioBody.includes("cbk scout cues")
+      && portfolioBody.includes("--heavy-daily-budget")
+      && portfolioBody.includes("watchpoints")
+      && portfolioBody.includes("Do not include source links")
+      && portfolioBody.includes("references/alert-playbook.md")
+      && portfolioBody.includes("references/scheduling-and-delivery.md")
+      && portfolioBody.includes("Never ask the user to paste a bot token"),
+    "PORTFOLIO_WATCH_CONTRACT",
+    "skills/portfolio-watch/SKILL.md",
+    "portfolio-watch must drive the bundled helper (init, baseline, remember, poll, ack, notify), build its cold start from profile, financials, technicals, filings, non-plan insiders, aggregate stances, macro, and quotes, judge increments against stored watchpoints, budget scout cues, omit source links, link its playbook and scheduling references, and keep messaging tokens out of the conversation.",
+  );
+  check(
+    portfolioScriptBody.length > 0
+      && !/\["(?:pack|scout)",\s*"(?:\+?ticker|\+?story|\+?variant|web|odds)"/u.test(portfolioScriptBody)
+      && !/\["kol",\s*"shifts"/u.test(portfolioScriptBody)
+      && !/sourceUrl/u.test(portfolioScriptBody)
+      && portfolioScriptBody.includes("DEFAULT_HEAVY_DAILY_BUDGET")
+      && !/cbk_(?:at|rt|pat)_/u.test(portfolioScriptBody),
+    "PORTFOLIO_WATCH_HELPER",
+    "skills/portfolio-watch/scripts/portfolio_watch.mjs",
+    "The portfolio-watch helper must exist, keep pack and scout web/odds out of the recurring sweep, budget scout cues per day, relay neither individual commentator shifts nor source URLs, and never reference Cuebook token prefixes.",
   );
 
   // 6. Release manifest, Hermes well-known index, and bundled plugin assets.
@@ -619,10 +737,10 @@ export function validate(pluginRoot, options = {}) {
   );
   check(
     publicReleaseManifest.discovery_budget?.within_budget === true
-      && publicReleaseManifest.discovery_budget?.public_skill_count === 4,
+      && publicReleaseManifest.discovery_budget?.public_skill_count === 5,
     "PLUGIN_DISCOVERY_BUDGET",
     "public-skills/release-manifest.json.discovery_budget",
-    "Public Skill discovery metadata must contain 4 Skills within the discovery byte budget.",
+    "Public Skill discovery metadata must contain 5 Skills within the discovery byte budget.",
   );
 
   const hermesIndexPath = path.join(publicSkillsRoot, "index.json");
@@ -660,7 +778,7 @@ export function validate(pluginRoot, options = {}) {
     ),
     "HERMES_INDEX_SKILL_SET",
     "public-skills/index.json.skills",
-    "The well-known index must preserve the canonical four public Skills order and set.",
+    "The well-known index must preserve the canonical five public Skills order and set.",
   );
   const releaseBundlesByName = new Map(
     (publicReleaseManifest.bundles ?? []).map((bundle) => [bundle.skill, bundle]),
@@ -683,7 +801,7 @@ export function validate(pluginRoot, options = {}) {
   }
   check(
     publicReleaseManifest.hermes_well_known_index?.schema_version === hermesIndex.schema_version
-      && publicReleaseManifest.hermes_well_known_index?.skill_count === 4
+      && publicReleaseManifest.hermes_well_known_index?.skill_count === 5
       && publicReleaseManifest.hermes_well_known_index?.file_count
         === hermesIndexSkills.reduce(
           (total, skill) => total + (Array.isArray(skill?.files) ? skill.files.length : 0),
@@ -711,23 +829,23 @@ export function validate(pluginRoot, options = {}) {
     "Runtime compatibility and OpenCLI contract versions must match the Plugin and catalog versions.",
   );
   check(
-    runtimeCompatibility.public_skills?.count === 4
+    runtimeCompatibility.public_skills?.count === 5
       && runtimeCompatibility.public_skills?.version_source === "plugin_bundle"
       && runtimeCompatibility.public_skills?.active_session === "pinned"
       && runtimeCompatibility.public_skills?.updated_package === "next_host_reload",
     "RUNTIME_SKILL_ACTIVATION",
     "runtime-compatibility-v1.json.public_skills",
-    "Public Skills must report count 4, inherit the Plugin version, and activate on next host reload.",
+    "Public Skills must report count 5, inherit the Plugin version, and activate on next host reload.",
   );
   check(
     runtimeCompatibility.cli?.binary === "cbk"
-      && runtimeCompatibility.cli?.minimum_cli_version === "0.2.0"
+      && runtimeCompatibility.cli?.minimum_cli_version === "0.3.0"
       && runtimeCompatibility.cli?.install_confirmation_required === true
       && runtimeCompatibility.cli?.split_flow_auth === true
       && runtimeCompatibility.cli?.write_confirmation_exit_code === 10,
     "RUNTIME_CLI_POLICY",
     "runtime-compatibility-v1.json.cli",
-    "Runtime compatibility CLI policy must require cbk >= 0.2.0, install confirmation, Split-Flow auth, and exit-10 write gating.",
+    "Runtime compatibility CLI policy must require cbk >= 0.3.0, install confirmation, Split-Flow auth, and exit-10 write gating.",
   );
   check(
     runtimeCompatibility.updates?.actor === "host"

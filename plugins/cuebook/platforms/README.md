@@ -5,11 +5,11 @@ For installation, begin with the canonical
 channel, routes to the most specific host guide, and owns the shared live
 verification gate.
 
-Cuebook OpenCLI uses one web gateway and official CLI installer per distribution
-channel:
+Cuebook OpenCLI pairs each channel web gateway with the official GitHub Releases
+CLI installer:
 
 ```text
-stable main / production: https://cuebook.app  |  https://cuebook.app/cli/install.sh
+stable main / production: https://cuebook.app  |  https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh
 channel manifest:         plugins/cuebook/distribution-channel-v1.json
 ```
 
@@ -18,12 +18,13 @@ from `distribution-channel-v1.json` and pass `--server <web_origin>` on every
 `cbk` invocation. Access/Refresh tokens and static PATs are origin-bound; never
 reuse credentials across different origins.
 
-The repository publishes **exactly four self-contained Agent Skills**:
+The repository publishes **exactly five self-contained Agent Skills**:
 
-- `query-cuebook` — Core OpenCLI entrypoint, readiness checks, dynamic schema lookup, and all 9 read-only domains
-- `variant-hunter` — Consensus vs primary-fact Variant View Desk Note + manual falsification checkpoints
+- `query-cuebook` — Core OpenCLI entrypoint, readiness checks, dynamic schema lookup, and all 10 OpenCLI domains
+- `variant-hunter` — Consensus vs primary-fact Variant View Desk Note + supply-overhang audit & compiled watch sentinel drafts
 - `chain-dispersion` — SEC 10-K `pure`/`meaningful` value-chain transmission & second-order laggard screen
-- `morning-desk-brief` — Pre-market watchlist, overnight 8-K, non-plan insider, KOL reversal, and macro brief
+- `morning-desk-brief` — Pre-market watchlist, overnight 8-K, non-plan insider, KOL reversal, supply-unlock, and macro brief
+- `portfolio-watch` — Holdings companion: a cold-start briefing with watchpoints per position, then recurring checks with deduplicated alerts in chat, Telegram, or a host-native channel
 
 ## Support matrix
 
@@ -43,7 +44,7 @@ legacy `/mcp` connector.
 ## Host adapter contract
 
 `plugins/runtime/cuebook/` is the canonical portable Plugin root. It owns the
-generated four-Skill `skills/` directory, `distribution-channel-v1.json`,
+generated five-Skill `skills/` directory, `distribution-channel-v1.json`,
 OpenCLI contract metadata, and the native Codex and Claude manifests (without
 any `.mcp.json` binding). Every generated Skill bundle also embeds
 `assets/plugin/distribution-channel-v1.json` and
@@ -51,7 +52,7 @@ any `.mcp.json` binding). Every generated Skill bundle also embeds
 installations remain channel-aware.
 
 An adapter must never copy unbuilt source files manually, expose more or fewer
-than the four public Skills, silently run `install.sh` without user
+than the five public Skills, silently run `install.sh` without user
 confirmation, or store `cbk` tokens outside `~/.config/cuebook/`. Compatible
 same-major updates use the host's native update path; major or capability-tier
 changes require explicit user confirmation.

@@ -1,8 +1,8 @@
 # Cuebook on Claude Code
 
-**Surface:** Native Claude Code marketplace Plugin with four Agent Skills powered by the Cuebook OpenCLI (`cbk`).
+**Surface:** Native Claude Code marketplace Plugin with five Agent Skills powered by the Cuebook OpenCLI (`cbk`).
 
-**Package status:** Native `.claude-plugin` manifest exposes exactly four self-contained Skills with no legacy MCP server binding.
+**Package status:** Native `.claude-plugin` manifest exposes exactly five self-contained Skills with no legacy MCP server binding.
 
 **Live status:** OpenCLI package validated; live host qualification follows the shared live verification gate.
 
@@ -21,21 +21,21 @@ installed inventory:
 claude plugin details cuebook@cuebook
 ```
 
-The plugin inventory must report **exactly 4 Skills** (`query-cuebook`,
-`variant-hunter`, `chain-dispersion`, `morning-desk-brief`). If an up-to-date
+The plugin inventory must report **exactly 5 Skills** (`query-cuebook`,
+`variant-hunter`, `chain-dispersion`, `morning-desk-brief`, `portfolio-watch`). If an up-to-date
 install reports any other count, stop with `package_inventory_defect`.
 
 For a reproducible frozen install, pin `cuebook-public/cuebook-skills@v0.9.23`
 in the marketplace command. Stable `main` builds target `https://cuebook.app`
-(`https://cuebook.app/cli/install.sh`); non-production builds read `web_origin`
-from `distribution-channel-v1.json` and require `--server <web_origin>` on every
-`cbk` command.
+(`https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh`);
+non-production builds read `web_origin` from `distribution-channel-v1.json` and
+require `--server <web_origin>` on every `cbk` command.
 
 ## CLI readiness and Split-Flow login
 
-1. Verify `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.2.0`).
-2. When missing or outdated, show `curl -fsSL https://cuebook.app/cli/install.sh | sh`
-   (or the bundled `install_script_url` in `assets/plugin/distribution-channel-v1.json`)
+1. Verify `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
+2. When missing or outdated, show `curl -fsSL https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh | sh`
+   (matching `install_script_url` in `assets/plugin/distribution-channel-v1.json`)
    and obtain **one explicit user confirmation** before executing.
 3. Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json`. On `exit 2`
    (`CLI_AUTH_REQUIRED`), execute:
@@ -60,10 +60,13 @@ claude plugin details cuebook@cuebook
 Run `/reload-plugins` or restart Claude Code after updating. Stored `cbk`
 credentials in `~/.config/cuebook/` persist across plugin updates.
 
-## Read-only surface
+## Read-only default and `exit 10` write gate
 
-All 28 OpenCLI catalog methods across the 9 domains are strictly read-only
-(`:read` scopes only). Do not invoke retired watch or EDGAR scan commands.
+34 of the 36 OpenCLI catalog methods across the 10 domains are strictly
+read-only (`:read` scopes only), while the 2 `watch:write` methods
+(`cbk watch create`, `cbk watch stop`) abort with `exit 10`
+(`CONFIRMATION_REQUIRED`) unless `--yes` is passed after explicit user
+confirmation. Do not invoke fabricated EDGAR scan commands.
 
 ## Maintainer smoke test
 

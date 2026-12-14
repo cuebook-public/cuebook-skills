@@ -1,7 +1,7 @@
 # Install Cuebook with an AI agent
 
 This is Cuebook's canonical, host-neutral installation entrypoint for the thin
-dynamic Cuebook OpenCLI (`cbk`) and its four official Agent Skills. Read this
+dynamic Cuebook OpenCLI (`cbk`) and its five official Agent Skills. Read this
 file before installing Skills, invoking `install.sh`, or starting Split-Flow
 device authorization. The Git branch containing this file selects the Cuebook
 distribution channel (`main` -> `production`, `dev` -> `development`). That
@@ -26,15 +26,15 @@ local checkout.
    already installed. If installed from this same official source, use the
    host-native update path once. If installed from another source, explain the
    one-time migration and obtain explicit user confirmation before replacing it.
-   On Plugin hosts, the resolved inventory must contain **exactly four public
+   On Plugin hosts, the resolved inventory must contain **exactly five public
    Skills** (`query-cuebook`, `variant-hunter`, `chain-dispersion`,
-   `morning-desk-brief`) and no legacy `.mcp.json` connector. If the current
+   `morning-desk-brief`, `portfolio-watch`) and no legacy `.mcp.json` connector. If the current
    version exposes any other count, report `package_inventory_defect` and stop.
-4. Verify the Cuebook CLI binary (`cbk >= 0.2.0`):
+4. Verify the Cuebook CLI binary (`cbk >= 0.3.0`):
    ```bash
    PATH="$HOME/.local/bin:$PATH" cbk --version
    ```
-   If `cbk` is missing or older than `0.2.0`, **never auto-install silently**.
+   If `cbk` is missing or older than `0.3.0`, **never auto-install silently**.
    Show the user the official command `curl -fsSL <install_script_url> | sh`
    from `distribution-channel-v1.json` and wait for **explicit user
    confirmation** before running it once.
@@ -58,8 +58,10 @@ local checkout.
      to activate Pro monthly/quarterly/annual membership with USDC/USDT
      stablecoins, then re-verify `cbk whoami --json [--server <web_origin>]`.
 6. Finish with one smallest useful read (`cbk market overview --json [--server <web_origin>]`
-   or the user's requested read) and return a citation-linked answer. All 28
-   OpenCLI catalog methods are strictly read-only.
+   or the user's requested read) and return a citation-linked answer. 34 of the
+   36 OpenCLI catalog methods are strictly read-only, while the 2 `watch:write`
+   sentinel methods (`cbk watch create`, `cbk watch stop`) require `exit 10`
+   explicit user confirmation (`--yes`).
 
 If this file, the distribution manifest, or the selected host guide cannot be
 read, stop and report which document is unavailable. Classify TLS, DNS, proxy,
@@ -70,12 +72,12 @@ authentication defects.
 
 | Host | Installation route | Guide |
 | --- | --- | --- |
-| Codex app or Codex CLI | Cuebook Plugin: four Agent Skills + `cbk` CLI | [Codex](platforms/codex.md) |
-| Claude Code | Native Claude Code marketplace Plugin: four Agent Skills + `cbk` CLI | [Claude Code](platforms/claude-code.md) |
-| Cursor editor or Cursor CLI | Four self-contained Agent Skill bundles + `cbk` CLI | [Cursor](platforms/cursor.md) |
-| Hermes Agent | Four verified well-known Skill bundles + `cbk` CLI | [Hermes](platforms/hermes.md) |
+| Codex app or Codex CLI | Cuebook Plugin: five Agent Skills + `cbk` CLI | [Codex](platforms/codex.md) |
+| Claude Code | Native Claude Code marketplace Plugin: five Agent Skills + `cbk` CLI | [Claude Code](platforms/claude-code.md) |
+| Cursor editor or Cursor CLI | Five self-contained Agent Skill bundles + `cbk` CLI | [Cursor](platforms/cursor.md) |
+| Hermes Agent | Five verified well-known Skill bundles + `cbk` CLI | [Hermes](platforms/hermes.md) |
 | OpenClaw | Compatible Cuebook bundle + `cbk` CLI | [OpenClaw](platforms/openclaw.md) |
-| Another Agent Skills host | Four built Agent Skill bundles + `cbk` CLI | [Generic Agent Skills](platforms/generic-agent-skills.md) |
+| Another Agent Skills host | Five built Agent Skill bundles + `cbk` CLI | [Generic Agent Skills](platforms/generic-agent-skills.md) |
 
 The [platform matrix](platforms/README.md) records capability boundaries,
 verification evidence, and the adapter contract for every supported host.
@@ -84,30 +86,32 @@ verification evidence, and the adapter contract for every supported host.
 
 - Do not register any legacy `/mcp` remote server; Cuebook OpenCLI executes
   exclusively through `PATH="$HOME/.local/bin:$PATH" cbk ...`.
-- Install only the four generated public bundles (`skills/` or
+- Install only the five generated public bundles (`skills/` or
   `plugins/runtime/cuebook/`), never raw authoring sources manually.
 - Credentials (`cbk_at_*`, `cbk_rt_*`, `cbk_pat_*`) stay in `cbk`'s `0600`
   credential store (`~/.config/cuebook/`), never in workspace files, chat
   transcripts, or Git commits.
-- All 28 catalog methods across the 9 domains are strictly read-only (`:read`
-  scopes only); never invoke retired watch or EDGAR scan commands.
+- 34 of the 36 catalog methods across the 10 domains are strictly read-only,
+  and the 2 `watch:write` methods (`cbk watch create`, `cbk watch stop`) abort
+  with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after
+  explicit user confirmation; never invoke fabricated EDGAR scan commands.
 
 ## Live verification gate (maintainers only)
 
 This gate is for Cuebook maintainers validating a release or updating a host's
 live status—not part of an ordinary user install:
 
-1. Install or refresh the host package once and confirm exactly four public
+1. Install or refresh the host package once and confirm exactly five public
    Skills load (`query-cuebook`, `variant-hunter`, `chain-dispersion`,
-   `morning-desk-brief`) with zero `.mcp.json` descriptors.
-2. Confirm `PATH="$HOME/.local/bin:$PATH" cbk --version` reports `>= 0.2.0`
+   `morning-desk-brief`, `portfolio-watch`) with zero `.mcp.json` descriptors.
+2. Confirm `PATH="$HOME/.local/bin:$PATH" cbk --version` reports `>= 0.3.0`
    after explicit user confirmation of `install.sh`.
 3. Exercise Split-Flow login (`cbk auth login --no-wait --json` -> browser
    approval -> `cbk auth login --complete --json` on the matching `--server`
    origin) and verify `cbk whoami --json` reports active scopes and `allowlist`
    or `pro_membership` access.
 4. Run `cbk schema --json` and one citation-backed read across `query-cuebook`,
-   confirming the live catalog exposes the 9 read-only domains and 28 methods.
+   confirming the live catalog exposes the 10 domains, 11 `CLI_SCOPES`, and 36 methods.
 5. Exercise the host-native update path once and confirm credentials persist
    without silent reauthentication.
 

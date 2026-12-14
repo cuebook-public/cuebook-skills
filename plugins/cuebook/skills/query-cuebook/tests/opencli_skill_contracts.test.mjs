@@ -23,23 +23,19 @@ test("opencli-command-reference documents every method and scope from opencli-co
     assert.ok(reference.includes(`\`${method.id}\``), `Missing method id in reference: ${method.id}`);
   }
   for (const retired of [
-    "watch:read",
-    "watch:write",
     "filings.edgar.scan",
     "filings.risks.diff",
-    "watch.plan.compile",
     "watch.records.list",
     "watch.item.create",
     "watch.item.stop",
     "cbk filings scan",
     "cbk filings risk-diff",
-    "cbk watch ",
   ]) {
     assert.ok(!reference.includes(retired), `Retired OpenCLI surface remains in reference: ${retired}`);
   }
 });
 
-test("all four public Skills cross-reference valid sibling Skills in neighboring trigger evals", () => {
+test("all five public Skills cross-reference valid sibling Skills in neighboring trigger evals", () => {
   const index = JSON.parse(
     fs.readFileSync(path.join(PLUGIN_ROOT, "assets", "plugin-index-v1.json"), "utf8"),
   );

@@ -311,7 +311,7 @@ class InstallerTests(unittest.TestCase):
         result = installer.install_all(self.repository, self.api(), self.fetch)
 
         self.assertEqual(result, list(installer.PUBLIC_SKILLS))
-        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(len(self.calls), 5)
         for name, (identifier, kwargs) in zip(installer.PUBLIC_SKILLS, self.calls):
             self.assertEqual(identifier, f"well-known:{self.base_url}/{name}")
             self.assertEqual(
@@ -376,7 +376,7 @@ class InstallerTests(unittest.TestCase):
 
         self.assertEqual(result, list(installer.PUBLIC_SKILLS))
         self.assertEqual(self.uninstall_calls, list(installer.PUBLIC_SKILLS))
-        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(len(self.calls), 5)
         for name in installer.PUBLIC_SKILLS:
             self.assertEqual(
                 self.installed[name]["identifier"],
