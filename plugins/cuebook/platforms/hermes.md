@@ -44,7 +44,7 @@ Run the verified well-known installer with Hermes' virtual-environment Python:
   "${HOME}/.hermes/plugin-sources/cuebook-skills-dev/plugins/hermes/install_cuebook_skills.py"
 ```
 
-The installer validates `https://cuebook.app/.well-known/skills` against the local `skills/index.json`, installs `query-cuebook`, `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, and `portfolio-watch` via `source_id="well-known"` and `force=False`, and checks SAFE scan verdicts plus SHA-256 digests.
+The installer validates `https://cuebook.xyz/.well-known/skills` against the local `skills/index.json`, installs `query-cuebook`, `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, and `portfolio-watch` via `source_id="well-known"` and `force=False`, and checks SAFE scan verdicts plus SHA-256 digests.
 
 When switching between Cuebook's two official channels after explicit user confirmation, pass `--migrate-official-channel`:
 
