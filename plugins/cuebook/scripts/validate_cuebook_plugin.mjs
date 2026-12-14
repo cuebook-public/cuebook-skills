@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   CHANNEL_BOUND_PLATFORM_GUIDES,
   DISTRIBUTION_CHANNELS,
+  RETIRED_WEB_INSTALL_SCRIPT_URLS,
 } from "./configure_distribution_channel.mjs";
 import { validateInstance } from "./validate_json_schema.mjs";
 
@@ -252,6 +253,14 @@ export function validate(pluginRoot, options = {}) {
     "platforms/README.md",
     "The platform matrix must document the production Cuebook CLI install script and channel manifest.",
   );
+  for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+    check(
+      !platformIndex.includes(retiredUrl),
+      "PLATFORM_CLI_INSTALL_ENDPOINT",
+      "platforms/README.md",
+      `The platform matrix must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+    );
+  }
   check(
     !/[\u3400-\u9fff]/u.test(platformIndex),
     "PLATFORM_DOC_LANGUAGE",
@@ -278,11 +287,21 @@ export function validate(pluginRoot, options = {}) {
       const otherInstallUrl = distribution.channel === "production"
         ? DEVELOPMENT_INSTALL_URL
         : PRODUCTION_INSTALL_URL;
+      if (otherInstallUrl !== expectedInstallUrl) {
+        check(
+          !guide.includes(otherInstallUrl),
+          "PLATFORM_CLI_INSTALL_ENDPOINT",
+          `platforms/${guideName}`,
+          `The channel-bound host guide must not retain ${otherInstallUrl}.`,
+        );
+      }
+    }
+    for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
       check(
-        !guide.includes(otherInstallUrl),
+        !guide.includes(retiredUrl),
         "PLATFORM_CLI_INSTALL_ENDPOINT",
         `platforms/${guideName}`,
-        `The channel-bound host guide must not retain ${otherInstallUrl}.`,
+        `The host guide must not retain retired Web CLI install endpoint ${retiredUrl}.`,
       );
     }
     check(
@@ -513,6 +532,14 @@ export function validate(pluginRoot, options = {}) {
         `skills/${skillId}/${rel}`,
         "Retired or fabricated OpenCLI commands (cbk filings scan, cbk filings risk-diff) must not appear.",
       );
+      for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+        check(
+          !mdText.includes(retiredUrl),
+          "PLATFORM_CLI_INSTALL_ENDPOINT",
+          `skills/${skillId}/${rel}`,
+          `Skill documentation must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+        );
+      }
     }
 
     const evalPath = path.join(skillsRoot, skillId, "evals", "trigger_cases.json");
@@ -552,6 +579,30 @@ export function validate(pluginRoot, options = {}) {
       docRel,
       "Retired or fabricated OpenCLI commands (cbk filings scan, cbk filings risk-diff) must not appear.",
     );
+    if (!docRel.startsWith("platforms/")) {
+      for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+        check(
+          !docText.includes(retiredUrl),
+          "PLATFORM_CLI_INSTALL_ENDPOINT",
+          docRel,
+          `Plugin documentation must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+        );
+      }
+    }
+  }
+
+  for (const rootReadme of ["README.md", "README.zh-CN.md"]) {
+    const readmePath = path.join(repositoryRoot, rootReadme);
+    if (!existsSync(readmePath)) continue;
+    const readmeText = readFileSync(readmePath, "utf-8");
+    for (const retiredUrl of RETIRED_WEB_INSTALL_SCRIPT_URLS) {
+      check(
+        !readmeText.includes(retiredUrl),
+        "PLATFORM_CLI_INSTALL_ENDPOINT",
+        rootReadme,
+        `Repository README must not retain retired Web CLI install endpoint ${retiredUrl}.`,
+      );
+    }
   }
 
   const queryBody = readFileSync(path.join(skillsRoot, "query-cuebook", "SKILL.md"), "utf-8");

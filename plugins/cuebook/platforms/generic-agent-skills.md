@@ -21,7 +21,7 @@ Each generated Skill directory (`query-cuebook`, `variant-hunter`, `chain-disper
 1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
 2. If missing or outdated, display the official channel installer and wait for explicit user confirmation before executing:
    ```bash
-   curl -fsSL https://cuebook.app/cli/install.sh | sh
+   curl -fsSL https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh | sh
    ```
 3. Bind the active channel server origin consistently across all commands:
    ```bash

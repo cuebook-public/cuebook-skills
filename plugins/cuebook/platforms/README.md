@@ -5,11 +5,11 @@ For installation, begin with the canonical
 channel, routes to the most specific host guide, and owns the shared live
 verification gate.
 
-Cuebook OpenCLI uses one web gateway and official CLI installer per distribution
-channel:
+Cuebook OpenCLI pairs each channel web gateway with the official GitHub Releases
+CLI installer:
 
 ```text
-stable main / production: https://cuebook.app  |  https://cuebook.app/cli/install.sh
+stable main / production: https://cuebook.app  |  https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh
 channel manifest:         plugins/cuebook/distribution-channel-v1.json
 ```
 

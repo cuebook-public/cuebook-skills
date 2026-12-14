@@ -27,15 +27,15 @@ install reports any other count, stop with `package_inventory_defect`.
 
 For a reproducible frozen install, pin `cuebook-public/cuebook-skills@v0.9.23`
 in the marketplace command. Stable `main` builds target `https://cuebook.app`
-(`https://cuebook.app/cli/install.sh`); non-production builds read `web_origin`
-from `distribution-channel-v1.json` and require `--server <web_origin>` on every
-`cbk` command.
+(`https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh`);
+non-production builds read `web_origin` from `distribution-channel-v1.json` and
+require `--server <web_origin>` on every `cbk` command.
 
 ## CLI readiness and Split-Flow login
 
 1. Verify `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
-2. When missing or outdated, show `curl -fsSL https://cuebook.app/cli/install.sh | sh`
-   (or the bundled `install_script_url` in `assets/plugin/distribution-channel-v1.json`)
+2. When missing or outdated, show `curl -fsSL https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh | sh`
+   (matching `install_script_url` in `assets/plugin/distribution-channel-v1.json`)
    and obtain **one explicit user confirmation** before executing.
 3. Run `PATH="$HOME/.local/bin:$PATH" cbk whoami --json`. On `exit 2`
    (`CLI_AUTH_REQUIRED`), execute:

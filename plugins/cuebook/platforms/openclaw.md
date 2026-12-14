@@ -42,7 +42,7 @@ OpenClaw does not need `openclaw mcp set cuebook`. All five Skills execute `cbk`
 1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
 2. If absent or `< 0.3.0`, present the official channel installer and wait for **one explicit user confirmation** before executing:
    ```bash
-   curl -fsSL https://cuebook.app/cli/install.sh | sh
+   curl -fsSL https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh | sh
    ```
 3. Bind this channel's server origin consistently across `whoami`, `--no-wait`, and `--complete`:
    ```bash
