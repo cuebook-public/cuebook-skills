@@ -1,13 +1,13 @@
 ---
 name: variant-hunter
-description: Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, collides it against SEC XBRL financials, IPO/token lockup & supply overhang (cbk assets lockup), company filing announcements, non-plan Form 4 prints, institutional flow, and Polymarket odds, and compiles read-only watch kill-switch sentinels (cbk watch compile) for a citation-backed Variant View Desk Note.
+description: Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, collides it against SEC XBRL financials, IPO/token lockup & supply overhang (cbk assets lockup), US equity options positioning (cbk market options), crypto perpetual derivatives & on-chain fundamentals/smart money (cbk market derivatives, cbk assets onchain, cbk smart onchain), company filings, non-plan Form 4 prints, institutional flow, and Polymarket odds, and compiles read-only watch kill-switch sentinels (cbk watch compile) for a citation-backed Variant View Desk Note.
 license: MIT. See LICENSE in the repository root.
 compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.3.0). Read-only by default (including zero-write cbk watch compile); optional watch sentinel activation requires exit-10 user confirmation (--yes). Never installs cbk, approves auth, or writes sentinels silently.
 ---
 
 # Variant Hunter (Consensus vs Primary-Fact Desk Note)
 
-Surface institutional-grade variant perceptions where priced-in street consensus diverges from primary regulatory filings, supply/lockup schedules, real-money insider behavior, institutional flow, or prediction-market pricing.
+Surface institutional-grade variant perceptions where priced-in street consensus diverges from primary regulatory filings, supply/lockup schedules, real-money insider behavior, equity options or crypto perpetual positioning, on-chain fundamentals and whale/CEX flows, institutional flow, or prediction-market pricing.
 
 ## 1. Channel & Readiness Gate
 
@@ -58,14 +58,27 @@ PATH="$HOME/.local/bin:$PATH" cbk smart insiders <PRIMARY_TICKER> --non-plan-onl
 PATH="$HOME/.local/bin:$PATH" cbk market flow <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-flow.json
 PATH="$HOME/.local/bin:$PATH" cbk scout odds "<macro_or_catalyst_topic>" --json [--server <web_origin>] > /tmp/cbk-variant-odds.json
 PATH="$HOME/.local/bin:$PATH" cbk calendar upcoming --tickers <PRIMARY_TICKER> --types earnings,stock_split,ipo_listing,ipo_lockup,token_unlock --days 30 --limit 10 --json [--server <web_origin>] > /tmp/cbk-variant-cal.json
+
+# US Equity options positioning collision (US equities only): GEX/DEX dealer gamma exposure, call/put OI walls, gammaFlip, and unusual whale prints
+PATH="$HOME/.local/bin:$PATH" cbk market options <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-options.json
+
+# Crypto-native triad collision (crypto tickers only; skip on equities to avoid UNSUPPORTED_ASSET_CLASS):
+# 1) Cross-venue perpetual OI/funding (Binance/Bybit/Hyperliquid/OKX), top-trader vs global retail L/S divergence (binanceSmartVsRetailDivergence), and 1h/4h/24h forced liquidations
+PATH="$HOME/.local/bin:$PATH" cbk market derivatives <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-derivatives.json
+# 2) DefiLlama protocol/chain TVL, 24h/7d/30d protocol fees/revenue/holdersRevenue24hUsd, and stablecoin supply & 1d/7d/30d net mints
+PATH="$HOME/.local/bin:$PATH" cbk assets onchain <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-onchain.json
+# 3) Top 10 CEX clean reserve 24h/7d coin & USD netflows + Hyperliquid Top 100 whale net exposure & [-15%, +15%] liquidation clusters (liquidationClusters15Pct)
+PATH="$HOME/.local/bin:$PATH" cbk smart onchain <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-smart-onchain.json
 ```
+For US equities, test narrative sentiment against `cbk market options <PRIMARY_TICKER>` (dealer GEX/OI walls, `putCallOiRatio`, skew, and unusual `whaleTrades[]`). For Crypto assets, collide consensus against the native triad: `cbk market derivatives <PRIMARY_TICKER>` (funding crowding, `binanceSmartVsRetailDivergence`, and `1h/4h/24h` liquidation flushes), `cbk assets onchain <PRIMARY_TICKER>` (protocol/chain TVL vs valuation, real token-holder cash flow `holdersRevenue24hUsd`, and `1d/7d/30d` stablecoin net mints), and `cbk smart onchain <PRIMARY_TICKER>` (Top 10 CEX clean-reserve `24h/7d` net inflows/outflows plus Hyperliquid Top 100 whale net bias and `[-15%, +15%]` `liquidationClusters15Pct`).
+
 For recent US equities (IPOs/secondary offerings) and major Crypto assets, explicitly collide street narrative against `cbk assets lockup`:
 - **Unlock / Float Ratio (`pctOfCirculatingOrFloat`) & Rollover Overhang**: Check whether unreached earlier tranches (`rolledInUnits`) stacked into an upcoming cliff (`nominalUnlockDateEt` vs actionable `effectiveTradeDateEt`).
 - **Multi-Tranche Price-Gate Distance (`conditionSpec.priceGate`)**: Compare `adjustedThresholdPrice`, `qualifiedDaysCount` vs `minQualifyingDays`, and `distanceToTriggerPct` to detect stealth supply walls just above spot.
-- **Intended vs Realized Selling Conversion**: Cross-check `revisionEvents` (SEC `Form 144` `rule144_notice`, `8-K` `underwriter_waiver`) against `realizedSellSignals` and discretionary `cbk smart insiders --non-plan-only` prints to tell whether unlocked holders are dumping or holding tight.
+- **Intended vs Realized Selling Conversion**: Cross-check `revisionEvents` (SEC `Form 144` `rule144_notice`, `8-K` `underwriter_waiver`) against `realizedSellSignals` and discretionary `cbk smart insiders --non-plan-only` prints (or `cbk smart onchain` CEX net inflows for crypto) to tell whether unlocked holders are dumping or holding tight.
 
 ### Step 3: Define Objective Falsification & Compile Watch Kill-Switch Sentinels
-Every credible variant thesis needs explicit, dated conditions that prove it wrong. Derive concrete falsification checkpoints from `calendar upcoming`, `assets financials`, `assets lockup`, `filings list`, `smart insiders`, `market flow`, and `scout odds`, then compile key unlock windows (`effectiveTradeDateEt`), `conditionSpec.priceGate` thresholds, or thesis-invalidation price/insider triggers into structured watch drafts via **read-only** `cbk watch compile`:
+Every credible variant thesis needs explicit, dated conditions that prove it wrong. Derive concrete falsification checkpoints from `calendar upcoming`, `assets financials`, `assets lockup`, `assets onchain`, `filings list`, `smart insiders`, `smart onchain`, `market flow`, `market options`, `market derivatives`, and `scout odds`, then compile key unlock windows (`effectiveTradeDateEt`), `conditionSpec.priceGate` thresholds, or thesis-invalidation price/insider triggers into structured watch drafts via **read-only** `cbk watch compile`:
 ```bash
 PATH="$HOME/.local/bin:$PATH" cbk watch compile "<falsification_or_unlock_price_gate_rule>" --sym <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-watch.json
 ```
@@ -75,7 +88,7 @@ PATH="$HOME/.local/bin:$PATH" cbk watch compile "<falsification_or_unlock_price_
 ### Step 4: Synthesize the Variant View Desk Note
 Follow [Variant Note Rubric](references/variant-note-rubric.md) to deliver a tight, institutional-grade note:
 1. **Executive Variant Call**: One-paragraph statement of where consensus is anchored vs what primary evidence shows.
-2. **Consensus vs Fact Collision Table**: Side-by-side rows pairing each consensus claim with primary counter-evidence (`assets financials`, `assets lockup`, `filings list`, `smart insiders`, `market flow`, `scout odds`) and exact `citations` (`sourceId`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`).
+2. **Consensus vs Fact Collision Table**: Side-by-side rows pairing each consensus claim with primary counter-evidence (`assets financials`, `assets lockup`, `assets onchain`, `filings list`, `smart insiders`, `smart onchain`, `market flow`, `market options`, `market derivatives`, `scout odds`) and exact `citations` (`sourceId`, `occurredAtUtc`, `tradingDateEt`, `sourceUrl`).
 3. **Catalyst & Supply Window**: Dated upcoming events from `calendar upcoming` and `assets lockup` (`nominalUnlockDateEt` vs `effectiveTradeDateEt`) that force the market to re-price the gap.
 4. **Falsification & Watch Kill-Switch Checkpoints**: Observable invalidation conditions, read-only `cbk` verification commands, and compiled `createPayloads[]` drafts (with `exit 10` `--yes` user confirmation gating for live activation).
 

@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 0.9.24 — 2026-12-15
+
+- Expanded the verified Cuebook OpenCLI (`cbk >= 0.3.0`) catalog contract from
+  36 to 40 methods (38 read-only methods + 2 `exit 10` confirmation-gated
+  `watch:write` methods across the 10 domains and 11 `CLI_SCOPES`):
+  - Added 4 read-only catalog methods: `market.options.get` (`cbk market options`,
+    US equity options GEX/DEX dealer exposure, OI walls, earnings implied vs
+    actual moves, unusual whale prints, and daily ATM IV/PCR history),
+    `market.derivatives.get` (`cbk market derivatives`, crypto cross-venue
+    perpetual OI/funding across `Binance/Bybit/Hyperliquid/OKX`, top-trader vs
+    global retail L/S divergence `binanceSmartVsRetailDivergence`, and
+    `1h/4h/24h` forced liquidations), `assets.onchain.get` (`cbk assets onchain`,
+    `DefiLlama` protocol/chain DeFi TVL, `24h/7d/30d` protocol fees, revenue &
+    `holdersRevenue24hUsd`, and stablecoin circulating supply & `1d/7d/30d` net
+    mints), and `smart.onchain.get` (`cbk smart onchain`, global or single-asset
+    Top 10 CEX clean-reserve `24h/7d` netflows excluding exchange own tokens
+    plus Hyperliquid Top 100 whale net exposure and `[-15%, +15%]`
+    `liquidationClusters15Pct` bands), with `UNSUPPORTED_ASSET_CLASS` guardrails
+    on crypto-only methods.
+  - Enriched `market.flow.get` (`cbk market flow`) and `pack.ticker.dossier`
+    (`cbk pack +ticker`) for crypto symbols with perpetual OI/funding,
+    top-trader vs global L/S ratios, `24h` liquidations, `derivatives`,
+    `onchainFundamentals`, and `onchainSmartMoney` summaries.
+  - Updated the `query-cuebook`, `variant-hunter`, `morning-desk-brief`, and
+    `portfolio-watch` public Agent Skills and command reference documentation to
+    route equity options and the crypto derivatives/on-chain triad across
+    discovery, consensus collision, pre-market desk sweeps, and holdings
+    baseline/cadence checks.
+
 - Upgraded the minimum Cuebook OpenCLI (`cbk`) requirement to `>= 0.3.0` across
   all public Skills, `runtime-compatibility-v1.json`, and `opencli-contract-v1.json`:
   - Expanded the verified OpenCLI wire contract to 10 domains, 11 `CLI_SCOPES`

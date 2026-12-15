@@ -18,7 +18,7 @@ changes must update this file and its validators in the same commit.
 
 Cuebook exposes **exactly five** public Skills:
 
-1. `query-cuebook` — Core OpenCLI gateway entrypoint, readiness check, dynamic `cbk schema [domain]` inspection, `/tmp/*.json` redirection, and 10-domain OpenCLI routing (34 read-only methods + 2 `exit 10` confirmation-gated `watch:write` methods).
+1. `query-cuebook` — Core OpenCLI gateway entrypoint, readiness check, dynamic `cbk schema [domain]` inspection, `/tmp/*.json` redirection, and 10-domain OpenCLI routing (38 read-only methods + 2 `exit 10` confirmation-gated `watch:write` methods).
 2. `variant-hunter` — Institutional consensus-vs-fact collision workflow (including `cbk assets lockup` supply overhang) producing citation-backed Variant View Desk Notes and read-only `cbk watch compile` sentinel drafts.
 3. `chain-dispersion` — SEC 10-K value-chain transmission (`pure` / `meaningful` purity) and second-order laggard screening.
 4. `morning-desk-brief` — Pre-market watchlist, overnight 8-K, non-plan Form 4, KOL reversal, 7-day IPO/token unlock hazard, and macro/catalyst desk brief.
@@ -33,7 +33,7 @@ and blocked by `validate_cuebook_plugin.mjs` and `validate_skill_closure.mjs`.
 1. **Channel isolation**: Every generated Skill bundle carries `assets/plugin/distribution-channel-v1.json`. When `channel === "development"`, every `cbk` invocation must include `--server <web_origin>` (read from the channel manifest).
 2. **User-confirmed installation**: Agents check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`) and must obtain explicit user confirmation before executing `curl -fsSL <install_script_url> | sh`.
 3. **Zero-secret Split-Flow login**: Agents start device login with `cbk auth login --no-wait --json`, display only `verificationUrl` and `userCode`, wait for user confirmation on `/cli/auth`, and finalize with `cbk auth login --complete --json`. Raw `deviceCode`, `cbk_at_*`, `cbk_rt_*`, and `cbk_pat_*` secrets are never echoed.
-4. **Read-only default & `exit 10` write confirmation**: 34 of the 36 catalog methods across the 10 domains carry `risk: "read"`. Only `watch.items.create` and `watch.items.stop` carry `risk: "write"` (`watch:write`) and abort with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is passed after explicit user approval. Fabricated full-text EDGAR scan commands remain blocked by `validate_cuebook_plugin.mjs`.
+4. **Read-only default & `exit 10` write confirmation**: 38 of the 40 catalog methods across the 10 domains carry `risk: "read"`. Only `watch.items.create` and `watch.items.stop` carry `risk: "write"` (`watch:write`) and abort with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is passed after explicit user approval. Fabricated full-text EDGAR scan commands remain blocked by `validate_cuebook_plugin.mjs`.
 5. **Local-only holdings and user-owned messaging**: `portfolio-watch` stores holdings, quantities, cost basis, state cards, and its seen ledger only in `~/.cuebook-portfolio-watch/`; only ticker symbols reach Cuebook. Telegram delivery uses a bot the user creates, with credentials read from the user's environment or a private `notify.env`; no token is requested, echoed, or stored by a Skill, and recurring checks spend heavy-quota calls only on `scout cues` event coverage, inside a per-check and a daily budget.
 
 ## Drift Gates

@@ -1,6 +1,6 @@
 {
   "schema_version": "cuebook-plugin-index-v2",
-  "plugin_version": "0.9.23",
+  "plugin_version": "0.9.24",
   "catalog_version": "2.0.0",
   "skill_count": 5,
   "default_entrypoint": "query-cuebook",

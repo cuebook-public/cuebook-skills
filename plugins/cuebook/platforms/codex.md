@@ -25,7 +25,7 @@ exactly five `SKILL.md` entrypoints at startup:
 The default marketplace tracks stable releases on `main` (`https://cuebook.app`,
 installer `https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh`). Non-production checkouts read
 `web_origin` and `install_script_url` from `distribution-channel-v1.json` and
-pass `--server <web_origin>` on every `cbk` call. Add `--ref v0.9.23` only
+pass `--server <web_origin>` on every `cbk` call. Add `--ref v0.9.24` only
 when you intentionally want a tag-pinned install.
 
 After installing or updating the Plugin, quit and reopen the Codex app (or
@@ -69,7 +69,7 @@ access-token rotation) remain stored in `~/.config/cuebook/`.
 
 ## Read-only default and `exit 10` write gate
 
-34 of the 36 OpenCLI catalog methods across the 10 domains are strictly
+38 of the 40 OpenCLI catalog methods across the 10 domains are strictly
 read-only (`:read` scopes only), while the 2 `watch:write` methods
 (`cbk watch create`, `cbk watch stop`) abort with `exit 10`
 (`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after explicit user
