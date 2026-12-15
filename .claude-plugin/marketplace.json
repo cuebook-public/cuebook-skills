@@ -11,7 +11,7 @@
     {
       "name": "cuebook",
       "source": "./plugins/runtime/cuebook",
-      "version": "0.9.23",
+      "version": "0.9.24",
       "strict": true,
       "description": "Institutional-grade market intelligence, variant view hunting, 10-K supply-chain dispersion, and pre-market desk briefs via Cuebook OpenCLI (cbk)",
       "category": "Finance",

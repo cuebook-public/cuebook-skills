@@ -133,8 +133,8 @@
     },
     "methods": {
       "type": "array",
-      "minItems": 36,
-      "maxItems": 36,
+      "minItems": 40,
+      "maxItems": 40,
       "items": {
         "$ref": "#/$defs/method"
       }

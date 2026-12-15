@@ -1,11 +1,11 @@
 {
   "schema_version": "cuebook-hermes-skills-index-v1",
   "catalog_version": "2.0.0",
-  "plugin_version": "0.9.23",
+  "plugin_version": "0.9.24",
   "skills": [
     {
       "name": "query-cuebook",
-      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, asset profiles, IPO/token lockup schedules, SEC XBRL financials, 10-K value chains, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, personal watchlists, and watch rule compilation via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection across 10 domains.",
+      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, equity options GEX/OI/whale positioning, crypto perpetual derivatives & forced liquidations, asset profiles, IPO/token lockup schedules, SEC XBRL financials, 10-K value chains, DeFi TVL/protocol revenue/stablecoin net mints, company filing announcements, 13F/Form 4 smart money, CEX reserve netflows & Hyperliquid whale positioning, KOL track records, Polymarket odds, personal watchlists, and watch rule compilation via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection across 10 domains.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -13,11 +13,11 @@
         "evals/trigger_cases.json",
         "references/opencli-command-reference.md"
       ],
-      "content_sha256": "dc4ebd0c5a0ef1764f1cc0d18b93c50561cd7a273a974eee734cecdf60082559"
+      "content_sha256": "8722f5f25baf315c21f8b15f1851d656d773c74930567edddcb4a6aa6fff06e0"
     },
     {
       "name": "variant-hunter",
-      "description": "Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, collides it against SEC XBRL financials, IPO/token lockup & supply overhang (cbk assets lockup), company filing announcements, non-plan Form 4 prints, institutional flow, and Polymarket odds, and compiles read-only watch kill-switch sentinels (cbk watch compile) for a citation-backed Variant View Desk Note.",
+      "description": "Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, collides it against SEC XBRL financials, IPO/token lockup & supply overhang (cbk assets lockup), US equity options positioning (cbk market options), crypto perpetual derivatives & on-chain fundamentals/smart money (cbk market derivatives, cbk assets onchain, cbk smart onchain), company filings, non-plan Form 4 prints, institutional flow, and Polymarket odds, and compiles read-only watch kill-switch sentinels (cbk watch compile) for a citation-backed Variant View Desk Note.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -25,7 +25,7 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "07b91072a55c314b057c87aee6b61d0d3ed7b65d515bb0a6bf60d58813729531"
+      "content_sha256": "6a9d24e8aad49d528e062dac2de8090e8fd4e7504b010bcef217fc4b73a6dd38"
     },
     {
       "name": "chain-dispersion",
@@ -37,11 +37,11 @@
         "evals/trigger_cases.json",
         "references/dispersion-screening-guide.md"
       ],
-      "content_sha256": "32f8bf87cd81fc2db66a4e5a425d20911078b9abf92cb2d901bace49bc50d47c"
+      "content_sha256": "659147d6a28bbcf56585f33d20346c616de0add802009be9f8d3739fb6c36274"
     },
     {
       "name": "morning-desk-brief",
-      "description": "Pre-market smart-money, supply-unlock, and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, overnight 8-K disclosures (filtered by formType from cbk filings list), non-plan Form 4 insider transactions, high-conviction KOL stance reversals, upcoming IPO lockup and Crypto cliff token unlocks (cbk calendar upcoming + cbk assets lockup), and today's earnings and macro calendar into a concise citation-backed morning brief.",
+      "description": "Pre-market smart-money, supply-unlock, and catalyst desk brief workflow via Cuebook OpenCLI (cbk). Sweeps personal watchlist quotes, cross-asset & crypto CEX dry-powder/Hyperliquid whale flows (cbk smart onchain), overnight crypto liquidations & on-chain TVL/stablecoin mints (cbk market derivatives, cbk assets onchain), overnight 8-K disclosures (filtered by formType from cbk filings list), non-plan Form 4 insider transactions, high-conviction KOL stance reversals, upcoming IPO lockup and Crypto cliff token unlocks (cbk calendar upcoming + cbk assets lockup), and today's earnings and macro calendar into a concise citation-backed morning brief.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
@@ -49,7 +49,7 @@
         "evals/trigger_cases.json",
         "references/morning-brief-template.md"
       ],
-      "content_sha256": "5198b5b76114122dd36e945e452e701e9d14df9dfee71d55723474165c154a5e"
+      "content_sha256": "a7b9b2521393f4a3a2c77225aff32625112af3dfe4ff4c3eaa927b77f3ac5ba6"
     },
     {
       "name": "portfolio-watch",
@@ -63,7 +63,7 @@
         "references/scheduling-and-delivery.md",
         "scripts/portfolio_watch.mjs"
       ],
-      "content_sha256": "51c387254ac3cc3f50a20e62c4b64e94635dfe95b416b477b99954af7bbd9dde"
+      "content_sha256": "375ab552a0c9987d691a8193b90adc4dfa8eeb0345b099f217b1b48fa0876e8f"
     }
   ]
 }
