@@ -1,11 +1,11 @@
 {
   "schema_version": "cuebook-release-skills-manifest-v2",
   "catalog_version": "2.0.0",
-  "plugin_version": "0.9.23",
+  "plugin_version": "0.9.24",
   "discovery_budget": {
     "source_skill_count": 5,
     "public_skill_count": 5,
-    "public_metadata_bytes": 2427,
+    "public_metadata_bytes": 2980,
     "maximum_metadata_bytes_exclusive": 6000,
     "within_budget": true
   },
@@ -25,7 +25,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "4065c244cea17a174879e73aa7edd52b758100e454c68290a013b330fd1ec1e6",
+      "content_sha256": "6f430807cacfd17778d89e658e973dbde967f3e5bcfb37ed30376a1bdf69afff",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -39,7 +39,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "9d8f875485181fdf049bcf0c1457c07536fefdc32c8b80cbd16f510051b18ab4",
+      "content_sha256": "9f1cf19f8037550ffdba5732bf3ed4094045fbae4523a1782ea1ae13c19115a0",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -53,7 +53,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "6f9059d06a461d40d6db9ffd395a69283555ea603027068762520316ebbe131e",
+      "content_sha256": "5854ab1daccb72c9c60b89c39750936f03fd01844a297dbe2052742036e52e98",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -67,7 +67,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "f54e159c94d8aae48270afd17bc9717197eb301a3c6f291dfb140815eb58461c",
+      "content_sha256": "6d7658cda32f4cdc393ce084c85db6490838beb1cb9264f3699bdef5d85b3a4d",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -81,7 +81,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "51d632dc470b22a37a652a1bae5dd19df11d627aa9bf6834f87688c8acdce689",
+      "content_sha256": "f300025beeecb7d496712788d5e58dc3677eb1bfcff76483e9c73fb9f5782fb0",
       "vendored_shared_validators": [],
       "valid": true
     }

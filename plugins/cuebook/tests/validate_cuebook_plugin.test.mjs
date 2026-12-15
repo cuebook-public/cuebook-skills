@@ -44,9 +44,51 @@ test("canonical Cuebook OpenCLI plugin passes all validation gates", () => {
   assert.equal(result.stats.skill_count, 5);
   assert.equal(result.stats.public_skill_count, 5);
   assert.equal(result.stats.cli_scope_count, 11);
-  assert.equal(result.stats.cli_method_count, 36);
+  assert.equal(result.stats.cli_method_count, 40);
   assert.equal(result.stats.platform_guide_count, 6);
   assert.ok(result.stats.public_metadata_bytes > 0 && result.stats.public_metadata_bytes < 6000);
+
+  const contract = JSON.parse(
+    fs.readFileSync(path.join(PLUGIN_ROOT, "assets", "opencli-contract-v1.json"), "utf8"),
+  );
+  assert.equal(contract.methods.length, 40);
+  assert.equal(contract.methods.filter((m) => m.risk === "read").length, 38);
+  assert.equal(contract.methods.filter((m) => m.risk === "write").length, 2);
+  for (const expected of [
+    { id: "market.options.get", domain: "market", action: "options", scope: "market:read" },
+    { id: "market.derivatives.get", domain: "market", action: "derivatives", scope: "market:read" },
+    { id: "assets.onchain.get", domain: "assets", action: "onchain", scope: "assets:read" },
+    { id: "smart.onchain.get", domain: "smart", action: "onchain", scope: "smart:read" },
+  ]) {
+    const entry = contract.methods.find((m) => m.id === expected.id);
+    assert.ok(entry, `Missing catalog method ${expected.id}`);
+    assert.equal(entry.domain, expected.domain);
+    assert.equal(entry.action, expected.action);
+    assert.equal(entry.shortcut, false);
+    assert.equal(entry.risk, "read");
+    assert.deepEqual(entry.requiredScopes, [expected.scope]);
+  }
+
+  const querySkill = fs.readFileSync(
+    path.join(PLUGIN_ROOT, "skills", "query-cuebook", "SKILL.md"),
+    "utf8",
+  );
+  const queryRef = fs.readFileSync(
+    path.join(PLUGIN_ROOT, "skills", "query-cuebook", "references", "opencli-command-reference.md"),
+    "utf8",
+  );
+  for (const cmd of [
+    "cbk market options",
+    "cbk market derivatives",
+    "cbk assets onchain",
+    "cbk smart onchain",
+    "UNSUPPORTED_ASSET_CLASS",
+    "onchainFundamentals",
+    "onchainSmartMoney",
+  ]) {
+    assert.ok(querySkill.includes(cmd), `query-cuebook SKILL.md missing ${cmd}`);
+    assert.ok(queryRef.includes(cmd), `opencli-command-reference.md missing ${cmd}`);
+  }
 });
 
 test("rejects reintroduction of retired .mcp.json or mcpServers fields", () => {

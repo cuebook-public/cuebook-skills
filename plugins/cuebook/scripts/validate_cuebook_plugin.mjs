@@ -417,10 +417,10 @@ export function validate(pluginRoot, options = {}) {
   const methods = Array.isArray(opencliContract.methods) ? opencliContract.methods : [];
   const methodIds = methods.map((item) => item?.id);
   check(
-    methods.length === 36 && new Set(methodIds).size === 36,
+    methods.length === 40 && new Set(methodIds).size === 40,
     "OPENCLI_METHOD_COUNT",
     "opencli-contract-v1.json.methods",
-    "OpenCLI contract must enumerate all 36 unique catalog methods.",
+    "OpenCLI contract must enumerate all 40 unique catalog methods.",
   );
   const writeMethods = methods.filter((item) => item?.risk !== "read");
   const writeMethodIds = writeMethods.map((item) => item?.id).sort();
@@ -431,7 +431,7 @@ export function validate(pluginRoot, options = {}) {
       ),
     "OPENCLI_WRITE_SURFACE",
     "opencli-contract-v1.json.methods",
-    "OpenCLI catalog must expose 34 read-only methods and exactly 2 confirmation-gated watch:write methods (watch.items.create, watch.items.stop).",
+    "OpenCLI catalog must expose 38 read-only methods and exactly 2 confirmation-gated watch:write methods (watch.items.create, watch.items.stop).",
   );
 
   // 5. Public Skills inventory, bundled assets, and behavioral contracts.

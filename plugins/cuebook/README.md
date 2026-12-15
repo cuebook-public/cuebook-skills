@@ -37,13 +37,13 @@ codex plugin add cuebook@cuebook
 claude plugin marketplace add cuebook-public/cuebook-skills && claude plugin install cuebook@cuebook
 ```
 
-Pin `--ref v0.9.23` when you want an immutable release tag; the default `main` branch tracks stable production releases (`https://cuebook.app`), while non-production checkouts read `web_origin` from `distribution-channel-v1.json` and pass `--server <web_origin>`.
+Pin `--ref v0.9.24` when you want an immutable release tag; the default `main` branch tracks stable production releases (`https://cuebook.app`), while non-production checkouts read `web_origin` from `distribution-channel-v1.json` and pass `--server <web_origin>`.
 
 ## Public Skills
 
 | Skill | Responsibility | Write Boundary |
 | --- | --- | --- |
-| `query-cuebook` | Core OpenCLI entrypoint: readiness checks, dynamic `cbk schema` discovery, `/tmp/*.json` large-output handling, and 10-domain OpenCLI routing (34 read-only methods + 2 `exit 10` confirmation-gated `watch:write` methods) | Read-only default; `exit 10` `--yes` confirmation for `watch:write` |
+| `query-cuebook` | Core OpenCLI entrypoint: readiness checks, dynamic `cbk schema` discovery, `/tmp/*.json` large-output handling, and 10-domain OpenCLI routing (38 read-only methods + 2 `exit 10` confirmation-gated `watch:write` methods) | Read-only default; `exit 10` `--yes` confirmation for `watch:write` |
 | `variant-hunter` | Collides street/KOL consensus (`pack +variant`, `scout web`, `kol stances`) against SEC XBRL financials (`assets financials`), IPO/token supply & lockups (`assets lockup`), company filings (`filings list`), Form 4 non-plan trades, flow, and Polymarket odds, plus read-only `cbk watch compile` sentinel drafts | Read-only default (`exit 10` `--yes` gate if user activates watch sentinel) |
 | `chain-dispersion` | Expands SEC 10-K `cbk assets chain` relationships, verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers with `market quote`, `market flow`, `smart holders`, and `filings list` | Strictly read-only |
 | `morning-desk-brief` | Pre-market sweep across `me watchlist`, `market quote`, overnight 8-K disclosures from `filings list` (`formType == "8-K"`), non-plan `smart insiders`, `kol shifts`, and `calendar upcoming` / `assets lockup` / `calendar macro` | Strictly read-only |
@@ -53,7 +53,7 @@ Pin `--ref v0.9.23` when you want an immutable release tag; the default `main` b
 
 - **No silent CLI installation**: If `cbk` is missing or `< 0.3.0`, the agent displays `curl -fsSL <install_script_url> | sh` and waits for explicit user confirmation.
 - **Zero-secret Split-Flow login**: `cbk auth login --no-wait --json` displays only `verificationUrl` and `userCode`; the user approves any subset of the 11 `CLI_SCOPES` (and can pay for Pro monthly/quarterly/annual access with USDC/USDT stablecoins on `/cli/auth`), after which `cbk auth login --complete --json` stores `0600` credentials locally.
-- **Read-only default & `exit 10` write gate**: 34 of the 36 catalog methods across the 10 domains carry `risk: "read"`, while the 2 `watch:write` methods (`cbk watch create`, `cbk watch stop`) abort with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is passed after explicit user confirmation.
+- **Read-only default & `exit 10` write gate**: 38 of the 40 catalog methods across the 10 domains carry `risk: "read"`, while the 2 `watch:write` methods (`cbk watch create`, `cbk watch stop`) abort with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is passed after explicit user confirmation.
 
 ## Architecture
 

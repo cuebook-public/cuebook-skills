@@ -58,8 +58,8 @@ local checkout.
      to activate Pro monthly/quarterly/annual membership with USDC/USDT
      stablecoins, then re-verify `cbk whoami --json [--server <web_origin>]`.
 6. Finish with one smallest useful read (`cbk market overview --json [--server <web_origin>]`
-   or the user's requested read) and return a citation-linked answer. 34 of the
-   36 OpenCLI catalog methods are strictly read-only, while the 2 `watch:write`
+   or the user's requested read) and return a citation-linked answer. 38 of the
+   40 OpenCLI catalog methods are strictly read-only, while the 2 `watch:write`
    sentinel methods (`cbk watch create`, `cbk watch stop`) require `exit 10`
    explicit user confirmation (`--yes`).
 
@@ -91,7 +91,7 @@ verification evidence, and the adapter contract for every supported host.
 - Credentials (`cbk_at_*`, `cbk_rt_*`, `cbk_pat_*`) stay in `cbk`'s `0600`
   credential store (`~/.config/cuebook/`), never in workspace files, chat
   transcripts, or Git commits.
-- 34 of the 36 catalog methods across the 10 domains are strictly read-only,
+- 38 of the 40 catalog methods across the 10 domains are strictly read-only,
   and the 2 `watch:write` methods (`cbk watch create`, `cbk watch stop`) abort
   with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after
   explicit user confirmation; never invoke fabricated EDGAR scan commands.
@@ -111,7 +111,7 @@ live status—not part of an ordinary user install:
    origin) and verify `cbk whoami --json` reports active scopes and `allowlist`
    or `pro_membership` access.
 4. Run `cbk schema --json` and one citation-backed read across `query-cuebook`,
-   confirming the live catalog exposes the 10 domains, 11 `CLI_SCOPES`, and 36 methods.
+   confirming the live catalog exposes the 10 domains, 11 `CLI_SCOPES`, and 40 methods.
 5. Exercise the host-native update path once and confirm credentials persist
    without silent reauthentication.
 
