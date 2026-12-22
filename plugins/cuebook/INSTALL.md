@@ -17,10 +17,9 @@ local checkout.
    `pending-auth.json` and `credentials.json` by `serverOrigin`, when
    `channel === "development"` you must export
    `CUEBOOK_SERVER_URL="<web_origin>"` or pass
-   `--server <web_origin>` (read from `distribution-channel-v1.json`) on
-   **every** `cbk` command (including both `auth login --no-wait` and
-   `auth login --complete`). Never mix tokens or verification URLs across
-   different `web_origin` buckets.
+   `--server <web_origin>` on **every** `cbk` command (including both
+   `auth login --no-wait` and `auth login --complete`). Never mix tokens or
+   verification URLs across different `web_origin` buckets.
 2. Identify the current host and open the most specific guide in the table
    below. Use the generic Agent Skills guide only when no named host matches.
 3. Before changing anything, inspect whether the Cuebook Plugin or Skills are
