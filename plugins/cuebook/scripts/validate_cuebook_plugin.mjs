@@ -26,37 +26,9 @@ export const EXPECTED_PUBLIC_ENTRYPOINT_ORDER = Object.freeze([
   "portfolio-watch",
 ]);
 
-export const EXPECTED_CLI_SCOPES = Object.freeze([
-  "market:read",
-  "assets:read",
-  "filings:read",
-  "smart:read",
-  "kol:read",
-  "scout:read",
-  "calendar:read",
-  "pack:read",
-  "me:read",
-  "watch:read",
-  "watch:write",
-]);
+export const EXPECTED_CATALOG_ENDPOINT = "/api/v1/cli/catalog";
 
-export const EXPECTED_DOMAIN_SCOPES = Object.freeze({
-  market: ["market:read"],
-  assets: ["assets:read"],
-  filings: ["filings:read"],
-  smart: ["smart:read"],
-  kol: ["kol:read"],
-  scout: ["scout:read"],
-  calendar: ["calendar:read"],
-  pack: ["pack:read"],
-  me: ["me:read"],
-  watch: ["watch:read", "watch:write"],
-});
-
-export const EXPECTED_WRITE_METHOD_IDS = Object.freeze([
-  "watch.items.create",
-  "watch.items.stop",
-]);
+const QUERY_CUEBOOK_STATIC_ENDPOINT_PATTERN = /\bcbk\s+(?:market|assets|filings|smart|kol|scout|pack|calendar|me|watch)\s+[+a-z][a-z0-9-]*/u;
 
 const RETIRED_CLI_COMMAND_PATTERN = /\b(?:cbk\s+filings\s+scan|cbk\s+filings\s+risk-diff|filings\.edgar\.scan|filings\.risks\.diff|watch\.records\.list|watch\.item\.create|watch\.item\.stop)\b/u;
 
@@ -395,7 +367,7 @@ export function validate(pluginRoot, options = {}) {
     }
   }
 
-  // 4. OpenCLI wire contract alignment.
+  // 4. OpenCLI dynamic discovery & wire protocol alignment.
   check(
     opencliContract.minimum_cli_version === "0.3.0",
     "OPENCLI_MIN_VERSION",
@@ -403,35 +375,31 @@ export function validate(pluginRoot, options = {}) {
     "OpenCLI contract must require cbk >= 0.3.0.",
   );
   check(
-    deepEqualPy(opencliContract.scopes, EXPECTED_CLI_SCOPES),
-    "OPENCLI_SCOPES",
-    "opencli-contract-v1.json.scopes",
-    "OpenCLI contract must expose the exact ordered 11 CLI_SCOPES.",
+    opencliContract.catalog?.endpoint === EXPECTED_CATALOG_ENDPOINT
+      && opencliContract.catalog?.public === true
+      && opencliContract.catalog?.schema_version_header === "X-Cuebook-Schema-Version"
+      && Array.isArray(opencliContract.catalog?.cli_discovery_commands)
+      && opencliContract.catalog.cli_discovery_commands.includes("cbk schema --json"),
+    "OPENCLI_CATALOG_ENDPOINT",
+    "opencli-contract-v1.json.catalog",
+    "OpenCLI contract must declare dynamic public discovery via /api/v1/cli/catalog, X-Cuebook-Schema-Version, and cbk schema --json.",
   );
   check(
-    deepEqualPy(opencliContract.domains, EXPECTED_DOMAIN_SCOPES),
-    "OPENCLI_DOMAINS",
-    "opencli-contract-v1.json.domains",
-    "OpenCLI contract must map the 10 domains to the exact 11 CLI_SCOPES.",
+    opencliContract.write_gate?.read_risk === "read"
+      && opencliContract.write_gate?.confirmation_exit_code === 10
+      && opencliContract.write_gate?.confirmation_flag === "--yes"
+      && opencliContract.exit_codes?.["10"] === "confirmation_required",
+    "OPENCLI_WRITE_GATE",
+    "opencli-contract-v1.json.write_gate",
+    "OpenCLI contract must enforce the exit-10 --yes write confirmation gate for non-read catalog methods.",
   );
-  const methods = Array.isArray(opencliContract.methods) ? opencliContract.methods : [];
-  const methodIds = methods.map((item) => item?.id);
   check(
-    methods.length === 40 && new Set(methodIds).size === 40,
-    "OPENCLI_METHOD_COUNT",
-    "opencli-contract-v1.json.methods",
-    "OpenCLI contract must enumerate all 40 unique catalog methods.",
-  );
-  const writeMethods = methods.filter((item) => item?.risk !== "read");
-  const writeMethodIds = writeMethods.map((item) => item?.id).sort();
-  check(
-    deepEqualPy(writeMethodIds, EXPECTED_WRITE_METHOD_IDS)
-      && writeMethods.every(
-        (item) => item?.risk === "write" && deepEqualPy(item?.requiredScopes, ["watch:write"]),
-      ),
-    "OPENCLI_WRITE_SURFACE",
-    "opencli-contract-v1.json.methods",
-    "OpenCLI catalog must expose 38 read-only methods and exactly 2 confirmation-gated watch:write methods (watch.items.create, watch.items.stop).",
+    opencliContract.methods === undefined
+      && opencliContract.domains === undefined
+      && opencliContract.scopes === undefined,
+    "OPENCLI_NO_STATIC_CATALOG",
+    "opencli-contract-v1.json",
+    "OpenCLI contract must not hardcode static methods, domains, or scopes; discover them live from /api/v1/cli/catalog.",
   );
 
   // 5. Public Skills inventory, bundled assets, and behavioral contracts.
@@ -607,17 +575,23 @@ export function validate(pluginRoot, options = {}) {
 
   const queryBody = readFileSync(path.join(skillsRoot, "query-cuebook", "SKILL.md"), "utf-8");
   check(
-    queryBody.includes("cbk schema")
+    queryBody.includes(EXPECTED_CATALOG_ENDPOINT)
+      && queryBody.includes("cbk schema")
       && queryBody.includes("> /tmp/")
-      && queryBody.includes("cbk filings list")
-      && queryBody.includes("cbk assets lockup")
-      && queryBody.includes("cbk calendar ipo")
-      && queryBody.includes("cbk watch compile")
       && queryBody.includes("exit 10")
-      && queryBody.includes("read-only"),
+      && queryBody.includes("read-only")
+      && queryBody.includes("citations"),
     "QUERY_CUEBOOK_CONTRACT",
     "skills/query-cuebook/SKILL.md",
-    "query-cuebook must cover dynamic cbk schema lookup, /tmp JSON redirection, cbk filings list, cbk assets lockup, cbk calendar ipo, cbk watch compile, read-only defaults, and exit-10 write gating.",
+    "query-cuebook must cover dynamic /api/v1/cli/catalog discovery, cbk schema lookup, /tmp JSON redirection, read-only defaults, exit-10 write gating, and citations.",
+  );
+  check(
+    !QUERY_CUEBOOK_STATIC_ENDPOINT_PATTERN.test(queryBody)
+      && !queryBody.includes("opencli-command-reference.md")
+      && !existsSync(path.join(skillsRoot, "query-cuebook", "references", "opencli-command-reference.md")),
+    "QUERY_CUEBOOK_NO_STATIC_ENDPOINTS",
+    "skills/query-cuebook/SKILL.md",
+    "query-cuebook must not hardcode specific CLI business commands or maintain a static opencli-command-reference.md; discover live endpoints from /api/v1/cli/catalog.",
   );
 
   const variantBody = readFileSync(path.join(skillsRoot, "variant-hunter", "SKILL.md"), "utf-8");
@@ -927,8 +901,7 @@ export function validate(pluginRoot, options = {}) {
       public_skill_count: publicSkillDocs.length,
       public_metadata_bytes: norm(publicReleaseManifest.discovery_budget?.public_metadata_bytes),
       catalog_version: norm(index.catalog_version),
-      cli_scope_count: (opencliContract.scopes ?? []).length,
-      cli_method_count: methods.length,
+      catalog_endpoint: norm(opencliContract.catalog?.endpoint),
       platform_guide_count: platformGuideFiles.size,
     },
   };

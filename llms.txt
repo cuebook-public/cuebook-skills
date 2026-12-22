@@ -4,7 +4,7 @@
 
 ## Public entrypoints
 
-- [Query Cuebook](plugins/cuebook/skills/query-cuebook/SKILL.md): core OpenCLI entrypoint covering readiness checks, user-confirmed `install.sh`, zero-secret Split-Flow device login, dynamic `cbk schema [domain]` discovery, `/tmp/*.json` redirection, and 10-domain OpenCLI routing (38 read-only methods + 2 `exit 10` confirmation-gated `watch:write` methods).
+- [Query Cuebook](plugins/cuebook/skills/query-cuebook/SKILL.md): core OpenCLI entrypoint covering readiness checks, user-confirmed `install.sh`, zero-secret Split-Flow device login, live `/api/v1/cli/catalog` (`cbk schema --json`) capability discovery, `/tmp/*.json` redirection, and `exit 10` confirmation gates for any non-read catalog method.
 - [Variant Hunter](plugins/cuebook/skills/variant-hunter/SKILL.md): institutional variant-perception workflow colliding street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against SEC XBRL financials (`cbk assets financials`), IPO/token supply & lockups (`cbk assets lockup`), company filings (`cbk filings list`), non-plan Form 4 trades, institutional flow, and Polymarket odds, paired with read-only `cbk watch compile` sentinel drafts.
 - [Chain Dispersion](plugins/cuebook/skills/chain-dispersion/SKILL.md): SEC 10-K value-chain transmission (`cbk assets chain` relationships paired with `cbk assets profile` `themes[].purity` `pure`/`meaningful` screening) combined with `cbk market quote`, `cbk market flow`, `cbk smart holders`, and `cbk filings list` to surface second-order laggards.
 - [Morning Desk Brief](plugins/cuebook/skills/morning-desk-brief/SKILL.md): pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk assets lockup` / `cbk calendar macro`.
@@ -17,7 +17,7 @@
 - [Architecture governance](plugins/cuebook/ARCHITECTURE.md): layering, wire parity, and drift gates.
 - [Platform matrix](plugins/cuebook/platforms/README.md): Codex, Claude Code, Cursor, Hermes, OpenClaw, and generic Agent Skills guides.
 - [Canonical plugin index](plugins/cuebook/assets/plugin-index-v1.json): public entrypoints, catalog version, and contract references.
-- [OpenCLI contract](plugins/cuebook/assets/opencli-contract-v1.json): 11 `CLI_SCOPES`, 10 domains, 40 catalog methods (38 read-only + 2 confirmation-gated `watch:write` methods), Split-Flow auth, and exit codes (`0`, `1`, `2`, `10`).
+- [OpenCLI contract](plugins/cuebook/assets/opencli-contract-v1.json): protocol-level contract for live `/api/v1/cli/catalog` discovery (`X-Cuebook-Schema-Version`, `cbk schema --json`), Split-Flow auth, `exit 10` `--yes` write confirmation gate, and exit codes (`0`, `1`, `2`, `10`).
 - [Generated bundles](skills/): self-contained Skill packages with embedded `assets/plugin/distribution-channel-v1.json` and `assets/plugin/runtime-compatibility-v1.json`.
 
 ## Deterministic checks

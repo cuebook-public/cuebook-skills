@@ -7,31 +7,55 @@ import { fileURLToPath } from "node:url";
 const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_ROOT = path.resolve(SKILL_ROOT, "..", "..");
 
-test("opencli-command-reference documents every method and scope from opencli-contract-v1.json", () => {
+test("query-cuebook relies on dynamic /api/v1/cli/catalog discovery with no static CLI endpoint table", () => {
   const contract = JSON.parse(
     fs.readFileSync(path.join(PLUGIN_ROOT, "assets", "opencli-contract-v1.json"), "utf8"),
   );
-  const reference = fs.readFileSync(
-    path.join(SKILL_ROOT, "references", "opencli-command-reference.md"),
-    "utf8",
+  const skillBody = fs.readFileSync(path.join(SKILL_ROOT, "SKILL.md"), "utf8");
+
+  assert.equal(contract.catalog?.endpoint, "/api/v1/cli/catalog");
+  assert.equal(contract.catalog?.public, true);
+  assert.equal(contract.catalog?.schema_version_header, "X-Cuebook-Schema-Version");
+  assert.equal(contract.methods, undefined);
+  assert.equal(contract.domains, undefined);
+  assert.equal(contract.scopes, undefined);
+
+  assert.equal(
+    fs.existsSync(path.join(SKILL_ROOT, "references", "opencli-command-reference.md")),
+    false,
+    "Static references/opencli-command-reference.md should be removed in favor of /api/v1/cli/catalog",
   );
 
-  for (const scope of contract.scopes) {
-    assert.ok(reference.includes(`\`${scope}\``), `Missing scope in reference: ${scope}`);
+  for (const requiredToken of [
+    "/api/v1/cli/catalog",
+    "cbk schema --json",
+    "cbk tools list --json",
+    "X-Cuebook-Schema-Version",
+    "exit 10",
+    "--yes",
+  ]) {
+    assert.ok(skillBody.includes(requiredToken), `query-cuebook SKILL.md missing ${requiredToken}`);
   }
-  for (const method of contract.methods) {
-    assert.ok(reference.includes(`\`${method.id}\``), `Missing method id in reference: ${method.id}`);
-  }
-  for (const retired of [
+
+  for (const forbidden of [
+    "opencli-command-reference.md",
+    "cbk market ",
+    "cbk assets ",
+    "cbk filings ",
+    "cbk smart ",
+    "cbk kol ",
+    "cbk scout ",
+    "cbk pack ",
+    "cbk calendar ",
+    "cbk me ",
+    "cbk watch ",
     "filings.edgar.scan",
     "filings.risks.diff",
     "watch.records.list",
     "watch.item.create",
     "watch.item.stop",
-    "cbk filings scan",
-    "cbk filings risk-diff",
   ]) {
-    assert.ok(!reference.includes(retired), `Retired OpenCLI surface remains in reference: ${retired}`);
+    assert.ok(!skillBody.includes(forbidden), `query-cuebook SKILL.md must not hardcode ${forbidden}`);
   }
 });
 
