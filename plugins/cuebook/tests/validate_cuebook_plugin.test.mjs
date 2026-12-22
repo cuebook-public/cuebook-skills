@@ -43,52 +43,38 @@ test("canonical Cuebook OpenCLI plugin passes all validation gates", () => {
   assert.equal(result.valid, true, JSON.stringify(result.errors, null, 2));
   assert.equal(result.stats.skill_count, 5);
   assert.equal(result.stats.public_skill_count, 5);
-  assert.equal(result.stats.cli_scope_count, 11);
-  assert.equal(result.stats.cli_method_count, 40);
+  assert.equal(result.stats.catalog_endpoint, "/api/v1/cli/catalog");
   assert.equal(result.stats.platform_guide_count, 6);
   assert.ok(result.stats.public_metadata_bytes > 0 && result.stats.public_metadata_bytes < 6000);
 
   const contract = JSON.parse(
     fs.readFileSync(path.join(PLUGIN_ROOT, "assets", "opencli-contract-v1.json"), "utf8"),
   );
-  assert.equal(contract.methods.length, 40);
-  assert.equal(contract.methods.filter((m) => m.risk === "read").length, 38);
-  assert.equal(contract.methods.filter((m) => m.risk === "write").length, 2);
-  for (const expected of [
-    { id: "market.options.get", domain: "market", action: "options", scope: "market:read" },
-    { id: "market.derivatives.get", domain: "market", action: "derivatives", scope: "market:read" },
-    { id: "assets.onchain.get", domain: "assets", action: "onchain", scope: "assets:read" },
-    { id: "smart.onchain.get", domain: "smart", action: "onchain", scope: "smart:read" },
-  ]) {
-    const entry = contract.methods.find((m) => m.id === expected.id);
-    assert.ok(entry, `Missing catalog method ${expected.id}`);
-    assert.equal(entry.domain, expected.domain);
-    assert.equal(entry.action, expected.action);
-    assert.equal(entry.shortcut, false);
-    assert.equal(entry.risk, "read");
-    assert.deepEqual(entry.requiredScopes, [expected.scope]);
-  }
+  assert.equal(contract.catalog.endpoint, "/api/v1/cli/catalog");
+  assert.equal(contract.catalog.public, true);
+  assert.equal(contract.write_gate.confirmation_exit_code, 10);
+  assert.equal(contract.write_gate.confirmation_flag, "--yes");
+  assert.equal(contract.methods, undefined);
+  assert.equal(contract.domains, undefined);
+  assert.equal(contract.scopes, undefined);
 
   const querySkill = fs.readFileSync(
     path.join(PLUGIN_ROOT, "skills", "query-cuebook", "SKILL.md"),
     "utf8",
   );
-  const queryRef = fs.readFileSync(
-    path.join(PLUGIN_ROOT, "skills", "query-cuebook", "references", "opencli-command-reference.md"),
-    "utf8",
-  );
-  for (const cmd of [
-    "cbk market options",
-    "cbk market derivatives",
-    "cbk assets onchain",
-    "cbk smart onchain",
-    "UNSUPPORTED_ASSET_CLASS",
-    "onchainFundamentals",
-    "onchainSmartMoney",
+  for (const token of [
+    "/api/v1/cli/catalog",
+    "cbk schema --json",
+    "cbk tools list --json",
+    "X-Cuebook-Schema-Version",
+    "exit 10",
   ]) {
-    assert.ok(querySkill.includes(cmd), `query-cuebook SKILL.md missing ${cmd}`);
-    assert.ok(queryRef.includes(cmd), `opencli-command-reference.md missing ${cmd}`);
+    assert.ok(querySkill.includes(token), `query-cuebook SKILL.md missing ${token}`);
   }
+  assert.equal(
+    fs.existsSync(path.join(PLUGIN_ROOT, "skills", "query-cuebook", "references", "opencli-command-reference.md")),
+    false,
+  );
 });
 
 test("rejects reintroduction of retired .mcp.json or mcpServers fields", () => {
@@ -119,27 +105,31 @@ test("rejects retired remote-MCP-only platform guides", () => {
   });
 });
 
-test("enforces exact 11 CLI_SCOPES and confirmation-gated watch:write surface", () => {
+test("enforces dynamic /api/v1/cli/catalog discovery contract and rejects static method tables", () => {
   withIsolatedRepo(({ pluginRoot, runtimeRoot, repositoryRoot }) => {
     const contractPath = path.join(pluginRoot, "assets", "opencli-contract-v1.json");
     const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
-    contract.scopes = [...contract.scopes].reverse();
-    contract.methods[0].risk = "write";
+    contract.catalog.endpoint = "/api/v1/cli/wrong";
+    contract.write_gate.confirmation_exit_code = 1;
+    contract.methods = [{ id: "market.quotes.get" }];
     fs.writeFileSync(contractPath, `${JSON.stringify(contract, null, 2)}\n`);
 
     const result = validate(pluginRoot, { repositoryRoot, runtimeRoot });
     assert.equal(result.valid, false);
-    assert.ok(codes(result).has("OPENCLI_SCOPES"));
-    assert.ok(codes(result).has("OPENCLI_WRITE_SURFACE"));
+    assert.ok(codes(result).has("OPENCLI_CATALOG_ENDPOINT"));
+    assert.ok(codes(result).has("OPENCLI_WRITE_GATE"));
+    assert.ok(codes(result).has("OPENCLI_NO_STATIC_CATALOG"));
   });
 });
 
-test("enforces readiness, comma-array syntax, formType 8-K, retired command block, and workflow contracts across all five public Skills", () => {
+test("enforces readiness, dynamic catalog contract, comma-array syntax, formType 8-K, retired command block, and workflow contracts across all five public Skills", () => {
   withIsolatedRepo(({ pluginRoot, runtimeRoot, repositoryRoot }) => {
     const querySkill = path.join(pluginRoot, "skills", "query-cuebook", "SKILL.md");
     fs.writeFileSync(
       querySkill,
-      `${fs.readFileSync(querySkill, "utf8").replaceAll("--server <web_origin>", "")}\ncbk calendar upcoming --types earnings ipo_lockup --json\ncbk filings scan NVDA --json\n`,
+      `${fs.readFileSync(querySkill, "utf8")
+        .replaceAll("--server <web_origin>", "")
+        .replaceAll("/api/v1/cli/catalog", "/wrong/catalog")}\ncbk calendar upcoming --types earnings ipo_lockup --json\ncbk filings scan NVDA --json\n`,
     );
     const morningSkill = path.join(pluginRoot, "skills", "morning-desk-brief", "SKILL.md");
     fs.appendFileSync(morningSkill, "\ncbk filings list NVDA --kind 8-K --json\n");
@@ -152,6 +142,8 @@ test("enforces readiness, comma-array syntax, formType 8-K, retired command bloc
     const result = validate(pluginRoot, { repositoryRoot, runtimeRoot });
     assert.equal(result.valid, false);
     assert.ok(codes(result).has("SKILL_READINESS_CONTRACT"));
+    assert.ok(codes(result).has("QUERY_CUEBOOK_CONTRACT"));
+    assert.ok(codes(result).has("QUERY_CUEBOOK_NO_STATIC_ENDPOINTS"));
     assert.ok(codes(result).has("SPACE_SEPARATED_STRING_ARRAY"));
     assert.ok(codes(result).has("INVALID_FILINGS_KIND_FLAG"));
     assert.ok(codes(result).has("RETIRED_CLI_COMMAND"));

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.9.25 — 2026-12-22
+
+- Decoupled `query-cuebook` and the OpenCLI wire contract (`opencli-contract-v1.json`) from static CLI endpoint lists in favor of live discovery via `GET /api/v1/cli/catalog` (`cbk schema --json`, `cbk tools list --json`, `X-Cuebook-Schema-Version`):
+  - Rewrote `plugins/cuebook/skills/query-cuebook/SKILL.md` around protocol-level readiness, live `/api/v1/cli/catalog` discovery, generic positional/comma-array syntax, `/tmp/*.json` redirection, and risk-driven `exit 10` (`--yes`) write gating without hardcoding business commands or method counts.
+  - Removed the static `plugins/cuebook/skills/query-cuebook/references/opencli-command-reference.md` table and replaced static `scopes` / `domains` / `methods` snapshots in `opencli-contract-v1.json` and `opencli-contract-v1.schema.json` with dynamic `catalog` and `write_gate` protocol definitions.
+  - Updated `validate_cuebook_plugin.mjs`, unit tests, and repository/platform documentation to enforce live `/api/v1/cli/catalog` discovery and reject reintroduction of static endpoint inventories in `query-cuebook`.
+
 ## 0.9.24 — 2026-12-15
 
 - Expanded the verified Cuebook OpenCLI (`cbk >= 0.3.0`) catalog contract from

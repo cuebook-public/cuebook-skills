@@ -25,7 +25,7 @@ The plugin inventory must report **exactly 5 Skills** (`query-cuebook`,
 `variant-hunter`, `chain-dispersion`, `morning-desk-brief`, `portfolio-watch`). If an up-to-date
 install reports any other count, stop with `package_inventory_defect`.
 
-For a reproducible frozen install, pin `cuebook-public/cuebook-skills@v0.9.24`
+For a reproducible frozen install, pin `cuebook-public/cuebook-skills@v0.9.25`
 in the marketplace command. Stable `main` builds target `https://cuebook.app`
 (`https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh`);
 non-production builds read `web_origin` from `distribution-channel-v1.json` and
@@ -62,11 +62,11 @@ credentials in `~/.config/cuebook/` persist across plugin updates.
 
 ## Read-only default and `exit 10` write gate
 
-38 of the 40 OpenCLI catalog methods across the 10 domains are strictly
-read-only (`:read` scopes only), while the 2 `watch:write` methods
-(`cbk watch create`, `cbk watch stop`) abort with `exit 10`
-(`CONFIRMATION_REQUIRED`) unless `--yes` is passed after explicit user
-confirmation. Do not invoke fabricated EDGAR scan commands.
+All OpenCLI methods declare their `risk` level live via `/api/v1/cli/catalog`
+(`cbk schema --json`). Read-only queries (`risk: "read"`) are the default,
+while any non-read method aborts with `exit 10` (`CONFIRMATION_REQUIRED`)
+unless `--yes` is passed after explicit user confirmation. Do not invoke
+fabricated EDGAR scan commands.
 
 ## Maintainer smoke test
 
