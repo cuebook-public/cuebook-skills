@@ -1,7 +1,7 @@
 {
   "name": "cuebook",
   "displayName": "Cuebook",
-  "version": "0.9.24",
+  "version": "0.9.25",
   "description": "Institutional-grade market intelligence, variant view hunting, 10-K supply-chain dispersion, and pre-market desk briefs via Cuebook OpenCLI (cbk).",
   "author": {
     "name": "Cuebook",

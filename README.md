@@ -17,7 +17,7 @@
 <p align="center"><strong>Five high-signal Agent Skills powered by the thin dynamic Cuebook OpenCLI (`cbk`).</strong></p>
 
 <p align="center">
-  <a href="https://github.com/cuebook-public/cuebook-skills/releases/tag/v0.9.24"><img alt="Release v0.9.24" src="https://img.shields.io/badge/release-v0.9.24-F6C500?style=flat-square&labelColor=111111"></a>
+  <a href="https://github.com/cuebook-public/cuebook-skills/releases/tag/v0.9.25"><img alt="Release v0.9.25" src="https://img.shields.io/badge/release-v0.9.25-F6C500?style=flat-square&labelColor=111111"></a>
   <a href="https://github.com/cuebook-public/cuebook-skills/actions/workflows/quality.yml"><img alt="Quality" src="https://github.com/cuebook-public/cuebook-skills/actions/workflows/quality.yml/badge.svg?branch=main"></a>
   <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-%E2%89%A522-3C873A?style=flat-square&labelColor=111111">
   <img alt="Five public skills" src="https://img.shields.io/badge/public_skills-5-4C6FFF?style=flat-square&labelColor=111111">
@@ -47,26 +47,20 @@ Cuebook Skills connects AI coding and research agents to Cuebook's institutional
 
 | Skill | Purpose | Write Policy |
 | --- | --- | --- |
-| `query-cuebook` | Core OpenCLI entrypoint: readiness checks, dynamic `cbk schema [domain]` inspection, `/tmp/*.json` large-payload handling, and 10-domain OpenCLI routing (38 read-only methods + 2 `exit 10` confirmation-gated `watch:write` methods) | Read-only default; `exit 10` `--yes` confirmation for `watch:write` |
+| `query-cuebook` | Core OpenCLI entrypoint: readiness checks, live `/api/v1/cli/catalog` (`cbk schema --json`) capability discovery, `/tmp/*.json` large-payload handling, and `exit 10` write confirmation guardrails | Read-only default; `exit 10` `--yes` confirmation for any non-read catalog method |
 | `variant-hunter` | Collides street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against SEC XBRL financials (`cbk assets financials`), IPO/token supply & lockups (`cbk assets lockup`), company filings (`cbk filings list`), non-plan Form 4 trades, institutional flow, and Polymarket odds; outputs a citation-backed Variant View Desk Note with compiled `cbk watch compile` sentinel drafts | Read-only default (`exit 10` `--yes` gate if user activates sentinel) |
 | `chain-dispersion` | Expands SEC 10-K verified customer/supplier/competitor graphs (`cbk assets chain`), verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers via `cbk market quote`, `cbk market flow`, `cbk smart holders`, and `cbk filings list` | Strictly read-only |
 | `morning-desk-brief` | Pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk assets lockup` / `cbk calendar macro` | Strictly read-only |
 | `portfolio-watch` | Holdings companion: the user states positions, a check frequency, and a delivery channel; a cold start explains where each position stands from `cbk assets profile` / `assets financials` / `assets chain`, `cbk market technicals` / `market flow`, `cbk smart holders` / `smart insiders`, `cbk filings list`, and `cbk kol stances` counts, and agrees on watchpoints; later checks compare new filings, insider trades, price and level moves, positioning shifts, macro prints, and budgeted `cbk scout cues` event coverage against that picture, alert only when something touches a position or watchpoint, and never repeat an item | Strictly read-only against Cuebook; local holdings, state cards, and seen ledger |
 
-## 11 `CLI_SCOPES` Across 10 Domains
+## Live Capability Discovery via `/api/v1/cli/catalog`
 
-`cbk auth login` defaults to `--domain all` and supports least-privilege `--domain <domains>` or `--scope <scopes>`:
+All domains, subcommands, parameter schemas, scopes, risk levels, and examples are published dynamically by the server at **`GET /api/v1/cli/catalog`** (public, unauthenticated, ETag-revalidated, versioned via `X-Cuebook-Schema-Version`):
 
-- `market:read` (`market`): quotes, candles, technicals, capital flow, market overview
-- `assets:read` (`assets`): symbol search, profile & financials, 10-K value-chain graph, asset discussion, IPO lockup & token unlock schedules
-- `filings:read` (`filings`): company announcements and SEC filing metadata (`cbk filings list`)
-- `smart:read` (`smart`): 13F holders, non-plan Form 4 insiders, Congress trades, person wealth
-- `kol:read` (`kol`): bull/bear stances, stance reversals, settled channel track records
-- `scout:read` (`scout`): hot event clusters, Cue stream, external web search, Polymarket odds
-- `calendar:read` (`calendar`): upcoming corporate/unlock catalysts, IPO calendar, and macro releases
-- `pack:read` (`pack`): composite `+ticker` (with `lockupOverview`), `+story`, and `+variant` research dossiers
-- `me:read` (`me`): personal following, watchlist, and saved Cues
-- `watch:read` & `watch:write` (`watch`): read-only natural-language watch rule compiler & watch list (`watch:read`), plus confirmation-gated sentinel create & stop (`watch:write`, `exit 10` without `--yes`)
+- `cbk schema --json` — inspect all live domains and method schemas from `/api/v1/cli/catalog`
+- `cbk schema <domain> --json` / `cbk schema <domain> <action> --json` — inspect a specific domain or method's exact flags, `requiredScopes`, `risk`, and `examples`
+- `cbk tools list --json` — compact summary of available tools
+- `cbk auth login` defaults to `--domain all` and supports least-privilege `--domain <domains>` or `--scope <scopes>` discovered from the live catalog.
 
 ## Quick Start
 
@@ -85,14 +79,14 @@ codex plugin marketplace add cuebook-public/cuebook-skills
 codex plugin add cuebook@cuebook
 ```
 
-For a reproducible frozen install, add `--ref v0.9.24` to the marketplace command.
+For a reproducible frozen install, add `--ref v0.9.25` to the marketplace command.
 
 ### CLI Readiness & Zero-Secret Split-Flow Login
 
 1. Check `PATH="$HOME/.local/bin:$PATH" cbk --version` (`>= 0.3.0`).
 2. If `cbk` is missing or `< 0.3.0`, the agent never installs silently—it presents the official installer (`curl -fsSL https://github.com/cuebook-public/cuebook-cli/releases/latest/download/install.sh | sh`) and waits for one explicit user confirmation.
 3. On `exit 2` (`CLI_AUTH_REQUIRED`), the agent runs `cbk auth login --no-wait --json`, displays **only** `verificationUrl` and `userCode` for the user to approve in their browser at `/cli/auth` (where Pro monthly/quarterly/annual subscriptions can also be activated with USDC/USDT stablecoins), and finalizes with `cbk auth login --complete --json` once confirmed.
-4. 38 of the 40 catalog methods across the 10 domains are strictly read-only (`:read` scopes only), while the 2 `watch:write` methods (`cbk watch create`, `cbk watch stop`) abort with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after explicit user confirmation.
+4. All catalog methods declare their `risk` level live via `/api/v1/cli/catalog`; read-only queries (`risk: "read"`) are the default, while any non-read method aborts with `exit 10` (`CONFIRMATION_REQUIRED`) unless `--yes` is supplied after explicit user confirmation.
 
 ## Platform Support
 
@@ -117,7 +111,7 @@ npm run check
 Prepare a versioned release without committing, tagging, or pushing:
 
 ```bash
-npm run release:prepare -- 0.9.24 \
+npm run release:prepare -- 0.9.25 \
   --date 2026-12-15 \
   --codex-build 20260801065841
 

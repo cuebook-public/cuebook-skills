@@ -1,19 +1,18 @@
 {
   "schema_version": "cuebook-hermes-skills-index-v1",
   "catalog_version": "2.0.0",
-  "plugin_version": "0.9.24",
+  "plugin_version": "0.9.25",
   "skills": [
     {
       "name": "query-cuebook",
-      "description": "Core Cuebook OpenCLI entrypoint for real-time market quotes, candles, technicals, equity options GEX/OI/whale positioning, crypto perpetual derivatives & forced liquidations, asset profiles, IPO/token lockup schedules, SEC XBRL financials, 10-K value chains, DeFi TVL/protocol revenue/stablecoin net mints, company filing announcements, 13F/Form 4 smart money, CEX reserve netflows & Hyperliquid whale positioning, KOL track records, Polymarket odds, personal watchlists, and watch rule compilation via cbk. Enforces channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, dynamic schema lookup, and /tmp JSON redirection across 10 domains.",
+      "description": "Core Cuebook OpenCLI entrypoint for querying sourced financial, market, fundamental, filing, on-chain, sentiment, calendar, and monitoring intelligence via cbk. Discovers all live domains, commands, parameters, scopes, and write-confirmation gates dynamically from /api/v1/cli/catalog (via cbk schema) while enforcing channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, /tmp JSON redirection, and exit 10 confirmation gates.",
       "files": [
         "SKILL.md",
         "assets/plugin/distribution-channel-v1.json",
         "assets/plugin/runtime-compatibility-v1.json",
-        "evals/trigger_cases.json",
-        "references/opencli-command-reference.md"
+        "evals/trigger_cases.json"
       ],
-      "content_sha256": "6f430807cacfd17778d89e658e973dbde967f3e5bcfb37ed30376a1bdf69afff"
+      "content_sha256": "209e9ad2e798ef223d2cbf36c4695e893ba253a6fd40d48794448b5f959c575d"
     },
     {
       "name": "variant-hunter",
@@ -25,7 +24,7 @@
         "evals/trigger_cases.json",
         "references/variant-note-rubric.md"
       ],
-      "content_sha256": "9f1cf19f8037550ffdba5732bf3ed4094045fbae4523a1782ea1ae13c19115a0"
+      "content_sha256": "a17f426ee621fb066a91af2109dcf52ffcb578f0691adf2ad6cf8c66c0e22b33"
     },
     {
       "name": "chain-dispersion",
@@ -37,7 +36,7 @@
         "evals/trigger_cases.json",
         "references/dispersion-screening-guide.md"
       ],
-      "content_sha256": "5854ab1daccb72c9c60b89c39750936f03fd01844a297dbe2052742036e52e98"
+      "content_sha256": "5c27888b03e7be161edde2aad1ae14e23951ac926f835067c3bd377513c8313e"
     },
     {
       "name": "morning-desk-brief",
@@ -49,7 +48,7 @@
         "evals/trigger_cases.json",
         "references/morning-brief-template.md"
       ],
-      "content_sha256": "6d7658cda32f4cdc393ce084c85db6490838beb1cb9264f3699bdef5d85b3a4d"
+      "content_sha256": "5c75474972ff77aad4d077fc01dcf458897c7c128aad978aeb9321a905a71785"
     },
     {
       "name": "portfolio-watch",
@@ -63,7 +62,7 @@
         "references/scheduling-and-delivery.md",
         "scripts/portfolio_watch.mjs"
       ],
-      "content_sha256": "f300025beeecb7d496712788d5e58dc3677eb1bfcff76483e9c73fb9f5782fb0"
+      "content_sha256": "bc8a3c651c5cbe6ca4596617a51ca8194954ad3a9b911148ed57be1dd0775a82"
     }
   ]
 }
