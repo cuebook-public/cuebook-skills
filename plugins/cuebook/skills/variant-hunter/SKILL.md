@@ -1,6 +1,6 @@
 ---
 name: variant-hunter
-description: Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, collides it against SEC XBRL financials, IPO/token lockup & supply overhang (cbk assets lockup), US equity options positioning (cbk market options), crypto perpetual derivatives & on-chain fundamentals/smart money (cbk market derivatives, cbk assets onchain, cbk smart onchain), company filings, non-plan Form 4 prints, institutional flow, and Polymarket odds, and compiles read-only watch kill-switch sentinels (cbk watch compile) for a citation-backed Variant View Desk Note.
+description: Institutional variant-perception research workflow via Cuebook OpenCLI (cbk). Maps street and KOL consensus first, collides it against SEC XBRL financials, forward guidance & consensus estimates, IPO/token lockup & supply overhang (cbk assets lockup), US equity/ETF options & short-selling intelligence (cbk market options, cbk market short), crypto perpetual derivatives & on-chain fundamentals/smart money (cbk market derivatives, cbk assets onchain, cbk smart onchain), company filings & earnings call transcripts, non-plan Form 4 / Form 144 prints, institutional flow, and Polymarket odds, and compiles read-only watch kill-switch sentinels (cbk watch compile) for a citation-backed Variant View Desk Note.
 license: MIT. See LICENSE in the repository root.
 compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.3.0). Read-only by default (including zero-write cbk watch compile); optional watch sentinel activation requires exit-10 user confirmation (--yes). Never installs cbk, approves auth, or writes sentinels silently.
 ---
@@ -59,7 +59,7 @@ PATH="$HOME/.local/bin:$PATH" cbk market flow <PRIMARY_TICKER> --json [--server 
 PATH="$HOME/.local/bin:$PATH" cbk scout odds "<macro_or_catalyst_topic>" --json [--server <web_origin>] > /tmp/cbk-variant-odds.json
 PATH="$HOME/.local/bin:$PATH" cbk calendar upcoming --tickers <PRIMARY_TICKER> --types earnings,stock_split,ipo_listing,ipo_lockup,token_unlock --days 30 --limit 10 --json [--server <web_origin>] > /tmp/cbk-variant-cal.json
 
-# US Equity options positioning collision (US equities only): GEX/DEX dealer gamma exposure, call/put OI walls, gammaFlip, and unusual whale prints
+# US Equity/ETF options positioning collision (US equities and ETFs): GEX/DEX dealer gamma exposure, call/put OI walls, earningsMoves/eventMoves, and unusual whale prints
 PATH="$HOME/.local/bin:$PATH" cbk market options <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-options.json
 
 # Crypto-native triad collision (crypto tickers only; skip on equities to avoid UNSUPPORTED_ASSET_CLASS):
@@ -70,7 +70,7 @@ PATH="$HOME/.local/bin:$PATH" cbk assets onchain <PRIMARY_TICKER> --json [--serv
 # 3) Top 10 CEX clean reserve 24h/7d coin & USD netflows + Hyperliquid Top 100 whale net exposure & [-15%, +15%] liquidation clusters (liquidationClusters15Pct)
 PATH="$HOME/.local/bin:$PATH" cbk smart onchain <PRIMARY_TICKER> --json [--server <web_origin>] > /tmp/cbk-variant-smart-onchain.json
 ```
-For US equities, test narrative sentiment against `cbk market options <PRIMARY_TICKER>` (dealer GEX/OI walls, `putCallOiRatio`, skew, and unusual `whaleTrades[]`). For Crypto assets, collide consensus against the native triad: `cbk market derivatives <PRIMARY_TICKER>` (funding crowding, `binanceSmartVsRetailDivergence`, and `1h/4h/24h` liquidation flushes), `cbk assets onchain <PRIMARY_TICKER>` (protocol/chain TVL vs valuation, real token-holder cash flow `holdersRevenue24hUsd`, and `1d/7d/30d` stablecoin net mints), and `cbk smart onchain <PRIMARY_TICKER>` (Top 10 CEX clean-reserve `24h/7d` net inflows/outflows plus Hyperliquid Top 100 whale net bias and `[-15%, +15%]` `liquidationClusters15Pct`).
+For US equities and ETFs, test narrative sentiment against `cbk market options <PRIMARY_TICKER>` (dealer GEX/OI walls, `putCallOiRatio`, `earningsMoves`/`eventMoves`, skew, and unusual `whaleTrades[]`). For Crypto assets, collide consensus against the native triad: `cbk market derivatives <PRIMARY_TICKER>` (funding crowding, `binanceSmartVsRetailDivergence`, and `1h/4h/24h` liquidation flushes), `cbk assets onchain <PRIMARY_TICKER>` (protocol/chain TVL vs valuation, real token-holder cash flow `holdersRevenue24hUsd`, and `1d/7d/30d` stablecoin net mints), and `cbk smart onchain <PRIMARY_TICKER>` (Top 10 CEX clean-reserve `24h/7d` net inflows/outflows plus Hyperliquid Top 100 whale net bias and `[-15%, +15%]` `liquidationClusters15Pct`).
 
 For recent US equities (IPOs/secondary offerings) and major Crypto assets, explicitly collide street narrative against `cbk assets lockup`:
 - **Unlock / Float Ratio (`pctOfCirculatingOrFloat`) & Rollover Overhang**: Check whether unreached earlier tranches (`rolledInUnits`) stacked into an upcoming cliff (`nominalUnlockDateEt` vs actionable `effectiveTradeDateEt`).

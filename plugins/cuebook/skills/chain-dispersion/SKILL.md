@@ -1,6 +1,6 @@
 ---
 name: chain-dispersion
-description: SEC 10-K value-chain transmission and second-order laggard screening workflow via Cuebook OpenCLI (cbk). Expands verified customer, supplier, and competitor graphs via cbk assets chain, verifies peer theme purity (pure/meaningful) and revenueSharePct via cbk assets profile, and cross-checks real-time quotes, institutional flow, and 13F holders to surface high-linkage laggards.
+description: SEC 10-K value-chain transmission and second-order laggard screening workflow via Cuebook OpenCLI (cbk). Expands verified customer, supplier, competitor, and corporate equity stake graphs via cbk assets chain, verifies peer theme purity (pure/meaningful) and revenueSharePct via cbk assets profile, and cross-checks real-time quotes, peer valuation comps (cbk assets comps), institutional flow, and 13F holders to surface high-linkage laggards.
 license: MIT. See LICENSE in the repository root.
 compatibility: Requires POSIX shell, curl, and Node.js 20+ with Cuebook CLI (cbk >= 0.3.0). Strictly read-only workflow; never installs cbk or approves auth without explicit user confirmation.
 ---
@@ -41,7 +41,7 @@ PATH="$HOME/.local/bin:$PATH" cbk assets chain <ANCHOR_TICKER> --limit 20 --json
 PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_1> --json [--server <web_origin>] > /tmp/cbk-chain-peer-1.json
 PATH="$HOME/.local/bin:$PATH" cbk assets profile <PEER_2> --json [--server <web_origin>] > /tmp/cbk-chain-peer-2.json
 ```
-- From `cbk assets chain <ANCHOR_TICKER>`, extract verified `peerSymbol`, `relationKind` (`supplier`, `customer`, `competitor`), `confidence`, and 10-K `evidenceText`.
+- From `cbk assets chain <ANCHOR_TICKER>`, extract verified `peerSymbol`, `relationKind` (`supplier`, `customer`, `competitor`, or corporate equity stakes), `confidence`, and 10-K `evidenceText`.
 - From `cbk assets profile <PEER>`, inspect `themes[].purity` and `revenueSharePct`: retain **`pure`** and **`meaningful`** second-order peers while discarding diversified conglomerates where the shared theme is immaterial.
 - Never invent unverified theme cousins; every candidate must trace back to `cbk assets chain` or an explicit `cbk filings list` disclosure.
 

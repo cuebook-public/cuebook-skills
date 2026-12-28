@@ -5,7 +5,7 @@
   "discovery_budget": {
     "source_skill_count": 5,
     "public_skill_count": 5,
-    "public_metadata_bytes": 2768,
+    "public_metadata_bytes": 3088,
     "maximum_metadata_bytes_exclusive": 6000,
     "within_budget": true
   },
@@ -25,7 +25,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "035795792e56b81ef037ccd2b062f57e32771286263c74e2acf2758efe394c11",
+      "content_sha256": "82c2d1d69435ef4e9e623d948ceb5d3394a109aeeeb62d931cac81637a43a8a1",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -39,7 +39,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "94e0b0a786b6234c1963946152ed111a08370964fbe7537b4a142a8ec876b868",
+      "content_sha256": "ee734ad96fe99307270d66bdc571e08da2e2bce2e570f9c50beddb91b5d6b2c1",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -53,7 +53,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "376fc594333d81277f712b6d89014a1a8f9a3b62095ea19d0828e25350831fb4",
+      "content_sha256": "d94b0855f125f40069e8ea91e1eb22a1abb6a2d9bec7b0a0871ff2338fe6a0bb",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -67,7 +67,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "508bc4863bd0f1bc8d4b3e583e782840e2c29c0ad2d2b91760a3366e99fa7104",
+      "content_sha256": "739dab7cf6d88a052bbd63e8f94e25f0ab3dd7132e1ddf92f59c6f271487c886",
       "vendored_shared_validators": [],
       "valid": true
     },
@@ -81,7 +81,7 @@
         "distribution-channel-v1.json",
         "runtime-compatibility-v1.json"
       ],
-      "content_sha256": "e1a7383b572dcbb9ba47101fb6f17647b114ad906228e93db2a6d367a5c3c438",
+      "content_sha256": "3ca1d75a6d89639b535322c6bbbef088bc6905ed4536efbce274cbeb68a0e5c5",
       "vendored_shared_validators": [],
       "valid": true
     }
