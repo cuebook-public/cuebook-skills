@@ -1,7 +1,7 @@
 {
   "name": "cuebook",
   "version": "0.9.25+codex.20261222203800",
-  "description": "Institutional-grade market intelligence, variant view hunting, 10-K supply-chain dispersion, and pre-market desk briefs via Cuebook OpenCLI (cbk).",
+  "description": "Institutional-grade market intelligence, variant view hunting, 10-K supply-chain dispersion, pre-market desk briefs, and portfolio holdings monitoring via Cuebook OpenCLI (cbk).",
   "author": {
     "name": "Cuebook",
     "email": "info@cuebook.app",
@@ -20,19 +20,20 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Cuebook",
-    "shortDescription": "Institutional market intelligence and variant workflows via Cuebook OpenCLI",
-    "longDescription": "Cuebook ships five focused Agent Skills powered by the thin dynamic Cuebook CLI (cbk >= 0.3.0). query-cuebook handles general market quotes, candles, technicals, 10-K profiles, IPO/token lockup schedules, company filing announcements, 13F/Form 4 smart money, KOL track records, Polymarket odds, personal watchlists, and watch rule compilation across 10 OpenCLI domains. variant-hunter collides street consensus against SEC XBRL financials, IPO/token supply overhang, recent company filings, non-plan insider prints, capital flow, and prediction odds to produce citation-backed Variant View Desk Notes with compiled watch sentinel drafts. chain-dispersion expands verified 10-K supplier, customer, and competitor graphs to surface pure and meaningful second-order laggards. morning-desk-brief delivers a pre-market watchlist, overnight 8-K, non-plan insider, KOL reversal, supply-unlock hazard, and macro catalyst brief. portfolio-watch keeps watch over the positions a user holds: it explains where each one stands, agrees on what to watch, then checks Cuebook on a chosen cadence and alerts, in chat or through the user's own messaging channel, only when something new affects a holding or one of those watchpoints.",
+    "shortDescription": "Institutional market intelligence, variant workflows, and holdings monitoring via Cuebook OpenCLI",
+    "longDescription": "Cuebook ships five focused Agent Skills powered by the thin dynamic Cuebook CLI (cbk >= 0.3.0). query-cuebook discovers all live capabilities from /api/v1/cli/catalog across market quotes, options, short interest, ETF flows, crypto derivatives, SEC financials, guidance, consensus estimates, call transcripts, 10-K value chains, US equity screening, peer comps, Form D private companies, 13F/Form 4/Form 144 and on-chain smart money, KOL track records, structured opportunities, Polymarket odds, macro vintages and Fed nowcasts, personal watchlists, and watch rule compilation. variant-hunter collides street consensus against SEC XBRL financials, guidance and estimates, IPO/token supply overhang, options and crypto derivatives positioning, company filings and transcripts, non-plan insider prints, capital flow, and prediction odds to produce citation-backed Variant View Desk Notes with compiled watch sentinel drafts. chain-dispersion expands verified 10-K supplier, customer, competitor, and corporate stake graphs to surface pure and meaningful second-order laggards. morning-desk-brief delivers a pre-market watchlist, crypto on-chain/liquidation pulse, overnight 8-K, non-plan insider, KOL reversal, supply-unlock hazard, and macro catalyst brief. portfolio-watch keeps watch over the positions a user holds: it explains where each one stands, agrees on what to watch, then checks Cuebook on a chosen cadence and alerts, in chat or through the user's own messaging channel, only when something new affects a holding or one of those watchpoints.",
     "developerName": "Cuebook",
     "category": "Finance",
     "capabilities": [
-      "Market Quotes & Candles",
-      "Company Filings & 8-K Feed",
-      "10-K Value Chain Dispersion",
-      "13F & Form 4 Smart Money",
-      "KOL Stances & Track Records",
+      "Market Quotes, Options & Derivatives",
+      "SEC Financials, Guidance & Transcripts",
+      "10-K Value Chain & Equity Screening",
+      "13F, Form 4/144 & On-Chain Smart Money",
+      "KOL Stances & Market Opportunities",
       "Variant View Desk Notes",
       "Pre-Market Desk Briefs",
-      "Macro & Catalyst Calendar"
+      "Macro Nowcasts & Catalyst Calendar",
+      "Portfolio Watch & Holdings Alerts"
     ],
     "websiteURL": "https://cuebook.app",
     "privacyPolicyURL": "https://cuebook.app/privacy",
@@ -44,7 +45,8 @@
       "Check NVDA real-time quote, recent 8-K filings, and non-plan Form 4 insider trades.",
       "Hunt for a variant perception on TSMC AI capex vs street consensus with primary citations.",
       "Map NVDA's pure and meaningful 10-K supply-chain peers that are lagging on price.",
-      "Build my morning desk brief from my Cuebook watchlist, overnight 8-Ks, and macro calendar."
+      "Build my morning desk brief from my Cuebook watchlist, overnight 8-Ks, and macro calendar.",
+      "Watch my NVDA, TSM, and BTC holdings and alert me only when something material changes."
     ]
   }
 }

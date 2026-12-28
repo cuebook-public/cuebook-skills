@@ -41,16 +41,16 @@
 
 ---
 
-Cuebook Skills connects AI coding and research agents to Cuebook's institutional market data, company filing announcements, 10-K value chains, Form 4 / 13F smart money, KOL track records, Polymarket odds, and personal watchlists through the thin zero-dependency Cuebook CLI (`cbk`).
+Cuebook Skills connects AI coding and research agents to Cuebook's institutional market data, US equity/ETF options and short-selling intelligence, ETF flows, crypto perpetual derivatives and on-chain metrics, SEC financials, guidance, consensus estimates, and earnings call transcripts, 10-K value chains, US equity screening, peer comps, and Form D private companies, Form 4 / Form 144 / 13F and on-chain smart money, KOL track records, structured market opportunities, Polymarket odds, macro vintages and Fed nowcasts, personal watchlists, and watch sentinels through the thin zero-dependency Cuebook CLI (`cbk`).
 
 ## Five Public Skills, Clear Boundaries
 
 | Skill | Purpose | Write Policy |
 | --- | --- | --- |
 | `query-cuebook` | Core OpenCLI entrypoint: readiness checks, live `/api/v1/cli/catalog` (`cbk schema --json`) capability discovery, `/tmp/*.json` large-payload handling, and `exit 10` write confirmation guardrails | Read-only default; `exit 10` `--yes` confirmation for any non-read catalog method |
-| `variant-hunter` | Collides street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against SEC XBRL financials (`cbk assets financials`), IPO/token supply & lockups (`cbk assets lockup`), company filings (`cbk filings list`), non-plan Form 4 trades, institutional flow, and Polymarket odds; outputs a citation-backed Variant View Desk Note with compiled `cbk watch compile` sentinel drafts | Read-only default (`exit 10` `--yes` gate if user activates sentinel) |
-| `chain-dispersion` | Expands SEC 10-K verified customer/supplier/competitor graphs (`cbk assets chain`), verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers via `cbk market quote`, `cbk market flow`, `cbk smart holders`, and `cbk filings list` | Strictly read-only |
-| `morning-desk-brief` | Pre-market sweep across `cbk me watchlist`, `cbk market quote`, overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk assets lockup` / `cbk calendar macro` | Strictly read-only |
+| `variant-hunter` | Collides street/KOL consensus (`cbk pack +variant`, `cbk scout web`, `cbk kol stances`) against SEC XBRL financials (`cbk assets financials`), forward guidance & estimates (`cbk assets guidance`, `cbk assets estimates`), IPO/token supply & lockups (`cbk assets lockup`), US equity/ETF options & short interest (`cbk market options`, `cbk market short`), crypto derivatives & on-chain flows (`cbk market derivatives`, `cbk assets onchain`, `cbk smart onchain`), company filings & transcripts (`cbk filings list`, `cbk filings transcripts`), non-plan Form 4 / Form 144 prints, institutional flow, and Polymarket odds; outputs a citation-backed Variant View Desk Note with compiled `cbk watch compile` sentinel drafts | Read-only default (`exit 10` `--yes` gate if user activates sentinel) |
+| `chain-dispersion` | Expands SEC 10-K verified customer/supplier/competitor & corporate stake graphs (`cbk assets chain`), verifies `pure` / `meaningful` theme purity via `cbk assets profile`, and screens lagging second-order peers via `cbk market quote`, `cbk assets comps`, `cbk market flow`, `cbk smart holders`, and `cbk filings list` | Strictly read-only |
+| `morning-desk-brief` | Pre-market sweep across `cbk me watchlist`, `cbk market quote`, crypto CEX/Hyperliquid whale flows & overnight liquidations (`cbk smart onchain`, `cbk market derivatives`, `cbk assets onchain`), overnight 8-K disclosures from `cbk filings list` (`formType == "8-K"`), non-plan `cbk smart insiders` & `cbk smart form144`, `cbk kol shifts`, and `cbk calendar upcoming` / `cbk assets lockup` / `cbk calendar macro` | Strictly read-only |
 | `portfolio-watch` | Holdings companion: the user states positions, a check frequency, and a delivery channel; a cold start explains where each position stands from `cbk assets profile` / `assets financials` / `assets chain`, `cbk market technicals` / `market flow`, `cbk smart holders` / `smart insiders`, `cbk filings list`, and `cbk kol stances` counts, and agrees on watchpoints; later checks compare new filings, insider trades, price and level moves, positioning shifts, macro prints, and budgeted `cbk scout cues` event coverage against that picture, alert only when something touches a position or watchpoint, and never repeat an item | Strictly read-only against Cuebook; local holdings, state cards, and seen ledger |
 
 ## Live Capability Discovery via `/api/v1/cli/catalog`
@@ -92,12 +92,12 @@ For a reproducible frozen install, add `--ref v0.9.25` to the marketplace comman
 
 | Host | Distribution | Surface | Guide |
 | --- | --- | --- | --- |
-| **Codex app & CLI** | Cuebook Plugin (`plugins/runtime/cuebook`) | 4 Skills + `cbk` | [Codex](plugins/cuebook/platforms/codex.md) |
-| **Claude Code** | Native Claude Code marketplace | 4 Skills + `cbk` | [Claude Code](plugins/cuebook/platforms/claude-code.md) |
-| **Cursor** | Built `skills/` bundles | 4 Skills + `cbk` | [Cursor](plugins/cuebook/platforms/cursor.md) |
-| **Hermes Agent** | Verified well-known `skills/index.json` | 4 Skills + `cbk` | [Hermes](plugins/cuebook/platforms/hermes.md) |
-| **OpenClaw** | Codex-compatible `plugins/runtime/cuebook` | 4 Skills + `cbk` | [OpenClaw](plugins/cuebook/platforms/openclaw.md) |
-| **Generic Agent Skills** | Built `skills/` bundles | 4 Skills + `cbk` | [Generic](plugins/cuebook/platforms/generic-agent-skills.md) |
+| **Codex app & CLI** | Cuebook Plugin (`plugins/runtime/cuebook`) | 5 Skills + `cbk` | [Codex](plugins/cuebook/platforms/codex.md) |
+| **Claude Code** | Native Claude Code marketplace | 5 Skills + `cbk` | [Claude Code](plugins/cuebook/platforms/claude-code.md) |
+| **Cursor** | Built `skills/` bundles | 5 Skills + `cbk` | [Cursor](plugins/cuebook/platforms/cursor.md) |
+| **Hermes Agent** | Verified well-known `skills/index.json` | 5 Skills + `cbk` | [Hermes](plugins/cuebook/platforms/hermes.md) |
+| **OpenClaw** | Codex-compatible `plugins/runtime/cuebook` | 5 Skills + `cbk` | [OpenClaw](plugins/cuebook/platforms/openclaw.md) |
+| **Generic Agent Skills** | Built `skills/` bundles | 5 Skills + `cbk` | [Generic](plugins/cuebook/platforms/generic-agent-skills.md) |
 
 ## Development & Release Discipline
 

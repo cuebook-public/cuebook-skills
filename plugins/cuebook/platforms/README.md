@@ -30,12 +30,12 @@ The repository publishes **exactly five self-contained Agent Skills**:
 
 | Host | Agent Skills | `cbk` Shell Execution | Distribution | Current evidence |
 | --- | --- | --- | --- | --- |
-| [Codex app and Codex CLI](codex.md) | Yes (4) | Yes | Cuebook Plugin (`plugins/runtime/cuebook`) | Package & OpenCLI contract validated; live check scheduled |
-| [Claude Code](claude-code.md) | Yes (4) | Yes | Native Claude Code marketplace | Package & OpenCLI contract validated; live check scheduled |
-| [Cursor editor and CLI](cursor.md) | Yes (4) | Yes | Built `skills/` bundles | Static bundle & CLI contract validated |
-| [Hermes Agent](hermes.md) | Yes (4) | Yes | Verified well-known `skills/index.json` bundles | Well-known installer & SHA-256 lock verified |
-| [OpenClaw](openclaw.md) | Yes (4) | Yes | Codex-compatible `plugins/runtime/cuebook` bundle | Static bundle structure validated |
-| [Generic Agent Skills clients](generic-agent-skills.md) | Yes (4) | Host-dependent | Built `skills/` bundles | Spec conformance & closure validated |
+| [Codex app and Codex CLI](codex.md) | Yes (5) | Yes | Cuebook Plugin (`plugins/runtime/cuebook`) | Package & OpenCLI contract validated; live check scheduled |
+| [Claude Code](claude-code.md) | Yes (5) | Yes | Native Claude Code marketplace | Package & OpenCLI contract validated; live check scheduled |
+| [Cursor editor and CLI](cursor.md) | Yes (5) | Yes | Built `skills/` bundles | Static bundle & CLI contract validated |
+| [Hermes Agent](hermes.md) | Yes (5) | Yes | Verified well-known `skills/index.json` bundles | Well-known installer & SHA-256 lock verified |
+| [OpenClaw](openclaw.md) | Yes (5) | Yes | Codex-compatible `plugins/runtime/cuebook` bundle | Static bundle structure validated |
+| [Generic Agent Skills clients](generic-agent-skills.md) | Yes (5) | Host-dependent | Built `skills/` bundles | Spec conformance & closure validated |
 
 Pure remote-MCP-only hosts without Agent Skills and local shell execution
 (`chatgpt`, `claude-desktop`, `grok`, `generic-mcp`) were retired with the

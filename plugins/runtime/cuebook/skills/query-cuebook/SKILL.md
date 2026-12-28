@@ -1,6 +1,6 @@
 ---
 name: query-cuebook
-description: Core Cuebook OpenCLI entrypoint for querying sourced financial, market, fundamental, filing, on-chain, sentiment, calendar, and monitoring intelligence via cbk. Discovers all live domains, commands, parameters, scopes, and write-confirmation gates dynamically from /api/v1/cli/catalog (via cbk schema) while enforcing channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, /tmp JSON redirection, and exit 10 confirmation gates.
+description: Core Cuebook OpenCLI entrypoint for querying sourced financial, market, options, derivatives, short-interest, ETF, fundamental, private-company, filing, transcript, on-chain, smart-money, sentiment, opportunity, macro-nowcast, calendar, and monitoring intelligence via cbk. Discovers all live domains, commands, parameters, scopes, and write-confirmation gates dynamically from /api/v1/cli/catalog (via cbk schema) while enforcing channel-aware readiness checks, user-confirmed CLI installation, zero-secret split-flow device login, /tmp JSON redirection, and exit 10 confirmation gates.
 license: MIT. See LICENSE in the repository root.
 compatibility: Requires POSIX shell, curl, and Node.js 20+ to run the thin zero-dependency Cuebook CLI (cbk >= 0.3.0). Discovers all live commands, scopes, parameters, and risk levels dynamically from GET /api/v1/cli/catalog (cbk schema --json); never installs cbk, approves browser auth, or passes --yes without explicit user confirmation.
 ---
